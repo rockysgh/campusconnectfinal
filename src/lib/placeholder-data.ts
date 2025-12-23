@@ -1,0 +1,175 @@
+
+import type { ChartConfig } from "@/components/ui/chart"
+
+export const user = {
+  name: "Alex Doe",
+  email: "alex.doe@example.com",
+  avatar: "https://picsum.photos/seed/user1/100/100",
+};
+
+export const events = [
+  {
+    id: "evt-1",
+    title: "Annual Tech Summit 2024",
+    society: "Tech Club",
+    date: "2024-10-26T10:00:00.000Z",
+    location: "Main Auditorium",
+    isVirtual: false,
+    price: 0,
+    imageUrl: "https://picsum.photos/seed/event2/600/400",
+    imageHint: "tech conference",
+    description: "Join us for the biggest tech event of the year, featuring talks from industry leaders and hands-on workshops."
+  },
+  {
+    id: "evt-2",
+    title: "Inter-College Music Fest",
+    society: "Music Society",
+    date: "2024-11-15T18:00:00.000Z",
+    location: "College Grounds",
+    isVirtual: false,
+    price: 15,
+    imageUrl: "https://picsum.photos/seed/event1/600/400",
+    imageHint: "music festival",
+    description: "A night of amazing music from bands across various colleges. Food, fun, and unforgettable performances await!"
+  },
+  {
+    id: "evt-3",
+    title: "Virtual Hackathon: Code for Good",
+    society: "Coding Club",
+    date: "2024-11-01T09:00:00.000Z",
+    location: "Online",
+    isVirtual: true,
+    virtualLink: "https://zoom.us/j/1234567890",
+    price: 0,
+    imageUrl: "https://picsum.photos/seed/event4/600/400",
+    imageHint: "code laptop",
+    description: "A 24-hour virtual hackathon focused on building solutions for social good. Prizes and glory await the best projects."
+  },
+  {
+    id: "evt-4",
+    title: "Modern Art Exhibition",
+    society: "Art & Photography Club",
+    date: "2024-10-29T11:00:00.000Z",
+    location: "Exhibition Hall",
+    isVirtual: false,
+    price: 5,
+    imageUrl: "https://picsum.photos/seed/event3/600/400",
+    imageHint: "art exhibition",
+    description: "Explore a stunning collection of modern art from talented student artists. All proceeds go to charity."
+  },
+];
+
+export const societies = [
+  {
+    id: "soc-1",
+    name: "Tech Club",
+    logoUrl: "https://picsum.photos/seed/society1/200/200",
+    logoHint: "tech logo",
+    description: "A community for tech enthusiasts to learn, build, and innovate. We host workshops, tech talks, and hackathons.",
+    memberCount: 150,
+  },
+  {
+    id: "soc-2",
+    name: "Debate Society",
+    logoUrl: "https://picsum.photos/seed/society2/200/200",
+    logoHint: "debate logo",
+    description: "Hone your public speaking and argumentation skills. We participate in national and international debate competitions.",
+    memberCount: 75,
+  },
+  {
+    id: "soc-3",
+    name: "Music Society",
+    logoUrl: "https://picsum.photos/seed/society3/200/200",
+    logoHint: "music notes",
+    description: "For all the singers, instrumentalists, and music lovers. We organize jam sessions, concerts, and music theory classes.",
+    memberCount: 200,
+  },
+  {
+    id: "soc-4",
+    name: "Art & Photography Club",
+    logoUrl: "https://picsum.photos/seed/society4/200/200",
+    logoHint: "camera paint",
+    description: "Capture moments and create masterpieces. Join us for photo walks, art workshops, and gallery visits.",
+    memberCount: 120,
+  },
+];
+
+export const jobs = [
+    {
+        id: "job-1",
+        title: "Software Engineer Intern",
+        company: "Innovate Inc.",
+        logoUrl: "https://picsum.photos/seed/company1/200/200",
+        logoHint: "company logo",
+        location: "Remote",
+        type: "Internship",
+        department: "Engineering",
+        postedDate: "2024-10-15T00:00:00.000Z",
+    },
+    {
+        id: "job-2",
+        title: "Product Manager",
+        company: "Solutions Co.",
+        logoUrl: "https://picsum.photos/seed/company2/200/200",
+        logoHint: "company logo",
+        location: "New York, NY",
+        type: "Full-time",
+        department: "Product",
+        postedDate: "2024-10-12T00:00:00.000Z",
+    },
+    {
+        id: "job-3",
+        title: "Data Analyst",
+        company: "DataDriven",
+        logoUrl: "https://picsum.photos/seed/company3/200/200",
+        logoHint: "data chart",
+        location: "San Francisco, CA",
+        type: "Full-time",
+        department: "Analytics",
+        postedDate: "2024-10-10T00:00:00.000Z",
+    },
+    {
+        id: "job-4",
+        title: "Marketing Intern",
+        company: "Growth Gurus",
+        logoUrl: "https://picsum.photos/seed/company4/200/200",
+        logoHint: "marketing chart",
+        location: "Remote",
+        type: "Internship",
+        department: "Marketing",
+        postedDate: "2024-10-14T00:00:00.000Z",
+    }
+];
+
+export const announcements = [
+    {
+        id: "ann-1",
+        title: "Mid-Term Examination Schedule",
+        category: "Academic",
+        date: "2024-10-10T00:00:00.000Z",
+        content: "The schedule for the upcoming mid-term examinations has been released. Please check the student portal for details."
+    },
+    {
+        id: "ann-2",
+        title: "Campus Placement Drive: Innovate Inc.",
+        category: "Placements",
+        date: "2024-10-08T00:00:00.000Z",
+        content: "Innovate Inc. will be conducting a recruitment drive for final year students on October 20th. Interested students must register by October 18th."
+    },
+    {
+        id: "ann-3",
+        title: "Library Closure for Maintenance",
+        category: "General",
+        date: "2024-10-05T00:00:00.000Z",
+        content: "The central library will be closed on October 12th and 13th for annual maintenance. We apologize for the inconvenience."
+    }
+];
+
+export const chartData = [
+  { month: "January", applications: 12 },
+  { month: "February", applications: 18 },
+  { month: "March", applications: 25 },
+  { month: "April", applications: 22 },
+  { month: "May", applications: 30 },
+  { month: "June", applications: 15 },
+];
