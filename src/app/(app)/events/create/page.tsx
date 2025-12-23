@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { societies } from '@/lib/placeholder-data';
+import { societies, events } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -78,7 +78,13 @@ export default function CreateEventPage() {
   const isVirtual = form.watch('isVirtual');
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    console.log(values);
+    const newEvent = {
+        ...values,
+        id: `evt-${Date.now()}`,
+        imageHint: 'custom event',
+        date: new Date(values.date).toISOString(),
+    };
+    events.unshift(newEvent);
     toast({
       title: 'Event Created!',
       description: `The event "${values.title}" has been successfully created.`,

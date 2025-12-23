@@ -9,7 +9,8 @@ import { PlusCircle, Ticket, Calendar as CalendarIcon, MapPin, Users, DollarSign
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
-import { format } from 'date-fns';
+import { format, startOfToday } from 'date-fns';
+import { useState, useEffect } from 'react';
 
 function EventCard({ event }: { event: (typeof events)[0] }) {
   return (
@@ -64,8 +65,16 @@ function EventCard({ event }: { event: (typeof events)[0] }) {
 
 
 export default function EventsPage() {
-  const upcomingEvents = events.filter(e => new Date(e.date) >= new Date());
-  const pastEvents = events.filter(e => new Date(e.date) < new Date());
+  const [upcomingEvents, setUpcomingEvents] = useState<(typeof events)[0][]>([]);
+  const [pastEvents, setPastEvents] = useState<(typeof events)[0][]>([]);
+
+  useEffect(() => {
+    const today = startOfToday();
+    const allEvents = [...events].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    setUpcomingEvents(allEvents.filter(e => new Date(e.date) >= today));
+    setPastEvents(allEvents.filter(e => new Date(e.date) < today));
+  }, []);
+
 
   return (
     <div className="container mx-auto p-4 md:p-6">
