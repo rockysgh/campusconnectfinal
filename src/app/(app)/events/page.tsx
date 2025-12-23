@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -70,9 +71,11 @@ export default function EventsPage() {
     <div className="container mx-auto p-4 md:p-6">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-headline font-bold">Events</h1>
-        <Button size="lg">
-          <PlusCircle className="mr-2 h-5 w-5" />
-          Create Event
+        <Button size="lg" asChild>
+          <Link href="/events/create">
+            <PlusCircle className="mr-2 h-5 w-5" />
+            Create Event
+          </Link>
         </Button>
       </div>
 
