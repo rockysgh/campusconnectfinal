@@ -15,12 +15,17 @@ import { Label } from '@/components/ui/label';
 import { Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 export default function SignupPage() {
   const router = useRouter();
+  const [name, setName] = useState('');
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('userName', name);
+    }
     router.push('/dashboard');
   };
 
@@ -51,7 +56,13 @@ export default function SignupPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
-              <Input id="name" placeholder="Alex Doe" required />
+              <Input 
+                id="name" 
+                placeholder="Alex Doe" 
+                required 
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
