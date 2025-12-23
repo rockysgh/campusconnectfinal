@@ -7,17 +7,14 @@ import {
   BookOpen,
   Briefcase,
   CalendarDays,
-  LayoutDashboard,
   Package2,
   Users,
   LifeBuoy,
   ClipboardCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '../ui/button';
 
 const navItems = [
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/events', icon: CalendarDays, label: 'Events' },
   { href: '/societies', icon: Users, label: 'Societies & Clubs' },
   { href: '/placements', icon: Briefcase, label: 'Placements' },
@@ -30,14 +27,14 @@ export function Nav() {
   const pathname = usePathname();
   
   return (
-    <nav className="flex items-center space-x-4 lg:space-x-6 text-sm font-medium">
+    <nav className="flex items-center space-x-2 lg:space-x-4 text-sm font-medium">
       {navItems.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           className={cn(
-            'transition-colors hover:text-primary',
-            pathname.startsWith(item.href) ? 'text-primary' : 'text-muted-foreground'
+            'transition-colors hover:text-primary px-2 py-1 rounded-md',
+            pathname.startsWith(item.href) ? 'text-primary bg-muted' : 'text-muted-foreground'
           )}
         >
           {item.label}

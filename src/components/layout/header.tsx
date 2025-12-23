@@ -50,37 +50,38 @@ export function AppHeader() {
   };
 
   return (
-    <header className="flex h-16 items-center gap-6 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
-        <Link href="/dashboard" className="flex items-center gap-2 font-headline font-semibold text-primary">
-            <Package2 className="h-6 w-6" />
-            <span>Campus Connect</span>
-        </Link>
-        <div className="hidden md:flex">
+    <header className="flex h-16 items-center gap-4 border-b bg-card px-4 lg:px-6 sticky top-0 z-30">
+        <div className="flex items-center gap-2">
+            <Sheet>
+                <SheetTrigger asChild>
+                <Button variant="outline" size="icon" className="shrink-0 md:hidden">
+                    <Menu className="h-5 w-5" />
+                    <span className="sr-only">Toggle navigation menu</span>
+                </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="flex flex-col">
+                    <MobileNav />
+                </SheetContent>
+            </Sheet>
+            <Link href="/dashboard" className="flex items-center gap-2 font-headline font-semibold text-primary">
+                <Package2 className="h-6 w-6" />
+                <span className="hidden sm:inline-block">Campus Connect</span>
+            </Link>
+        </div>
+        
+        <div className="hidden md:flex flex-1 justify-center">
             <Nav />
         </div>
-      <Sheet>
-        <SheetTrigger asChild>
-          <Button variant="outline" size="icon" className="shrink-0 md:hidden">
-            <Menu className="h-5 w-5" />
-            <span className="sr-only">Toggle navigation menu</span>
-          </Button>
-        </SheetTrigger>
-        <SheetContent side="left" className="flex flex-col">
-            <MobileNav />
-        </SheetContent>
-      </Sheet>
 
-      <div className="flex w-full items-center gap-4 md:ml-auto md:gap-2 lg:gap-4">
-        <form className="ml-auto flex-1 sm:flex-initial">
-          <div className="relative">
+      <div className="flex items-center gap-2 md:gap-4">
+        <div className="relative flex-1 hidden sm:block max-w-xs">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               type="search"
               placeholder="Search..."
-              className="pl-8 sm:w-[300px] md:w-[200px] lg:w-[300px]"
+              className="pl-8 w-full"
             />
           </div>
-        </form>
         <Button variant="ghost" size="icon" className="rounded-full">
           <Bell className="h-5 w-5" />
           <span className="sr-only">Toggle notifications</span>
