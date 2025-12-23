@@ -16,22 +16,28 @@ function EventCard({ event }: { event: (typeof events)[0] }) {
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
       <CardHeader className="p-0">
-        <div className="relative">
-          <Image
-            src={event.imageUrl}
-            alt={event.title}
-            width={600}
-            height={400}
-            className="w-full h-48 object-cover"
-            data-ai-hint={event.imageHint}
-          />
-          <Badge className="absolute top-2 right-2" variant={event.isVirtual ? 'secondary' : 'default'}>
-            {event.isVirtual ? 'Virtual' : 'In-Person'}
-          </Badge>
-        </div>
+        <Link href={`/events/${event.id}`}>
+            <div className="relative">
+            <Image
+                src={event.imageUrl}
+                alt={event.title}
+                width={600}
+                height={400}
+                className="w-full h-48 object-cover"
+                data-ai-hint={event.imageHint}
+            />
+            <Badge className="absolute top-2 right-2" variant={event.isVirtual ? 'secondary' : 'default'}>
+                {event.isVirtual ? 'Virtual' : 'In-Person'}
+            </Badge>
+            </div>
+        </Link>
       </CardHeader>
       <CardContent className="p-4">
-        <CardTitle className="text-lg font-bold mb-2 truncate">{event.title}</CardTitle>
+        <CardTitle className="text-lg font-bold mb-2 truncate">
+            <Link href={`/events/${event.id}`} className="hover:underline">
+                {event.title}
+            </Link>
+        </CardTitle>
         <p className="text-sm text-muted-foreground mb-2 h-10">{event.description.substring(0, 75)}{event.description.length > 75 ? '...' : ''}</p>
         <div className="space-y-2 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
