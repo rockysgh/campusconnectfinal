@@ -7,6 +7,7 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ArrowRight, Calendar, Megaphone, Users, CheckCircle } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 const features = [
   {
@@ -37,6 +38,7 @@ export default function LandingPage() {
             Campus Connect
           </Link>
           <nav className="hidden md:flex items-center gap-2">
+            <ThemeToggle />
             <Button variant="ghost" asChild>
               <Link href="/login">Log In</Link>
             </Button>
@@ -44,7 +46,8 @@ export default function LandingPage() {
               <Link href="/signup">Sign Up</Link>
             </Button>
           </nav>
-          <div className="md:hidden">
+          <div className="flex items-center gap-2 md:hidden">
+             <ThemeToggle />
              <Button asChild size="sm">
                 <Link href="/login">Get Started</Link>
             </Button>

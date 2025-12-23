@@ -9,6 +9,7 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { MobileNav, Nav } from './nav';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ThemeToggle } from '../theme-toggle';
 
 export function AppHeader() {
   const router = useRouter();
@@ -71,6 +72,7 @@ export function AppHeader() {
         </div>
 
       <div className="flex items-center gap-2 md:gap-4">
+        <ThemeToggle />
         <Button variant="ghost" size="icon" className="rounded-full">
           <Bell className="h-5 w-5" />
           <span className="sr-only">Toggle notifications</span>
