@@ -14,6 +14,8 @@ import { ArrowLeft, Edit, Mail, MapPin, Phone, Save, User, Building2, Calendar }
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Textarea } from '@/components/ui/textarea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function ProfilePage() {
     const [userName, setUserName] = useState('Sagar Ruhil');
@@ -177,18 +179,70 @@ export default function ProfilePage() {
                     </Button>
                 </div>
             </TabsContent>
-            <TabsContent value="preferences">
-             <Card>
+            <TabsContent value="preferences" className="mt-6">
+              <Card>
                 <CardHeader>
-                  <CardTitle>Preferences</CardTitle>
+                  <CardTitle>Account Preferences</CardTitle>
                   <CardDescription>
-                    This section is under construction.
+                    Manage your account settings and preferences
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground">Check back soon for updates!</p>
+                <CardContent className="space-y-8">
+                  <div className="space-y-2">
+                    <Label htmlFor="language">Language</Label>
+                    <Select defaultValue="en">
+                        <SelectTrigger id="language" className="w-[280px]">
+                            <SelectValue placeholder="Select a language" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="en">English</SelectItem>
+                            <SelectItem value="es">Español</SelectItem>
+                            <SelectItem value="fr">Français</SelectItem>
+                        </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-4">
+                    <h3 className="text-md font-medium">Notification Preferences</h3>
+                    <div className="space-y-3">
+                        <div className="flex items-center space-x-2">
+                            <Checkbox id="email-notifications" defaultChecked/>
+                            <Label htmlFor="email-notifications">Email Notifications</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <Checkbox id="sms-notifications" />
+                            <Label htmlFor="sms-notifications">SMS Notifications</Label>
+                        </div>
+                         <div className="flex items-center space-x-2">
+                            <Checkbox id="event-reminders" defaultChecked/>
+                            <Label htmlFor="event-reminders">Event Reminders</Label>
+                        </div>
+                         <div className="flex items-center space-x-2">
+                            <Checkbox id="deadline-alerts" defaultChecked/>
+                            <Label htmlFor="deadline-alerts">Deadline Alerts</Label>
+                        </div>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <h3 className="text-md font-medium">Privacy Settings</h3>
+                    <div className="space-y-3">
+                        <div className="flex items-center space-x-2">
+                            <Checkbox id="profile-visible" defaultChecked/>
+                            <Label htmlFor="profile-visible">Make profile visible to other students</Label>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                            <Checkbox id="show-courses" defaultChecked/>
+                            <Label htmlFor="show-courses">Show enrolled courses on profile</Label>
+                        </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
+              <div className="flex justify-end mt-6">
+                <Button>
+                  <Save className="mr-2 h-4 w-4" />
+                  Save Preferences
+                </Button>
+              </div>
             </TabsContent>
           </Tabs>
         </main>
