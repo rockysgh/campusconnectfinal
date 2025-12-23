@@ -35,6 +35,19 @@ export default function Dashboard() {
     if (storedName) {
       setUserName(storedName);
     }
+
+    const handleStorageChange = () => {
+        const newName = localStorage.getItem('userName');
+        if (newName) {
+            setUserName(newName);
+        }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
 

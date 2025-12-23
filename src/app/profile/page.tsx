@@ -15,20 +15,47 @@ import { useEffect, useState } from 'react';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { useToast } from '@/hooks/use-toast';
 
 export default function ProfilePage() {
-    const [userName, setUserName] = useState('Sagar Ruhil');
-    const [userEmail, setUserEmail] = useState('sagar.ruhil@example.com');
-
+    const { toast } = useToast();
+    const [firstName, setFirstName] = useState('');
+    const [lastName, setLastName] = useState('');
+    const [email, setEmail] = useState('');
+    const [avatarUrl, setAvatarUrl] = useState(user.avatar);
+    
     useEffect(() => {
-        const storedName = localStorage.getItem('userName');
-        if (storedName) {
-            setUserName(storedName);
-        }
+        const storedName = localStorage.getItem('userName') || 'Sagar Ruhil';
+        const storedEmail = localStorage.getItem('userEmail') || 'sagar.ruhil@example.com';
+        const storedAvatar = localStorage.getItem('userAvatar') || user.avatar;
+
+        setFirstName(storedName.split(' ')[0] || '');
+        setLastName(storedName.split(' ').slice(1).join(' ') || '');
+        setEmail(storedEmail);
+        setAvatarUrl(storedAvatar);
     }, []);
 
-    const firstName = userName.split(' ')[0] || '';
-    const lastName = userName.split(' ').slice(1).join(' ') || '';
+    const handleSaveChanges = () => {
+        const newName = `${firstName} ${lastName}`.trim();
+        localStorage.setItem('userName', newName);
+        localStorage.setItem('userEmail', email);
+        localStorage.setItem('userAvatar', avatarUrl);
+        
+        // Dispatch a storage event to notify other tabs/windows
+        window.dispatchEvent(new Event('storage'));
+
+        toast({
+            title: "Profile Updated",
+            description: "Your changes have been saved successfully.",
+        });
+    };
+
+    const handleAvatarChange = () => {
+        const newAvatar = prompt("Enter new profile image URL:", avatarUrl);
+        if (newAvatar) {
+            setAvatarUrl(newAvatar);
+        }
+    }
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -60,10 +87,10 @@ export default function ProfilePage() {
                             </CardHeader>
                             <CardContent className="flex flex-col items-center gap-4">
                                 <Avatar className="h-32 w-32">
-                                    <AvatarImage src={user.avatar} alt={userName} />
-                                    <AvatarFallback>{userName.charAt(0)}</AvatarFallback>
+                                    <AvatarImage src={avatarUrl} alt={`${firstName} ${lastName}`} />
+                                    <AvatarFallback>{firstName.charAt(0)}</AvatarFallback>
                                 </Avatar>
-                                <Button variant="outline">
+                                <Button variant="outline" onClick={handleAvatarChange}>
                                     <Edit className="mr-2 h-4 w-4"/>
                                     Change Photo
                                 </Button>
@@ -82,14 +109,14 @@ export default function ProfilePage() {
                                         <Label htmlFor="first-name">First Name</Label>
                                         <div className="relative">
                                             <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                            <Input id="first-name" defaultValue={firstName} className="pl-9" />
+                                            <Input id="first-name" value={firstName} onChange={e => setFirstName(e.target.value)} className="pl-9" />
                                         </div>
                                     </div>
                                      <div className="space-y-2">
                                         <Label htmlFor="last-name">Last Name</Label>
                                         <div className="relative">
                                             <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                            <Input id="last-name" defaultValue={lastName} className="pl-9" />
+                                            <Input id="last-name" value={lastName} onChange={e => setLastName(e.target.value)} className="pl-9" />
                                         </div>
                                     </div>
                                 </div>
@@ -97,7 +124,7 @@ export default function ProfilePage() {
                                     <Label htmlFor="email">Email</Label>
                                      <div className="relative">
                                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                        <Input id="email" type="email" defaultValue={userEmail} className="pl-9" />
+                                        <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="pl-9" />
                                     </div>
                                 </div>
                                  <div className="space-y-2">
@@ -119,7 +146,7 @@ export default function ProfilePage() {
                     </div>
                 </div>
                  <div className="flex justify-end mt-6">
-                    <Button>
+                    <Button onClick={handleSaveChanges}>
                         <Save className="mr-2 h-4 w-4"/>
                         Save Changes
                     </Button>
@@ -162,7 +189,10 @@ export default function ProfilePage() {
                         <Label htmlFor="current-courses">Current Courses</Label>
                         <Textarea 
                             id="current-courses"
-                            defaultValue="CS101: Introduction to Programming\nCS102: Data Structures\nMATH101: Calculus I\nPHY101: Physics for Computer Science"
+                            defaultValue="CS101: Introduction to Programming
+CS102: Data Structures
+MATH101: Calculus I
+PHY101: Physics for Computer Science"
                             rows={4}
                             className="resize-none"
                         />
@@ -211,8 +241,7 @@ export default function ProfilePage() {
                         </div>
                          <div className="flex items-center space-x-2">
                             <Checkbox id="event-reminders" defaultChecked/>
-                            <Label htmlFor="event-reminders">Event Reminders</Label>
-                        </div>
+                            <Label htmlFor="event-reminders">Event Reminders</Label>                         </div>
                          <div className="flex items-center space-x-2">
                             <Checkbox id="deadline-alerts" defaultChecked/>
                             <Label htmlFor="deadline-alerts">Deadline Alerts</Label>

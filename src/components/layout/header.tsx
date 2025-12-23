@@ -17,14 +17,35 @@ export function AppHeader() {
   const [userAvatar, setUserAvatar] = useState('https://picsum.photos/seed/user1/100/100');
 
   useEffect(() => {
-    const storedName = localStorage.getItem('userName');
-    if (storedName) {
-      setUserName(storedName);
-    }
+    const loadUserData = () => {
+      const storedName = localStorage.getItem('userName');
+      if (storedName) {
+        setUserName(storedName);
+      }
+      const storedAvatar = localStorage.getItem('userAvatar');
+      if (storedAvatar) {
+        setUserAvatar(storedAvatar);
+      }
+    };
+
+    loadUserData();
+
+    const handleStorageChange = () => {
+        loadUserData();
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   const handleLogout = () => {
     localStorage.removeItem('userName');
+    localStorage.removeItem('userEmail');
+    localStorage.removeItem('userAvatar');
+    window.dispatchEvent(new Event('storage'));
     router.push('/');
   };
 
@@ -79,7 +100,7 @@ export function AppHeader() {
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
             <DropdownMenuItem>Settings</DropdownMenuItem>
-            <DropdownMenuItem asChild><Link href="/support">Support</Link></DropdownMenuItem>
+            <DropdownMenuItem>Support</DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
           </DropdownMenuContent>

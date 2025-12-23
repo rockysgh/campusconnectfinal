@@ -38,7 +38,7 @@ export default function EventDetailsPage() {
   const { toast } = useToast();
   const eventId = params.id as string;
   const event = events.find((e) => e.id === eventId);
-  const [userName, setUserName] = useState(user.name);
+  const [userName, setUserName] = useState('User');
   const [userEmail, setUserEmail] = useState(user.email);
 
    useEffect(() => {
@@ -46,6 +46,19 @@ export default function EventDetailsPage() {
     if (storedName) {
       setUserName(storedName);
     }
+    
+    const handleStorageChange = () => {
+        const newName = localStorage.getItem('userName');
+        if (newName) {
+            setUserName(newName);
+        }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   const form = useForm<z.infer<typeof registrationSchema>>({

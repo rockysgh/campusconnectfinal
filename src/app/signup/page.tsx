@@ -20,11 +20,17 @@ import { useState } from 'react';
 export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
     if (typeof window !== 'undefined') {
       localStorage.setItem('userName', name);
+      localStorage.setItem('userEmail', email);
+      // Set a default avatar on signup
+      localStorage.setItem('userAvatar', 'https://picsum.photos/seed/user1/100/100');
+       // Dispatch a storage event to notify other components like the header
+      window.dispatchEvent(new Event('storage'));
     }
     router.push('/dashboard');
   };
@@ -66,7 +72,15 @@ export default function SignupPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" placeholder="m@example.com" required />
+              <Input 
+                id="email" 
+                name="email" 
+                type="email" 
+                placeholder="m@example.com" 
+                required 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
