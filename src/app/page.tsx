@@ -32,7 +32,7 @@ export default function LandingPage() {
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container flex h-16 items-center justify-between">
+        <div className="container flex h-16 items-center justify-between px-4 md:px-6">
           <Link href="/" className="flex items-center gap-2 font-headline font-semibold text-primary text-lg">
             Campus Connect
           </Link>
@@ -61,20 +61,20 @@ export default function LandingPage() {
             <div className="blur-[106px] h-56 bg-gradient-to-br from-primary to-purple-400 dark:from-blue-700"></div>
             <div className="blur-[106px] h-32 bg-gradient-to-r from-cyan-400 to-sky-300 dark:to-indigo-600"></div>
         </div>
-          <div className="container relative text-center">
-            <h1 className="text-4xl font-headline font-bold md:text-6xl lg:text-7xl">
+          <div className="container relative text-center px-4 md:px-6">
+            <h1 className="text-4xl font-headline font-bold sm:text-5xl md:text-6xl lg:text-7xl">
               Your Central Hub for <span className="text-primary">Campus Life</span>
             </h1>
-            <p className="mt-6 max-w-2xl mx-auto text-lg text-muted-foreground">
+            <p className="mt-6 max-w-3xl mx-auto text-lg text-muted-foreground">
               Connecting students, societies, and opportunities. Everything you need to thrive at university, all in one place.
             </p>
-            <div className="mt-8 flex justify-center gap-4">
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
               <Button size="lg" asChild>
                 <Link href="/signup">
-                  Get Started <ArrowRight className="ml-2" />
+                  Get Started <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
-              <Button size="lg" variant="outline">
+              <Button size="lg" variant="outline" asChild>
                 <Link href="#features">Learn More</Link>
               </Button>
             </div>
@@ -82,14 +82,14 @@ export default function LandingPage() {
         </section>
 
         <section id="features" className="py-20 md:py-28 bg-card">
-          <div className="container">
+          <div className="container px-4 md:px-6">
             <div className="text-center">
               <h2 className="text-3xl font-headline font-bold sm:text-4xl">Why Campus Connect?</h2>
               <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
                 We provide the tools to streamline your university experience, from academics to social life.
               </p>
             </div>
-            <div className="mt-16 grid gap-8 md:grid-cols-3">
+            <div className="mt-16 grid gap-8 sm:grid-cols-1 md:grid-cols-3">
               {features.map((feature, i) => (
                 <Card key={i} className="flex flex-col items-center p-8 text-center shadow-lg hover:shadow-primary/20 transition-shadow">
                     <div className="p-4 bg-primary/10 rounded-full mb-4">
@@ -106,7 +106,7 @@ export default function LandingPage() {
         </section>
 
         <section className="py-20 md:py-28">
-            <div className="container grid md:grid-cols-2 gap-12 items-center">
+            <div className="container grid md:grid-cols-2 gap-12 items-center px-4 md:px-6">
                 <div>
                     <h2 className="text-3xl font-headline font-bold sm:text-4xl">Stay Connected, Stay Ahead</h2>
                     <p className="mt-4 text-muted-foreground text-lg">
@@ -114,14 +114,14 @@ export default function LandingPage() {
                     </p>
                      <ul className="mt-6 space-y-4">
                         <li className="flex items-start gap-3">
-                            <CheckCircle className="h-6 w-6 text-primary mt-1" />
+                            <CheckCircle className="h-6 w-6 text-primary mt-1 flex-shrink-0" />
                             <div>
                                 <h3 className="font-semibold">Unified Dashboard</h3>
                                 <p className="text-muted-foreground">Access events, announcements, and club activities from a single view.</p>
                             </div>
                         </li>
                         <li className="flex items-start gap-3">
-                             <CheckCircle className="h-6 w-6 text-primary mt-1" />
+                             <CheckCircle className="h-6 w-6 text-primary mt-1 flex-shrink-0" />
                             <div>
                                 <h3 className="font-semibold">Personalized Notifications</h3>
                                 <p className="text-muted-foreground">Get alerts for the things that matter most to you, from event reminders to new job postings.</p>
@@ -143,11 +143,11 @@ export default function LandingPage() {
       </main>
 
       <footer className="bg-card border-t">
-        <div className="container py-8 flex items-center justify-between">
-          <p className="text-muted-foreground text-sm">&copy; {new Date().getFullYear()} Campus Connect. All rights reserved.</p>
+        <div className="container py-8 flex flex-col sm:flex-row items-center justify-between gap-4 px-4 md:px-6">
+          <p className="text-muted-foreground text-sm text-center sm:text-left">&copy; {new Date().getFullYear()} Campus Connect. All rights reserved.</p>
           <nav className="flex gap-4">
-            <Link href="/privacy" className="text-sm hover:underline">Privacy Policy</Link>
-            <Link href="/terms" className="text-sm hover:underline">Terms of Service</Link>
+            <Link href="#" className="text-sm hover:underline">Privacy Policy</Link>
+            <Link href="#" className="text-sm hover:underline">Terms of Service</Link>
           </nav>
         </div>
       </footer>
@@ -160,3 +160,5 @@ function CheckCircle(props: React.ComponentProps<'svg'>) {
         <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
     )
 }
+
+    
