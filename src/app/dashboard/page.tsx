@@ -131,7 +131,8 @@ export default function Dashboard() {
                     <ArrowUpRight className="h-4 w-4" />
                   </Link>
                 </Button>
-              </C<CardContent className="grid gap-6">
+              </CardHeader>
+              <CardContent className="grid gap-6">
                 {announcements.map(ann => (
                     <div key={ann.id} className="flex items-start gap-4">
                         <div className="bg-muted rounded-lg p-3">

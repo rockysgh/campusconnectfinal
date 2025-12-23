@@ -11,6 +11,8 @@ import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
 import { format, startOfToday } from 'date-fns';
 import { useState, useEffect } from 'react';
+import { AppHeader } from '@/components/layout/header';
+import { AppSidebar } from '@/components/layout/sidebar';
 
 function EventCard({ event }: { event: (typeof events)[0] }) {
   return (
@@ -76,55 +78,61 @@ export default function EventsPage() {
 
   useEffect(() => {
     const today = startOfToday();
-    const allEvents = [...events].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const allEvents = [...events].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     setUpcomingEvents(allEvents.filter(e => new Date(e.date) >= today));
-    setPastEvents(allEvents.filter(e => new Date(e.date) < today));
+    setPastEvents(allEvents.filter(e => new Date(e.date) < today).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
   }, []);
 
 
   return (
-    <div className="container mx-auto p-4 md:p-6">
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-headline font-bold">Events</h1>
-        <Button size="lg" asChild>
-          <Link href="/events/create">
-            <PlusCircle className="mr-2 h-5 w-5" />
-            Create Event
-          </Link>
-        </Button>
-      </div>
+    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+        <AppSidebar />
+        <div className="flex flex-col">
+            <AppHeader />
+            <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
+                <div className="flex items-center justify-between mb-6">
+                    <h1 className="text-3xl font-headline font-bold">Events</h1>
+                    <Button size="lg" asChild>
+                    <Link href="/events/create">
+                        <PlusCircle className="mr-2 h-5 w-5" />
+                        Create Event
+                    </Link>
+                    </Button>
+                </div>
 
-      <Tabs defaultValue="upcoming" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
-          <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
-          <TabsTrigger value="past">Past</TabsTrigger>
-        </TabsList>
-        <TabsContent value="upcoming">
-          <div className="grid gap-4 md:gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
-            {upcomingEvents.map(event => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-           {upcomingEvents.length === 0 && (
-            <div className="text-center py-16 text-muted-foreground">
-                <p className="text-lg">No upcoming events.</p>
-                <p>Check back later or create a new event!</p>
-            </div>
-          )}
-        </TabsContent>
-        <TabsContent value="past">
-          <div className="grid gap-4 md:gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
-            {pastEvents.map(event => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-          {pastEvents.length === 0 && (
-            <div className="text-center py-16 text-muted-foreground">
-                <p className="text-lg">No past events found.</p>
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
+                <Tabs defaultValue="upcoming" className="w-full">
+                    <TabsList className="grid w-full grid-cols-2 md:w-[400px]">
+                    <TabsTrigger value="upcoming">Upcoming</TabsTrigger>
+                    <TabsTrigger value="past">Past</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="upcoming">
+                    <div className="grid gap-4 md:gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
+                        {upcomingEvents.map(event => (
+                        <EventCard key={event.id} event={event} />
+                        ))}
+                    </div>
+                    {upcomingEvents.length === 0 && (
+                        <div className="text-center py-16 text-muted-foreground">
+                            <p className="text-lg">No upcoming events.</p>
+                            <p>Check back later or create a new event!</p>
+                        </div>
+                    )}
+                    </TabsContent>
+                    <TabsContent value="past">
+                    <div className="grid gap-4 md:gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 mt-4">
+                        {pastEvents.map(event => (
+                        <EventCard key={event.id} event={event} />
+                        ))}
+                    </div>
+                    {pastEvents.length === 0 && (
+                        <div className="text-center py-16 text-muted-foreground">
+                            <p className="text-lg">No past events found.</p>
+                        </div>
+                    )}
+                    </TabsContent>
+                </Tabs>
+            </main>
+        </div>
     </div>
   );
 }

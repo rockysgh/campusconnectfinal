@@ -15,19 +15,12 @@ import { Label } from '@/components/ui/label';
 import { Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useAuth } from '@/firebase';
-import { initiateEmailSignUp } from '@/firebase/non-blocking-login';
 
 export default function SignupPage() {
   const router = useRouter();
-  const auth = useAuth();
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
-    const form = e.target as HTMLFormElement;
-    const email = (form.elements.namedItem('email') as HTMLInputElement).value;
-    const password = (form.elements.namedItem('password') as HTMLInputElement).value;
-    initiateEmailSignUp(auth, email, password);
     router.push('/dashboard');
   };
 
