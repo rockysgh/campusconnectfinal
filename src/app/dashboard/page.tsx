@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import {
   ArrowRight,
-  ArrowUpRight,
   Briefcase,
   CalendarCheck,
   Megaphone,
   Trophy,
   Users,
+  BookOpen
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -18,12 +18,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { events, announcements, jobs, user } from '@/lib/placeholder-data';
+import { events, announcements, jobs, user, societies } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
-import { format } from 'date-fns';
+import { format, formatDistanceToNow } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 
 export default function Dashboard() {
   const [userName, setUserName] = useState('User');
@@ -53,7 +54,6 @@ export default function Dashboard() {
     const now = new Date();
     if (eventDate < now) return { text: "Registered", variant: "default" as const, action: "View Ticket", actionVariant: "outline" as const };
     
-    // For demonstration, let's have varied statuses
     if (eventDate.getMonth() === now.getMonth()) return { text: "Registration Open", variant: "secondary" as const, action: "Register", actionVariant: "default" as const };
     return { text: "Coming Soon", variant: "outline" as const, action: "Remind Me", actionVariant: "secondary" as const };
   }
@@ -191,6 +191,75 @@ export default function Dashboard() {
                     View all announcements <ArrowRight className="h-4 w-4" />
                 </Link>
               </CardContent>
+            </Card>
+          </div>
+           <div className="grid gap-4 md:gap-8 lg:grid-cols-3 mt-4">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Placement Opportunities</CardTitle>
+                    <CardDescription>Latest job and internship openings</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-6">
+                    {jobs.slice(0, 2).map(job => (
+                        <div key={job.id} className="grid gap-1">
+                            <h3 className="font-semibold">{job.title}</h3>
+                            <p className="text-sm text-primary">{job.company} <span className="text-muted-foreground">• {job.location}</span></p>
+                            <p className="text-xs text-muted-foreground">
+                                Posted {formatDistanceToNow(new Date(job.postedDate), { addSuffix: true })} • Deadline: Apr {new Date(job.postedDate).getDate() + 10}
+                            </p>
+                        </div>
+                    ))}
+                    <Link href="#" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
+                        View all opportunities <ArrowRight className="h-4 w-4" />
+                    </Link>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Society Spotlight</CardTitle>
+                    <CardDescription>Active clubs and organizations</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-6">
+                    {societies.slice(0,2).map((society, index) => (
+                         <div key={society.id} className="flex items-center justify-between gap-4">
+                            <div className="flex items-center gap-4">
+                                 <Avatar>
+                                    <AvatarImage src={society.logoUrl} alt={society.name} data-ai-hint={society.logoHint} />
+                                    <AvatarFallback>{society.name.charAt(0)}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <h3 className="font-semibold">{society.name}</h3>
+                                    <p className="text-sm text-muted-foreground">{index === 0 ? "Recruiting new members" : "Auditions for spring play"}</p>
+                                </div>
+                            </div>
+                            <Button variant="outline" size="sm">{index === 0 ? "Apply" : "Details"}</Button>
+                        </div>
+                    ))}
+                    <Link href="#" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
+                        Explore all societies <ArrowRight className="h-4 w-4" />
+                    </Link>
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Resource Center</CardTitle>
+                    <CardDescription>Study materials and academic resources</CardDescription>
+                </CardHeader>
+                <CardContent className="grid gap-6">
+                    <div className="grid gap-1">
+                        <h3 className="font-semibold">Data Structures & Algorithms</h3>
+                        <p className="text-sm text-muted-foreground">Complete lecture notes and practice problems for CS301.</p>
+                        <p className="text-xs text-muted-foreground">Uploaded by Prof. Johnson • Mar 10</p>
+                    </div>
+                     <div className="grid gap-1">
+                        <h3 className="font-semibold">Research Methodology Guide</h3>
+                        <p className="text-sm text-muted-foreground">Comprehensive guide for final year research projects.</p>
+                        <p className="text-xs text-muted-foreground">Uploaded by Research Office • Feb 28</p>
+                    </div>
+                    <Link href="#" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
+                        Browse all resources <ArrowRight className="h-4 w-4" />
+                    </Link>
+                </CardContent>
             </Card>
           </div>
         </main>
