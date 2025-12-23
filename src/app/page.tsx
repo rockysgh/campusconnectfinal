@@ -1,6 +1,162 @@
 
-import { redirect } from 'next/navigation';
+'use client';
 
-export default function Home() {
-  redirect('/dashboard');
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { ArrowRight, Calendar, Megaphone, Users } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+
+const features = [
+  {
+    icon: <Calendar className="h-8 w-8 text-primary" />,
+    title: 'Event Management',
+    description: 'Discover, register for, and manage campus events seamlessly. Never miss out on an opportunity to connect.',
+  },
+  {
+    icon: <Users className="h-8 w-8 text-primary" />,
+    title: 'Club & Society Hub',
+    description: 'Explore and join student societies. Stay updated on their activities and collaborate with fellow members.',
+  },
+  {
+    icon: <Megaphone className="h-8 w-8 text-primary" />,
+    title: 'Campus Announcements',
+    description: 'Get real-time updates on important news, placement drives, and academic schedules all in one place.',
+  },
+];
+
+export default function LandingPage() {
+    const heroImage = PlaceHolderImages.find(img => img.imageHint.includes('university campus')) || PlaceHolderImages[0];
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background">
+      <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container flex h-16 items-center justify-between">
+          <Link href="/" className="flex items-center gap-2 font-headline font-semibold text-primary text-lg">
+            Campus Connect
+          </Link>
+          <nav className="hidden md:flex items-center gap-2">
+            <Button variant="ghost" asChild>
+              <Link href="/login">Log In</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/signup">Sign Up</Link>
+            </Button>
+          </nav>
+          <div className="md:hidden">
+             <Button asChild size="sm">
+                <Link href="/login">Get Started</Link>
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      <main className="flex-1">
+        <section className="relative py-20 md:py-32">
+        <div
+            aria-hidden="true"
+            className="absolute inset-0 grid grid-cols-2 -space-x-52 opacity-40 dark:opacity-20"
+          >
+            <div className="blur-[106px] h-56 bg-gradient-to-br from-primary to-purple-400 dark:from-blue-700"></div>
+            <div className="blur-[106px] h-32 bg-gradient-to-r from-cyan-400 to-sky-300 dark:to-indigo-600"></div>
+        </div>
+          <div className="container relative text-center">
+            <h1 className="text-4xl font-headline font-bold md:text-6xl lg:text-7xl">
+              Your Central Hub for <span className="text-primary">Campus Life</span>
+            </h1>
+            <p className="mt-6 max-w-2xl mx-auto text-lg text-muted-foreground">
+              Connecting students, societies, and opportunities. Everything you need to thrive at university, all in one place.
+            </p>
+            <div className="mt-8 flex justify-center gap-4">
+              <Button size="lg" asChild>
+                <Link href="/signup">
+                  Get Started <ArrowRight className="ml-2" />
+                </Link>
+              </Button>
+              <Button size="lg" variant="outline">
+                <Link href="#features">Learn More</Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+
+        <section id="features" className="py-20 md:py-28 bg-card">
+          <div className="container">
+            <div className="text-center">
+              <h2 className="text-3xl font-headline font-bold sm:text-4xl">Why Campus Connect?</h2>
+              <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
+                We provide the tools to streamline your university experience, from academics to social life.
+              </p>
+            </div>
+            <div className="mt-16 grid gap-8 md:grid-cols-3">
+              {features.map((feature, i) => (
+                <Card key={i} className="flex flex-col items-center p-8 text-center shadow-lg hover:shadow-primary/20 transition-shadow">
+                    <div className="p-4 bg-primary/10 rounded-full mb-4">
+                        {feature.icon}
+                    </div>
+                    <CardTitle className="text-xl mb-2">{feature.title}</CardTitle>
+                    <CardContent className="p-0">
+                        <p className="text-muted-foreground">{feature.description}</p>
+                    </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="py-20 md:py-28">
+            <div className="container grid md:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h2 className="text-3xl font-headline font-bold sm:text-4xl">Stay Connected, Stay Ahead</h2>
+                    <p className="mt-4 text-muted-foreground text-lg">
+                        Campus Connect is designed to bring your entire university experience into one intuitive platform. Join a thriving digital community and make the most of your student life.
+                    </p>
+                     <ul className="mt-6 space-y-4">
+                        <li className="flex items-start gap-3">
+                            <CheckCircle className="h-6 w-6 text-primary mt-1" />
+                            <div>
+                                <h3 className="font-semibold">Unified Dashboard</h3>
+                                <p className="text-muted-foreground">Access events, announcements, and club activities from a single view.</p>
+                            </div>
+                        </li>
+                        <li className="flex items-start gap-3">
+                             <CheckCircle className="h-6 w-6 text-primary mt-1" />
+                            <div>
+                                <h3 className="font-semibold">Personalized Notifications</h3>
+                                <p className="text-muted-foreground">Get alerts for the things that matter most to you, from event reminders to new job postings.</p>
+                            </div>
+                        </li>
+                     </ul>
+                </div>
+                <div className="relative h-80 rounded-xl overflow-hidden shadow-2xl">
+                     <Image 
+                        src={heroImage.imageUrl}
+                        alt="University campus life"
+                        fill
+                        className="object-cover"
+                        data-ai-hint={heroImage.imageHint}
+                    />
+                </div>
+            </div>
+        </section>
+      </main>
+
+      <footer className="bg-card border-t">
+        <div className="container py-8 flex items-center justify-between">
+          <p className="text-muted-foreground text-sm">&copy; {new Date().getFullYear()} Campus Connect. All rights reserved.</p>
+          <nav className="flex gap-4">
+            <Link href="/privacy" className="text-sm hover:underline">Privacy Policy</Link>
+            <Link href="/terms" className="text-sm hover:underline">Terms of Service</Link>
+          </nav>
+        </div>
+      </footer>
+    </div>
+  );
+}
+
+function CheckCircle(props: React.ComponentProps<'svg'>) {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    )
 }
