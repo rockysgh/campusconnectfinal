@@ -1,3 +1,4 @@
+
 'use client';
 
 import { AppHeader } from '@/components/layout/header';
@@ -9,9 +10,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { user } from '@/lib/placeholder-data';
-import { ArrowLeft, Edit, Mail, MapPin, Phone, Save, User } from 'lucide-react';
+import { ArrowLeft, Edit, Mail, MapPin, Phone, Save, User, Building2, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { Textarea } from '@/components/ui/textarea';
 
 export default function ProfilePage() {
     const [userName, setUserName] = useState('Sagar Ruhil');
@@ -124,18 +126,56 @@ export default function ProfilePage() {
                     </Button>
                 </div>
             </TabsContent>
-            <TabsContent value="academic">
+            <TabsContent value="academic" className="mt-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Academic Details</CardTitle>
+                  <CardTitle>Academic Information</CardTitle>
                   <CardDescription>
-                    This section is under construction.
+                    Update your academic details and course information
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground">Check back soon for updates!</p>
+                <CardContent className="space-y-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-2">
+                            <Label htmlFor="department">Department</Label>
+                            <div className="relative">
+                                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input id="department" defaultValue="Computer Science" className="pl-9" />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="year-of-study">Year of Study</Label>
+                            <div className="relative">
+                                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                <Input id="year-of-study" type="number" defaultValue="1" className="pl-9" />
+                            </div>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="student-id">Student ID</Label>
+                             <Input id="student-id" defaultValue="CS2025001" />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="batch">Batch</Label>
+                            <Input id="batch" defaultValue="2025-2029" />
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="current-courses">Current Courses</Label>
+                        <Textarea 
+                            id="current-courses"
+                            defaultValue="CS101: Introduction to Programming\nCS102: Data Structures\nMATH101: Calculus I\nPHY101: Physics for Computer Science"
+                            rows={4}
+                            className="resize-none"
+                        />
+                    </div>
                 </CardContent>
               </Card>
+              <div className="flex justify-end mt-6">
+                    <Button>
+                        <Save className="mr-2 h-4 w-4"/>
+                        Save Changes
+                    </Button>
+                </div>
             </TabsContent>
             <TabsContent value="preferences">
              <Card>
