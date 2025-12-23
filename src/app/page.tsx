@@ -8,6 +8,7 @@ import { ArrowRight, Calendar, Megaphone, Users, CheckCircle } from 'lucide-reac
 import Image from 'next/image';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/theme-toggle';
+import { useEffect, useState } from 'react';
 
 const features = [
   {
@@ -28,7 +29,11 @@ const features = [
 ];
 
 export default function LandingPage() {
-    const heroImage = PlaceHolderImages.find(img => img.imageHint.includes('university campus')) || PlaceHolderImages[0];
+    const [heroImage, setHeroImage] = useState(PlaceHolderImages[0]);
+
+    useEffect(() => {
+        setHeroImage(PlaceHolderImages[Math.floor(Math.random() * PlaceHolderImages.length)]);
+    }, [])
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -133,13 +138,13 @@ export default function LandingPage() {
                      </ul>
                 </div>
                 <div className="relative h-80 rounded-xl overflow-hidden shadow-2xl">
-                     <Image 
+                     {heroImage && <Image 
                         src={heroImage.imageUrl}
                         alt="University campus life"
                         fill
                         className="object-cover"
                         data-ai-hint={heroImage.imageHint}
-                    />
+                    />}
                 </div>
             </div>
         </section>
