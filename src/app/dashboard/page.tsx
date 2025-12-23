@@ -1,3 +1,4 @@
+
 'use client';
 import Link from 'next/link';
 import {
@@ -22,11 +23,21 @@ import {
     XAxis,
     YAxis,
   } from "recharts";
-import { chartData, events, announcements, user, jobs } from '@/lib/placeholder-data';
+import { chartData, events, announcements, jobs } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { AppSidebar } from '@/components/layout/sidebar';
+import { useEffect, useState } from 'react';
 
 export default function Dashboard() {
+  const [userName, setUserName] = useState('User');
+
+  useEffect(() => {
+    const storedName = localStorage.getItem('userName');
+    if (storedName) {
+      setUserName(storedName);
+    }
+  }, []);
+
 
   return (
     <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
@@ -34,7 +45,7 @@ export default function Dashboard() {
       <div className="flex flex-col">
         <AppHeader />
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
-          <h1 className="text-3xl font-headline font-bold">Welcome back, {user.name.split(' ')[0]}!</h1>
+          <h1 className="text-3xl font-headline font-bold">Welcome back, {userName.split(' ')[0]}!</h1>
           <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
