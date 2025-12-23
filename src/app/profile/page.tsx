@@ -2,7 +2,6 @@
 'use client';
 
 import { AppHeader } from '@/components/layout/header';
-import { AppSidebar } from '@/components/layout/sidebar';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -32,11 +31,9 @@ export default function ProfilePage() {
     const lastName = userName.split(' ').slice(1).join(' ') || '';
 
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
-      <AppSidebar />
-      <div className="flex flex-col">
-        <AppHeader />
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
+    <div className="flex min-h-screen w-full flex-col">
+      <AppHeader />
+      <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
           <div className="flex items-center gap-4 mb-4">
             <Button variant="outline" size="icon" className="h-8 w-8" asChild>
               <Link href="/dashboard">
@@ -246,7 +243,6 @@ export default function ProfilePage() {
             </TabsContent>
           </Tabs>
         </main>
-      </div>
     </div>
   );
 }

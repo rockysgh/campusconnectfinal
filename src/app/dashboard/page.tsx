@@ -25,7 +25,6 @@ import {
   } from "recharts";
 import { chartData, events, announcements, jobs } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
-import { AppSidebar } from '@/components/layout/sidebar';
 import { useEffect, useState } from 'react';
 
 export default function Dashboard() {
@@ -40,9 +39,7 @@ export default function Dashboard() {
 
 
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
-      <AppSidebar />
-      <div className="flex flex-col">
+    <div className="flex min-h-screen w-full flex-col">
         <AppHeader />
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
           <h1 className="text-3xl font-headline font-bold">Welcome back, {userName.split(' ')[0]}!</h1>
@@ -160,6 +157,5 @@ export default function Dashboard() {
           </div>
         </main>
       </div>
-    </div>
   );
 }

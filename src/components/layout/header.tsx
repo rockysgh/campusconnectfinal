@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { MobileNav } from './nav';
+import { MobileNav, Nav } from './nav';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -29,7 +29,14 @@ export function AppHeader() {
   };
 
   return (
-    <header className="flex h-16 items-center gap-4 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
+    <header className="flex h-16 items-center gap-6 border-b bg-card px-4 lg:h-[60px] lg:px-6 sticky top-0 z-30">
+        <Link href="/dashboard" className="flex items-center gap-2 font-headline font-semibold text-primary">
+            <Package2 className="h-6 w-6" />
+            <span>Campus Connect</span>
+        </Link>
+        <div className="hidden md:flex">
+            <Nav />
+        </div>
       <Sheet>
         <SheetTrigger asChild>
           <Button variant="outline" size="icon" className="shrink-0 md:hidden">

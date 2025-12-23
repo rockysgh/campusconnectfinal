@@ -1,3 +1,4 @@
+
 'use client';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -37,7 +38,6 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { events } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
-import { AppSidebar } from '@/components/layout/sidebar';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -97,9 +97,7 @@ export default function CreateEventPage() {
   }
 
   return (
-    <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
-      <AppSidebar />
-      <div className="flex flex-col">
+    <div className="flex min-h-screen w-full flex-col">
         <AppHeader />
         <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
           <div className="flex items-center gap-4 mb-4">
@@ -290,7 +288,6 @@ export default function CreateEventPage() {
             </CardContent>
           </Card>
         </main>
-      </div>
     </div>
   );
 }
