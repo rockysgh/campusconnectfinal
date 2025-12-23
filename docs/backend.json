@@ -1,0 +1,238 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user account within the Campus Connect application.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the user account."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "The first name of the user."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "The last name of the user."
+        },
+        "email": {
+          "type": "string",
+          "description": "The email address of the user.",
+          "format": "email"
+        },
+        "profilePicture": {
+          "type": "string",
+          "description": "URL to the user's profile picture.",
+          "format": "uri"
+        },
+        "universityId": {
+          "type": "string",
+          "description": "Reference to the University. (Relationship: University 1:N User)"
+        }
+      },
+      "required": [
+        "id",
+        "firstName",
+        "lastName",
+        "email",
+        "universityId"
+      ]
+    },
+    "University": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "University",
+      "type": "object",
+      "description": "Represents a university that the application supports.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the university."
+        },
+        "name": {
+          "type": "string",
+          "description": "The name of the university."
+        },
+        "domain": {
+          "type": "string",
+          "description": "The domain name of the university."
+        },
+        "logo": {
+          "type": "string",
+          "description": "URL to the university's logo.",
+          "format": "uri"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "domain"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information. Uses path-based ownership for private user data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier of the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}",
+        "definition": {
+          "entityName": "University",
+          "schema": {
+            "$ref": "#/backend/entities/University"
+          },
+          "description": "Stores university information.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/events/{eventId}",
+        "definition": {
+          "entityName": "Event",
+          "schema": {
+            "$ref": "#/backend/entities/Event"
+          },
+          "description": "Stores events for a specific university. Includes denormalized 'universityId' for authorization independence.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "eventId",
+              "description": "The unique identifier of the event."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/societies/{societyId}",
+        "definition": {
+          "entityName": "Society",
+          "schema": {
+            "$ref": "#/backend/entities/Society"
+          },
+          "description": "Stores society information. Includes a 'members' map for managing society admins and members. Includes denormalized 'universityId' for authorization independence.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "societyId",
+              "description": "The unique identifier of the society."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/placements/{placementId}",
+        "definition": {
+          "entityName": "Placement",
+          "schema": {
+            "$ref": "#/backend/entities/Placement"
+          },
+          "description": "Stores placement opportunities for a specific university. Includes denormalized 'universityId' for authorization independence.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "placementId",
+              "description": "The unique identifier of the placement opportunity."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/announcements/{announcementId}",
+        "definition": {
+          "entityName": "Announcement",
+          "schema": {
+            "$ref": "#/backend/entities/Announcement"
+          },
+          "description": "Stores college announcements. Includes denormalized 'universityId' for authorization independence.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "announcementId",
+              "description": "The unique identifier of the announcement."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/resources/{resourceId}",
+        "definition": {
+          "entityName": "Resource",
+          "schema": {
+            "$ref": "#/backend/entities/Resource"
+          },
+          "description": "Stores study materials and academic resources. Includes denormalized 'universityId' for authorization independence.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "resourceId",
+              "description": "The unique identifier of the resource."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/tickets/{ticketId}",
+        "definition": {
+          "entityName": "Ticket",
+          "schema": {
+            "$ref": "#/backend/entities/Ticket"
+          },
+          "description": "Stores student support tickets. Includes denormalized 'universityId' for authorization independence.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "ticketId",
+              "description": "The unique identifier of the support ticket."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "This Firestore data structure is designed to support the 'Campus Connect' application, focusing on event management, society/club directories, placement services, news announcements, and a resource center. It emphasizes Authorization Independence, DBAC (Database-Based Access Control), and efficient querying. User data and University data are separated into their own collections. All other data will follow a pattern that promotes ease of use and clarity of intent.\n\n**Authorization Independence:**\n*   Denormalization is used to ensure that access control can be determined at each level of the hierarchy without needing to query parent documents. For instance, event documents will contain a `universityId` property, allowing security rules to validate if the user belongs to the same university as the event without performing additional `get()` calls.\n*   Societies/Clubs will have a `members` map denormalized in their documents to list admins and members.\n\n**QAPs (Rules are not Filters):**\n*   Structural Segregation is employed to separate data with different security requirements. For example, college announcements intended for all students are stored separately from society-specific events.\n*   The Membership Map model (`members: {uid1: \"role\", uid2: \"role\"}`) is used for collaborative data like Societies/Clubs, allowing secure `list` operations based on membership."
+  }
+}

@@ -1,0 +1,210 @@
+/**
+ * This ruleset enforces a security model for the 'Campus Connect' application.
+ *
+ * Core Philosophy:
+ * The rules establish a hybrid security model. User-specific data is strictly private
+ * and based on user ownership. University-related data (like events, resources, societies)
+ * is generally public to read, ensuring all students can access campus information.
+ * Write access to this shared data is tightly controlled, defaulting to a secure "deny"
+ * posture where administrative roles are not yet defined.
+ *
+ * Data Structure:
+ * - /users/{userId}: Contains private user profile information. Access is restricted to the document owner.
+ * - /universities/{universityId}: A top-level collection for university details, readable by all.
+ * - /universities/{universityId}/...: Subcollections for shared data like events, societies,
+ *   and announcements. These are structurally segregated for clear and performant access control.
+ *
+ * Key Security Decisions:
+ * - User Enumeration Disabled: Listing the entire `/users` collection is explicitly disallowed
+ *   to protect user privacy.
+ * - Public Read, Secure Writes: University-related content is publicly readable, but write
+ *   operations are disabled by default until an ownership field (e.g., `creatorId`) or an
+ *   admin role system is defined in the data model. This prevents unauthorized content creation.
+ * - Society Membership: The `/societies` collection uses a denormalized `members` map on each
+ *   document to manage write permissions, allowing authorized society admins to manage their content.
+ * - Private Support Tickets: The `/tickets` collection is private, where only the creator of a
+ *   ticket can read or modify it.
+ *
+ * Denormalization for Authorization:
+ * This ruleset relies on denormalized fields for efficient and secure authorization. For example,
+ * a `creatorId` is expected on a support ticket, and a `members` map is expected on a society
+ * document. This avoids slow and costly `get()` calls in rules, making the system more scalable.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // --------------------------------
+    // Helper Functions
+    // --------------------------------
+
+    /**
+     * Shorthands for accessing request and resource data.
+     */
+    function incomingData() { return request.resource.data; }
+    function existingData() { return resource.data; }
+
+    /**
+     * Checks if a user is authenticated.
+     */
+    function isSignedIn() { return request.auth != null; }
+
+    /**
+     * Checks if the currently authenticated user is the owner of a document.
+     * @param userId The UID to check against the authenticated user's UID.
+     */
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+
+    /**
+     * Verifies that a document exists. Critical for safe updates and deletes.
+     */
+    function isExistingDoc() { return resource != null; }
+
+    /**
+     * Combines ownership check with an existence check for update/delete operations.
+     */
+    function isExistingOwner(userId) { return isOwner(userId) && isExistingDoc(); }
+
+    /**
+     * Checks if the requesting user has an 'admin' or 'owner' role in a society's members map.
+     * Assumes a society document has a map like: `members: { 'uid1': 'owner', 'uid2': 'member' }`
+     */
+    function isSocietyAdmin(society) { return isSignedIn() && society.data.members[request.auth.uid] in ['admin', 'owner']; }
+
+
+    // --------------------------------
+    // Collection Rules
+    // --------------------------------
+
+    /**
+     * @description Manages private user profile data.
+     * @path /users/{userId}
+     * @allow (create) A new user signing up: `auth.uid == userId`.
+     * @deny (get) Another user trying to read this profile: `auth.uid != userId`.
+     * @principle Restricts access to a user's own data tree.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && incomingData().id == userId;
+      allow update: if isExistingOwner(userId) && incomingData().id == existingData().id;
+      allow delete: if isExistingOwner(userId);
+    }
+
+    /**
+     * @description Stores public university information.
+     * @path /universities/{universityId}
+     * @allow (get, list) Any user, signed in or not, can view university details.
+     * @deny (create, update, delete) Any user trying to modify university data.
+     * @principle Establishes a public, read-only collection for foundational data.
+     */
+    match /universities/{universityId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Stores university events. Data is public, but writes are restricted.
+     * @path /universities/{universityId}/events/{eventId}
+     * @allow (get, list) Any user can read event details.
+     * @deny (create, update, delete) Any user trying to create an event.
+     * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
+     */
+    match /universities/{universityId}/events/{eventId} {
+      allow get: if true;
+      allow list: if true;
+      // CRITICAL: Cannot implement secure owner-only writes. The 'Event' entity is missing from the IR,
+      // so the presence of a `creatorId` or `ownerId` field cannot be confirmed.
+      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field, e.g., `request.resource.data.creatorId == request.auth.uid`.
+      allow update: if false; // TODO: Add owner validation, e.g., `isOwner(resource.data.creatorId)`.
+      allow delete: if false; // TODO: Add owner validation, e.g., `isOwner(resource.data.creatorId)`.
+    }
+
+    /**
+     * @description Stores information about student societies. Publicly readable, but only society admins can modify.
+     * @path /universities/{universityId}/societies/{societyId}
+     * @allow (get, list) Any user can view society details.
+     * @allow (update) An authenticated user who is an admin of the society.
+     * @deny (update) A regular member of the society trying to change details.
+     * @principle Shared Access (Closed Collaborators) for writes using a members map.
+     */
+    match /universities/{universityId}/societies/{societyId} {
+      allow get: if true;
+      allow list: if true;
+      allow create: if isSignedIn() && incomingData().members[request.auth.uid] == 'owner';
+      allow update: if isExistingDoc() && isSocietyAdmin(resource);
+      allow delete: if isExistingDoc() && isSocietyAdmin(resource);
+    }
+
+    /**
+     * @description Stores university placement opportunities. Data is public, but writes are restricted.
+     * @path /universities/{universityId}/placements/{placementId}
+     * @allow (get, list) Any user can read placement details.
+     * @deny (create, update, delete) Any user trying to create a placement.
+     * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
+     */
+    match /universities/{universityId}/placements/{placementId} {
+      allow get: if true;
+      allow list: if true;
+      // CRITICAL: Cannot implement secure owner-only writes. The 'Placement' entity is missing from the IR,
+      // so the presence of a `creatorId` or `ownerId` field cannot be confirmed.
+      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field.
+      allow update: if false; // TODO: Add owner validation against the existing document.
+      allow delete: if false; // TODO: Add owner validation against the existing document.
+    }
+
+    /**
+     * @description Stores university announcements. Data is public, but writes are restricted.
+     * @path /universities/{universityId}/announcements/{announcementId}
+     * @allow (get, list) Any user can read announcements.
+     * @deny (create, update, delete) Any user trying to create an announcement.
+     * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
+     */
+    match /universities/{universityId}/announcements/{announcementId} {
+      allow get: if true;
+      allow list: if true;
+      // CRITICAL: Cannot implement secure owner-only writes. The 'Announcement' entity is missing from the IR,
+      // so the presence of a `creatorId` or `ownerId` field cannot be confirmed.
+      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field.
+      allow update: if false; // TODO: Add owner validation against the existing document.
+      allow delete: if false; // TODO: Add owner validation against the existing document.
+    }
+
+    /**
+     * @description Stores academic resources. Data is public, but writes are restricted.
+     * @path /universities/{universityId}/resources/{resourceId}
+     * @allow (get, list) Any user can read resource details.
+     * @deny (create, update, delete) Any user trying to create a resource.
+     * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
+     */
+    match /universities/{universityId}/resources/{resourceId} {
+      allow get: if true;
+      allow list: if true;
+      // CRITICAL: Cannot implement secure owner-only writes. The 'Resource' entity is missing from the IR,
+      // so the presence of a `creatorId` or `ownerId` field cannot be confirmed.
+      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field.
+      allow update: if false; // TODO: Add owner validation against the existing document.
+      allow delete: if false; // TODO: Add owner validation against the existing document.
+    }
+
+    /**
+     * @description Stores private student support tickets.
+     * @path /universities/{universityId}/tickets/{ticketId}
+     * @allow (create) A signed-in user creating a ticket for themselves.
+     * @allow (get) The user who created the ticket viewing it.
+     * @deny (get) A different user trying to read someone else's ticket.
+     * @deny (list) Any user trying to list all support tickets.
+     * @principle Enforces strict document ownership for sensitive data.
+     */
+    match /universities/{universityId}/tickets/{ticketId} {
+      allow get: if isExistingDoc() && isOwner(existingData().creatorId);
+      allow list: if false;
+      allow create: if isSignedIn() && incomingData().creatorId == request.auth.uid;
+      allow update: if isExistingOwner(existingData().creatorId) && incomingData().creatorId == existingData().creatorId;
+      allow delete: if isExistingOwner(existingData().creatorId);
+    }
+  }
+}
