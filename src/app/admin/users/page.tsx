@@ -270,7 +270,7 @@ export default function UserManagementPage() {
                                                 </DialogClose>
                                                  <DialogClose asChild>
                                                     <Button variant="destructive" onClick={() => handleDeleteUser(user.id)}>Delete</Button>
-                                                </DialogClose>
+                                                 </DialogClose>
                                             </DialogFooter>
                                         </DialogContent>
                                     </Dialog>
@@ -284,5 +284,4 @@ export default function UserManagementPage() {
       </main>
     </div>
   );
-
-    
+}
