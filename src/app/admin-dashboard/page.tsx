@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy } from "lucide-react";
 import Link from "next/link";
-import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets, users } from "@/lib/placeholder-data";
+import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets } from "@/lib/placeholder-data";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -22,8 +22,8 @@ export default function AdminDashboard() {
 
     if (isApproved) {
       const approvedUser = { ...userToProcess, status: 'Active' as const };
-      users.push(approvedUser);
-      setUserList(prev => [...prev, approvedUser]);
+      initialUsers.push(approvedUser);
+      setUserList([...initialUsers]);
       toast({ title: "User Approved", description: `${approvedUser.name} has been granted access.` });
     } else {
        toast({ title: "User Denied", description: `${userToProcess.name}'s access has been denied.`, variant: "destructive" });
@@ -121,7 +121,7 @@ export default function AdminDashboard() {
                 {pendingUsers.length > 0 ? pendingUsers.map(user => (
                     <div key={user.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
                         <div>
-                            <p className="font-medium">{user.name}</p>
+                            <div className="font-medium">{user.name}</div>
                             <div className="text-sm text-muted-foreground flex items-center gap-2">{user.email} <Badge variant="outline">{user.role}</Badge></div>
                         </div>
                         <div className="flex gap-2">

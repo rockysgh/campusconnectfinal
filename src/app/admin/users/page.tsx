@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Edit, Trash2, ArrowLeft } from "lucide-react";
-import { users as initialUsers, User, users } from "@/lib/placeholder-data";
+import { users as initialUsers, User } from "@/lib/placeholder-data";
 import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -55,8 +55,8 @@ export default function UserManagementPage() {
             status: "Active",
         };
         
-        users.push(newUser);
-        setUserList([...users]);
+        initialUsers.push(newUser);
+        setUserList([...initialUsers]);
 
         toast({ title: "User Added", description: `${newUser.name} has been added.` });
         setIsNewUserDialogOpen(false);
@@ -75,23 +75,23 @@ export default function UserManagementPage() {
             role: (form.elements.namedItem('role') as HTMLInputElement).value as User['role'],
         };
         
-        const userIndex = users.findIndex(u => u.id === updatedUser.id);
+        const userIndex = initialUsers.findIndex(u => u.id === updatedUser.id);
         if (userIndex !== -1) {
-            users[userIndex] = updatedUser;
+            initialUsers[userIndex] = updatedUser;
         }
 
-        setUserList(userList.map(u => u.id === updatedUser.id ? updatedUser : u));
+        setUserList([...initialUsers]);
         toast({ title: "User Updated", description: `${updatedUser.name}'s details have been updated.` });
         setEditingUser(null);
     }
     
     const handleDeleteUser = (userId: string) => {
-        const userToDelete = users.find(u => u.id === userId);
-        const userIndex = users.findIndex(u => u.id === userId);
+        const userToDelete = initialUsers.find(u => u.id === userId);
+        const userIndex = initialUsers.findIndex(u => u.id === userId);
         if (userIndex !== -1) {
-            users.splice(userIndex, 1);
+            initialUsers.splice(userIndex, 1);
         }
-        setUserList(userList.filter(u => u.id !== userId));
+        setUserList([...initialUsers]);
         toast({ title: "User Deleted", description: `${userToDelete?.name} has been removed.`, variant: "destructive" });
     }
 
@@ -223,9 +223,29 @@ export default function UserManagementPage() {
                                             </form>
                                         </DialogContent>
                                     </Dialog>
-                                    <Button variant="ghost" size="icon" onClick={() => handleDeleteUser(user.id)}>
-                                        <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
+                                    <Dialog>
+                                        <DialogTrigger asChild>
+                                            <Button variant="ghost" size="icon">
+                                                <Trash2 className="h-4 w-4 text-destructive" />
+                                            </Button>
+                                        </DialogTrigger>
+                                        <DialogContent>
+                                            <DialogHeader>
+                                                <DialogTitle>Are you sure?</DialogTitle>
+                                                <CardDescription>
+                                                    This action cannot be undone. This will permanently delete the user account for {user.name}.
+                                                </CardDescription>
+                                            </DialogHeader>
+                                            <DialogFooter>
+                                                <DialogClose asChild>
+                                                    <Button variant="outline">Cancel</Button>
+                                                </DialogClose>
+                                                 <DialogClose asChild>
+                                                    <Button variant="destructive" onClick={() => handleDeleteUser(user.id)}>Delete</Button>
+                                                </DialogClose>
+                                            </DialogFooter>
+                                        </DialogContent>
+                                    </Dialog>
                                 </TableCell>
                             </TableRow>
                         ))}
@@ -237,5 +257,3 @@ export default function UserManagementPage() {
     </div>
   );
 }
-
-    
