@@ -7,12 +7,14 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { MobileNav, Nav } from './nav';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ThemeToggle } from '../theme-toggle';
+import { AdminNav, AdminMobileNav } from './admin-nav';
 
 export function AppHeader() {
   const router = useRouter();
+  const pathname = usePathname();
   const [userName, setUserName] = useState('User');
   const [userAvatar, setUserAvatar] = useState('https://picsum.photos/seed/user1/100/100');
 
@@ -49,6 +51,10 @@ export function AppHeader() {
     router.push('/');
   };
 
+  const isAdminPage = pathname.startsWith('/admin');
+  const CurrentNav = isAdminPage ? AdminNav : Nav;
+  const CurrentMobileNav = isAdminPage ? AdminMobileNav : MobileNav;
+
   return (
     <header className="flex h-16 items-center gap-4 border-b bg-card px-4 lg:px-6 sticky top-0 z-30">
         <Sheet>
@@ -59,16 +65,16 @@ export function AppHeader() {
             </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col">
-                <MobileNav />
+                <CurrentMobileNav />
             </SheetContent>
         </Sheet>
-        <Link href="/dashboard" className="flex items-center gap-2 font-headline font-semibold text-primary">
+        <Link href={isAdminPage ? "/admin-dashboard" : "/dashboard"} className="flex items-center gap-2 font-headline font-semibold text-primary">
             <Package2 className="h-6 w-6" />
             <span className="hidden sm:inline-block">Campus Connect</span>
         </Link>
         
         <div className="hidden md:flex flex-1 justify-center">
-            <Nav />
+            <CurrentNav />
         </div>
 
       <div className="flex items-center gap-2 md:gap-4">
@@ -92,7 +98,7 @@ export function AppHeader() {
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
             <DropdownMenuItem>Settings</DropdownMenuItem>
-            <DropdownMenuItem>Support</DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href="/support">Support</Link></DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
           </DropdownMenuContent>
