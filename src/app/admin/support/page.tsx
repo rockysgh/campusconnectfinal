@@ -71,7 +71,7 @@ export default function SupportManagementPage() {
             ...editingTicket,
             title: (form.elements.namedItem('title') as HTMLInputElement).value,
             description: (form.elements.namedItem('description') as HTMLTextAreaElement).value,
-            status: (form.elements.namedItem('status') as HTMLInputElement).value as Ticket['status'],
+            status: (document.querySelector('[name="status"]') as HTMLInputElement).value as Ticket['status'],
         };
         setTickets(tickets.map(t => t.id === updatedTicket.id ? updatedTicket : t));
         toast({ title: "Ticket Updated", description: `Ticket #${updatedTicket.id} has been updated.` });

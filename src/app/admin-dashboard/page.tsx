@@ -59,7 +59,9 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{supportTickets.filter(t => t.status === 'Open').length}</div>
-              <p className="text-xs text-muted-foreground">Require attention</p>
+               <Link href="/admin/support" className="text-xs text-muted-foreground underline">
+                Require attention
+              </Link>
             </CardContent>
           </Card>
           <Card>
