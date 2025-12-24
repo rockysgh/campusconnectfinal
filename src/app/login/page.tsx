@@ -33,7 +33,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const demoCredentials: { [key in User['role']]: { email: string, pass: string } } = {
+  const demoCredentials: { [key in User['role']]?: { email: string, pass: string } } = {
       Student: { email: 'student@example.com', pass: 'password' },
       Faculty: { email: 'faculty@example.com', pass: 'password' },
       Admin: { email: 'admin@example.com', pass: 'password' },
@@ -45,8 +45,8 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (role && demoCredentials[role]) {
-      setEmail(demoCredentials[role].email);
-      setPassword(demoCredentials[role].pass);
+      setEmail(demoCredentials[role]!.email);
+      setPassword(demoCredentials[role]!.pass);
     } else {
       setEmail('');
       setPassword('');
@@ -64,6 +64,11 @@ export default function LoginPage() {
         if (user.status === 'Active') {
             localStorage.setItem('userName', user.name);
             localStorage.setItem('userEmail', user.email);
+            if (user.role === 'Society Head' && user.societyName) {
+                localStorage.setItem('userSociety', user.societyName);
+            } else {
+                localStorage.removeItem('userSociety');
+            }
             window.dispatchEvent(new Event('storage'));
 
             switch (role) {
@@ -208,5 +213,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
-    

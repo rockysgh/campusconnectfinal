@@ -13,6 +13,7 @@ export type User = {
     email: string;
     role: "Student" | "Faculty" | "Admin" | "Placement Officer" | "Society Head" | "Events Organizer" | "Library Head";
     status: "Active" | "Pending" | "Denied";
+    societyName?: string;
 }
 
 export type Ticket = {
@@ -61,6 +62,7 @@ export const users: User[] = [
         email: "society@example.com",
         role: "Society Head",
         status: "Active",
+        societyName: "Debate Society",
     },
     {
         id: "usr-6",

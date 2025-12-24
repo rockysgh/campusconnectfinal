@@ -8,13 +8,36 @@ import Link from "next/link";
 import { events } from "@/lib/placeholder-data";
 import { format, formatDistanceToNow } from "date-fns";
 import { Badge } from "@/components/ui/badge";
+import { useEffect, useState } from "react";
 
 const supportTickets = [
     { id: 'tkt-5', title: 'Reimbursement for event supplies', category: 'Finance', status: 'Open' as const, submitted: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), student: "Sagar Ruhil" },
 ];
 
 export default function SocietyHeadDashboard() {
-  const societyEvents = events.filter(e => e.society === "Tech Club");
+  const [societyName, setSocietyName] = useState('Your Society');
+  
+  useEffect(() => {
+    const storedSociety = localStorage.getItem('userSociety');
+    if (storedSociety) {
+      setSocietyName(storedSociety);
+    }
+
+    const handleStorageChange = () => {
+        const newSociety = localStorage.getItem('userSociety');
+        if (newSociety) {
+            setSocietyName(newSociety);
+        }
+    };
+
+    window.addEventListener('storage', handleStorageChange);
+
+    return () => {
+        window.removeEventListener('storage', handleStorageChange);
+    };
+  }, []);
+
+  const societyEvents = events.filter(e => e.society === societyName);
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -22,7 +45,7 @@ export default function SocietyHeadDashboard() {
       <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
         <div className="flex items-center justify-between">
             <div>
-            <h1 className="text-3xl font-headline font-bold">Tech Club Dashboard</h1>
+            <h1 className="text-3xl font-headline font-bold">{societyName} Dashboard</h1>
             <p className="text-muted-foreground">Manage your society's members, events, and finances.</p>
             </div>
              <Button size="lg" asChild>
@@ -80,7 +103,7 @@ export default function SocietyHeadDashboard() {
             <Card className="lg:col-span-1">
                 <CardHeader>
                     <CardTitle>Upcoming Society Events</CardTitle>
-                    <CardDescription>Events organized by Tech Club.</CardDescription>
+                    <CardDescription>Events organized by {societyName}.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {societyEvents.map(event => (
