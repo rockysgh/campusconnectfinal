@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy } from "lucide-react";
 import Link from "next/link";
-import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets } from "@/lib/placeholder-data";
+import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets, User } from "@/lib/placeholder-data";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -21,15 +21,23 @@ export default function AdminDashboard() {
     if (!userToProcess) return;
 
     if (isApproved) {
-      const approvedUser = { ...userToProcess, status: 'Active' as const };
+      const approvedUser: User = { ...userToProcess, status: 'Active' };
       initialUsers.push(approvedUser);
       setUserList([...initialUsers]);
       toast({ title: "User Approved", description: `${approvedUser.name} has been granted access.` });
     } else {
+       const deniedUser: User = { ...userToProcess, status: 'Denied' };
+       initialUsers.push(deniedUser);
+       setUserList([...initialUsers]);
        toast({ title: "User Denied", description: `${userToProcess.name}'s access has been denied.`, variant: "destructive" });
     }
     
-    setPendingUsers(prev => prev.filter(u => u.id !== userId));
+    // Remove from pending list in both cases
+    const pendingUserIndex = initialPendingUsers.findIndex(u => u.id === userId);
+    if (pendingUserIndex !== -1) {
+        initialPendingUsers.splice(pendingUserIndex, 1);
+    }
+    setPendingUsers([...initialPendingUsers]);
   }
 
 
@@ -49,7 +57,7 @@ export default function AdminDashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{userList.length}</div>
+              <div className="text-2xl font-bold">{userList.filter(u => u.status === 'Active').length}</div>
               <p className="text-xs text-muted-foreground">active accounts</p>
             </CardContent>
           </Card>
@@ -172,3 +180,5 @@ export default function AdminDashboard() {
     </div>
   );
 }
+
+    

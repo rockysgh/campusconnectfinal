@@ -17,7 +17,8 @@ import {
     DialogTitle, 
     DialogTrigger,
     DialogFooter,
-    DialogClose
+    DialogClose,
+    DialogDescription
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,7 +52,7 @@ export default function UserManagementPage() {
             id: `usr-${Date.now()}`,
             name: (form.elements.namedItem('name') as HTMLInputElement).value,
             email: (form.elements.namedItem('email') as HTMLInputElement).value,
-            role: (form.elements.namedItem('role') as HTMLInputElement).value as User['role'],
+            role: (document.querySelector('[name="role"]') as HTMLInputElement).value as User['role'],
             status: "Active",
         };
         
@@ -72,7 +73,7 @@ export default function UserManagementPage() {
             ...editingUser,
             name: (form.elements.namedItem('name') as HTMLInputElement).value,
             email: (form.elements.namedItem('email') as HTMLInputElement).value,
-            role: (form.elements.namedItem('role') as HTMLInputElement).value as User['role'],
+            role: (document.querySelector('[name="role"]') as HTMLInputElement).value as User['role'],
         };
         
         const userIndex = initialUsers.findIndex(u => u.id === updatedUser.id);
@@ -232,9 +233,9 @@ export default function UserManagementPage() {
                                         <DialogContent>
                                             <DialogHeader>
                                                 <DialogTitle>Are you sure?</DialogTitle>
-                                                <CardDescription>
+                                                <DialogDescription>
                                                     This action cannot be undone. This will permanently delete the user account for {user.name}.
-                                                </CardDescription>
+                                                </DialogDescription>
                                             </DialogHeader>
                                             <DialogFooter>
                                                 <DialogClose asChild>
@@ -257,3 +258,5 @@ export default function UserManagementPage() {
     </div>
   );
 }
+
+    

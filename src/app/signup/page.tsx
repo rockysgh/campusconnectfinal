@@ -23,7 +23,7 @@ import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { pendingUsers, User } from '@/lib/placeholder-data';
+import { pendingUsers, users, User } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
@@ -44,7 +44,7 @@ export default function SignupPage() {
         role: role as User['role'],
         status: 'Pending',
     };
-    pendingUsers.push(newUser); // In a real app, this would be an API call
+    users.push(newUser); // In a real app, this would be an API call to a pending list
 
     toast({
         title: "Registration Submitted",
@@ -143,3 +143,5 @@ export default function SignupPage() {
     </div>
   );
 }
+
+    

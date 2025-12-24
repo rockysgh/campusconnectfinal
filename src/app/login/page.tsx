@@ -60,41 +60,55 @@ export default function LoginPage() {
     // Check if user exists and is active
     const user = users.find(u => u.email === email && u.role === role);
 
-    if (user && user.status === 'Active') {
-        localStorage.setItem('userName', user.name);
-        localStorage.setItem('userEmail', user.email);
-        window.dispatchEvent(new Event('storage'));
+    if (user) {
+        if (user.status === 'Active') {
+            localStorage.setItem('userName', user.name);
+            localStorage.setItem('userEmail', user.email);
+            window.dispatchEvent(new Event('storage'));
 
-        switch (role) {
-            case 'Student':
-                router.push('/dashboard');
-                break;
-            case 'Faculty':
-                router.push('/faculty-dashboard');
-                break;
-            case 'Admin':
-                router.push('/admin-dashboard');
-                break;
-            case 'Placement Officer':
-                router.push('/placement-officer-dashboard');
-                break;
-            case 'Society Head':
-                router.push('/society-head-dashboard');
-                break;
-            case 'Events Organizer':
-                router.push('/events-organizer-dashboard');
-                break;
-            case 'Library Head':
-                router.push('/library-head-dashboard');
-                break;
-            default:
-                router.push('/dashboard');
-                break;
+            switch (role) {
+                case 'Student':
+                    router.push('/dashboard');
+                    break;
+                case 'Faculty':
+                    router.push('/faculty-dashboard');
+                    break;
+                case 'Admin':
+                    router.push('/admin-dashboard');
+                    break;
+                case 'Placement Officer':
+                    router.push('/placement-officer-dashboard');
+                    break;
+                case 'Society Head':
+                    router.push('/society-head-dashboard');
+                    break;
+                case 'Events Organizer':
+                    router.push('/events-organizer-dashboard');
+                    break;
+                case 'Library Head':
+                    router.push('/library-head-dashboard');
+                    break;
+                default:
+                    router.push('/dashboard');
+                    break;
+            }
+        } else if (user.status === 'Pending') {
+            toast({
+                title: "Account Pending",
+                description: "Your account is awaiting admin approval. Please check back later.",
+                variant: "default"
+            });
+        } else if (user.status === 'Denied') {
+            toast({
+                title: "Access Denied",
+                description: "Your registration request was not approved by the administrator.",
+                variant: "destructive"
+            });
         }
     } else {
         toast({
             title: "Login Failed",
-            description: "Your account is not active or credentials are wrong. Please check your credentials or wait for admin approval.",
+            description: "Invalid credentials or role. Please check your details and try again.",
             variant: "destructive"
         });
     }
@@ -194,3 +208,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
