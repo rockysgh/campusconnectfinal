@@ -45,15 +45,21 @@ export default function UserManagementPage() {
     const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
 
+    const [newUserRole, setNewUserRole] = useState<User['role'] | ''>('');
+    const [editingUserRole, setEditingUserRole] = useState<User['role'] | ''>('');
+
+
     const handleAddUser = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
+        const role = (document.querySelector('[name="role"]') as HTMLInputElement).value as User['role'];
         const newUser: User = {
             id: `usr-${Date.now()}`,
             name: (form.elements.namedItem('name') as HTMLInputElement).value,
             email: (form.elements.namedItem('email') as HTMLInputElement).value,
-            role: (document.querySelector('[name="role"]') as HTMLInputElement).value as User['role'],
+            role: role,
             status: "Active",
+            societyName: role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined,
         };
         
         initialUsers.push(newUser);
@@ -61,6 +67,7 @@ export default function UserManagementPage() {
 
         toast({ title: "User Added", description: `${newUser.name} has been added.` });
         setIsNewUserDialogOpen(false);
+        setNewUserRole('');
         form.reset();
     };
 
@@ -69,11 +76,13 @@ export default function UserManagementPage() {
         if (!editingUser) return;
         
         const form = e.currentTarget;
+        const role = (document.querySelector('[name="edit-role"]') as HTMLInputElement).value as User['role'];
         const updatedUser: User = {
             ...editingUser,
             name: (form.elements.namedItem('name') as HTMLInputElement).value,
             email: (form.elements.namedItem('email') as HTMLInputElement).value,
-            role: (document.querySelector('[name="role"]') as HTMLInputElement).value as User['role'],
+            role: role,
+            societyName: role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined,
         };
         
         const userIndex = initialUsers.findIndex(u => u.id === updatedUser.id);
@@ -84,6 +93,7 @@ export default function UserManagementPage() {
         setUserList([...initialUsers]);
         toast({ title: "User Updated", description: `${updatedUser.name}'s details have been updated.` });
         setEditingUser(null);
+        setEditingUserRole('');
     }
     
     const handleDeleteUser = (userId: string) => {
@@ -141,7 +151,7 @@ export default function UserManagementPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="role">Role</Label>
-                                 <Select name="role" required>
+                                 <Select name="role" required onValueChange={(value) => setNewUserRole(value as User['role'])}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select a role" />
                                     </SelectTrigger>
@@ -150,6 +160,12 @@ export default function UserManagementPage() {
                                     </SelectContent>
                                 </Select>
                             </div>
+                            {newUserRole === 'Society Head' && (
+                                <div className="space-y-2">
+                                    <Label htmlFor="societyName">Society Name</Label>
+                                    <Input id="societyName" name="societyName" required />
+                                </div>
+                            )}
                             <DialogFooter>
                                 <DialogClose asChild>
                                     <Button type="button" variant="outline">Cancel</Button>
@@ -177,7 +193,12 @@ export default function UserManagementPage() {
                                 <TableCell className="font-medium">{user.name}</TableCell>
                                 <TableCell>{user.email}</TableCell>
                                 <TableCell>
-                                    <Badge variant="secondary">{user.role}</Badge>
+                                    <div className="flex flex-col">
+                                        <Badge variant="secondary">{user.role}</Badge>
+                                        {user.role === 'Society Head' && user.societyName && (
+                                            <span className="text-xs text-muted-foreground mt-1">{user.societyName}</span>
+                                        )}
+                                    </div>
                                 </TableCell>
                                  <TableCell>
                                     <Badge variant={user.status === 'Active' ? 'default' : user.status === 'Pending' ? 'secondary' : 'destructive'}>
@@ -185,9 +206,9 @@ export default function UserManagementPage() {
                                     </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                     <Dialog open={!!editingUser && editingUser.id === user.id} onOpenChange={(isOpen) => !isOpen && setEditingUser(null)}>
+                                     <Dialog open={!!editingUser && editingUser.id === user.id} onOpenChange={(isOpen) => { if (!isOpen) { setEditingUser(null); setEditingUserRole(''); }}}>
                                         <DialogTrigger asChild>
-                                            <Button variant="ghost" size="icon" onClick={() => setEditingUser(user)}>
+                                            <Button variant="ghost" size="icon" onClick={() => { setEditingUser(user); setEditingUserRole(user.role);}}>
                                                 <Edit className="h-4 w-4" />
                                             </Button>
                                         </DialogTrigger>
@@ -206,7 +227,7 @@ export default function UserManagementPage() {
                                                 </div>
                                                 <div className="space-y-2">
                                                     <Label htmlFor="edit-role">Role</Label>
-                                                    <Select name="role" defaultValue={editingUser?.role} required>
+                                                    <Select name="edit-role" defaultValue={editingUser?.role} required onValueChange={(value) => setEditingUserRole(value as User['role'])}>
                                                         <SelectTrigger>
                                                             <SelectValue placeholder="Select a role" />
                                                         </SelectTrigger>
@@ -215,6 +236,12 @@ export default function UserManagementPage() {
                                                         </SelectContent>
                                                     </Select>
                                                 </div>
+                                                {editingUserRole === 'Society Head' && (
+                                                    <div className="space-y-2">
+                                                        <Label htmlFor="societyName">Society Name</Label>
+                                                        <Input id="societyName" name="societyName" defaultValue={editingUser?.societyName || ''} required />
+                                                    </div>
+                                                )}
                                                 <DialogFooter>
                                                     <DialogClose asChild>
                                                         <Button type="button" variant="outline">Cancel</Button>
@@ -257,6 +284,5 @@ export default function UserManagementPage() {
       </main>
     </div>
   );
-}
 
     
