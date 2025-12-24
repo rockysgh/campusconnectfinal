@@ -12,13 +12,6 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -98,23 +91,6 @@ export default function SignupPage() {
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <Input id="password" name="password" type="password" required />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
-                <Select required>
-                    <SelectTrigger id="role">
-                        <SelectValue placeholder="Select your role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="student">Student</SelectItem>
-                        <SelectItem value="faculty">Faculty</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="placement-officer">Placement Officer</SelectItem>
-                        <SelectItem value="society-head">Society Head</SelectItem>
-                        <SelectItem value="events-organizer">Events Organizer</SelectItem>
-                        <SelectItem value="library-head">Library Head</SelectItem>
-                    </SelectContent>
-                </Select>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
