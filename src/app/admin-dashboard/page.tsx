@@ -3,12 +3,19 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, University, BarChart3, Settings, ShieldCheck, Check, X } from "lucide-react";
+import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy } from "lucide-react";
 import Link from "next/link";
 import { users as initialUsers, pendingUsers as initialPendingUsers, User } from "@/lib/placeholder-data";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
+import { formatDistanceToNow } from "date-fns";
+
+
+const supportTickets = [
+    { id: 'tkt-1', title: 'Library Fine Dispute', category: 'Library', status: 'In Progress' as const, submitted: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), student: "Sagar Ruhil" },
+    { id: 'tkt-3', title: 'Cannot access course materials', category: 'Academic', status: 'Open' as const, submitted: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), student: "Emily White" },
+];
 
 export default function AdminDashboard() {
   const { toast } = useToast();
@@ -51,14 +58,14 @@ export default function AdminDashboard() {
               <p className="text-xs text-muted-foreground">active accounts</p>
             </CardContent>
           </Card>
-          <Card>
+           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Universities</CardTitle>
-              <University className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Open Support Tickets</CardTitle>
+              <LifeBuoy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">1</div>
-              <p className="text-xs text-muted-foreground">Currently managed</p>
+              <div className="text-2xl font-bold">{supportTickets.filter(t => t.status === 'Open').length}</div>
+              <p className="text-xs text-muted-foreground">Require attention</p>
             </CardContent>
           </Card>
           <Card>
@@ -83,8 +90,8 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="lg:col-span-2">
+        <div className="grid gap-6 md:grid-cols-3">
+          <Card className="md:col-span-2">
             <CardHeader>
               <CardTitle>Management Tools</CardTitle>
               <CardDescription>Access various parts of the system to manage content and users.</CardDescription>
@@ -133,6 +140,30 @@ export default function AdminDashboard() {
             </CardContent>
           </Card>
         </div>
+        
+        <Card>
+            <CardHeader>
+                <CardTitle>Recent Support Tickets</CardTitle>
+                <CardDescription>Address student queries and issues.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {supportTickets.map(ticket => (
+                    <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
+                        <div>
+                            <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></p>
+                            <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                             <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>
+                                {ticket.status}
+                            </Badge>
+                            <Button variant="outline" size="sm">View Details</Button>
+                        </div>
+                    </div>
+                ))}
+            </CardContent>
+        </Card>
+
       </main>
     </div>
   );

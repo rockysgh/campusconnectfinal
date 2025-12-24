@@ -3,10 +3,15 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Calendar, Megaphone, DollarSign, PlusCircle } from "lucide-react";
+import { Users, Calendar, Megaphone, DollarSign, PlusCircle, LifeBuoy } from "lucide-react";
 import Link from "next/link";
 import { events } from "@/lib/placeholder-data";
-import { format } from "date-fns";
+import { format, formatDistanceToNow } from "date-fns";
+import { Badge } from "@/components/ui/badge";
+
+const supportTickets = [
+    { id: 'tkt-5', title: 'Reimbursement for event supplies', category: 'Finance', status: 'Open' as const, submitted: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), student: "Sagar Ruhil" },
+];
 
 export default function SocietyHeadDashboard() {
   const societyEvents = events.filter(e => e.society === "Tech Club");
@@ -71,8 +76,8 @@ export default function SocietyHeadDashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-            <Card>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <Card className="lg:col-span-1">
                 <CardHeader>
                     <CardTitle>Upcoming Society Events</CardTitle>
                     <CardDescription>Events organized by Tech Club.</CardDescription>
@@ -92,7 +97,7 @@ export default function SocietyHeadDashboard() {
                     ))}
                 </CardContent>
             </Card>
-             <Card>
+             <Card className="lg:col-span-1">
                 <CardHeader>
                     <CardTitle>Manage Members</CardTitle>
                     <CardDescription>View and manage society members.</CardDescription>
@@ -109,6 +114,23 @@ export default function SocietyHeadDashboard() {
                         </div>
                     </div>
                      <Button className="mt-4 w-full">View All Members</Button>
+                </CardContent>
+            </Card>
+            <Card className="lg:col-span-1">
+                <CardHeader>
+                    <CardTitle>Support Tickets</CardTitle>
+                    <CardDescription>Queries from your members.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {supportTickets.map(ticket => (
+                        <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
+                            <div>
+                                <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></p>
+                                <p className="text-sm text-muted-foreground">Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}</p>
+                            </div>
+                            <Button variant="outline" size="sm">View</Button>
+                        </div>
+                    ))}
                 </CardContent>
             </Card>
         </div>

@@ -3,8 +3,15 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Users, ClipboardCheck, Megaphone } from "lucide-react";
+import { BookOpen, Users, ClipboardCheck, Megaphone, LifeBuoy } from "lucide-react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
+import { formatDistanceToNow } from "date-fns";
+
+const supportTickets = [
+    { id: 'tkt-3', title: 'Cannot access course materials', category: 'Academic', status: 'Open' as const, submitted: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), student: "Emily White" },
+    { id: 'tkt-4', title: 'Grade discrepancy in CS101', category: 'Academic', status: 'Open' as const, submitted: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), student: "Michael Green" },
+];
 
 export default function FacultyDashboard() {
   return (
@@ -39,15 +46,15 @@ export default function FacultyDashboard() {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Attendance Today</CardTitle>
-              <ClipboardCheck className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Open Support Tickets</CardTitle>
+              <LifeBuoy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">92%</div>
-              <p className="text-xs text-muted-foreground">Average across classes</p>
+              <div className="text-2xl font-bold">{supportTickets.length}</div>
+              <p className="text-xs text-muted-foreground">Awaiting your response</p>
             </CardContent>
           </Card>
-          <Card>
+           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Announcements</CardTitle>
               <Megaphone className="h-4 w-4 text-muted-foreground" />
@@ -59,7 +66,7 @@ export default function FacultyDashboard() {
           </Card>
         </div>
         
-        <div className="grid gap-6 md:grid-cols-1">
+        <div className="grid gap-6 md:grid-cols-2">
             <Card>
                 <CardHeader>
                     <CardTitle>My Courses</CardTitle>
@@ -75,6 +82,26 @@ export default function FacultyDashboard() {
                             <div className="flex gap-2">
                                 <Button variant="outline" size="sm">View Roster</Button>
                                 <Button variant="default" size="sm">Open Gradebook</Button>
+                            </div>
+                        </div>
+                    ))}
+                </CardContent>
+            </Card>
+             <Card>
+                <CardHeader>
+                    <CardTitle>Student Queries</CardTitle>
+                    <CardDescription>Address academic queries from your students.</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                    {supportTickets.map(ticket => (
+                        <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
+                            <div>
+                                <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></p>
+                                <p className="text-sm text-muted-foreground">Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Badge variant="default">{ticket.status}</Badge>
+                                <Button variant="outline" size="sm">Respond</Button>
                             </div>
                         </div>
                     ))}
