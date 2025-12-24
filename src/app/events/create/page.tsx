@@ -38,6 +38,7 @@ import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { events } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
+import { useEffect, useState } from 'react';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -66,6 +67,14 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 export default function CreateEventPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const [societyName, setSocietyName] = useState('');
+
+  useEffect(() => {
+    const storedSociety = localStorage.getItem('userSociety');
+    if (storedSociety) {
+      setSocietyName(storedSociety);
+    }
+  }, []);
 
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
@@ -74,7 +83,18 @@ export default function CreateEventPage() {
       price: 0,
       location: '',
       virtualLink: '',
+      society: societyName || '',
     },
+    values: {
+        title: '',
+        society: societyName,
+        date: new Date(),
+        location: '',
+        isVirtual: false,
+        virtualLink: '',
+        price: 0,
+        description: ''
+    }
   });
 
   function onSubmit(data: EventFormValues) {
@@ -133,7 +153,7 @@ export default function CreateEventPage() {
                       <FormItem>
                         <FormLabel>Organizing Society/Club</FormLabel>
                         <FormControl>
-                          <Input placeholder="e.g. Tech Club" {...field} />
+                          <Input placeholder="e.g. Tech Club" {...field} disabled={!!societyName} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
