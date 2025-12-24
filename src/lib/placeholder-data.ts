@@ -7,50 +7,82 @@ export const user = {
   avatar: "https://picsum.photos/seed/user1/100/100",
 };
 
-export const users = [
+export type User = {
+    id: string;
+    name: string;
+    email: string;
+    role: "Student" | "Faculty" | "Admin" | "Placement Officer" | "Society Head" | "Events Organizer" | "Library Head";
+    status: "Active" | "Pending" | "Denied";
+}
+
+export const users: User[] = [
     {
         id: "usr-1",
         name: "Sagar Ruhil",
         email: "sagar.ruhil@example.com",
         role: "Student",
+        status: "Active",
     },
     {
         id: "usr-2",
         name: "Jane Smith",
         email: "jane.smith@example.com",
         role: "Faculty",
+        status: "Active",
     },
     {
         id: "usr-3",
         name: "Admin User",
         email: "admin@example.com",
         role: "Admin",
+        status: "Active",
     },
     {
         id: "usr-4",
         name: "Peter Jones",
         email: "peter.jones@example.com",
         role: "Placement Officer",
+        status: "Active",
     },
     {
         id: "usr-5",
         name: "Mary Williams",
         email: "mary.williams@example.com",
         role: "Society Head",
+        status: "Active",
     },
     {
         id: "usr-6",
         name: "David Brown",
         email: "david.brown@example.com",
         role: "Events Organizer",
+        status: "Active",
     },
     {
         id: "usr-7",
         name: "Susan Davis",
         email: "susan.davis@example.com",
         role: "Library Head",
+        status: "Active",
     },
 ];
+
+export const pendingUsers: User[] = [
+    {
+        id: "usr-pending-1",
+        name: "Emily White",
+        email: "emily.white@example.com",
+        role: "Student",
+        status: "Pending",
+    },
+    {
+        id: "usr-pending-2",
+        name: "Michael Green",
+        email: "michael.green@example.com",
+        role: "Faculty",
+        status: "Pending",
+    }
+]
 
 export const events = [
   {

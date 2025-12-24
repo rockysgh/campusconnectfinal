@@ -3,11 +3,34 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, University, BarChart3, Settings, ShieldCheck } from "lucide-react";
+import { Users, University, BarChart3, Settings, ShieldCheck, Check, X } from "lucide-react";
 import Link from "next/link";
-import { users } from "@/lib/placeholder-data";
+import { users as initialUsers, pendingUsers as initialPendingUsers, User } from "@/lib/placeholder-data";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
+import { Badge } from "@/components/ui/badge";
 
 export default function AdminDashboard() {
+  const { toast } = useToast();
+  const [users, setUsers] = useState(initialUsers);
+  const [pendingUsers, setPendingUsers] = useState(initialPendingUsers);
+
+  const handleApproval = (userId: string, isApproved: boolean) => {
+    const userToProcess = pendingUsers.find(u => u.id === userId);
+    if (!userToProcess) return;
+
+    if (isApproved) {
+      const approvedUser = { ...userToProcess, status: 'Active' as const };
+      setUsers(prev => [...prev, approvedUser]);
+      toast({ title: "User Approved", description: `${approvedUser.name} has been granted access.` });
+    } else {
+       toast({ title: "User Denied", description: `${userToProcess.name}'s access has been denied.`, variant: "destructive" });
+    }
+    
+    setPendingUsers(prev => prev.filter(u => u.id !== userId));
+  }
+
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <AppHeader />
@@ -25,7 +48,7 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{users.length}</div>
-              <p className="text-xs text-muted-foreground">+{users.length} since launch</p>
+              <p className="text-xs text-muted-foreground">active accounts</p>
             </CardContent>
           </Card>
           <Card>
@@ -44,8 +67,8 @@ export default function AdminDashboard() {
               <ShieldCheck className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">12</div>
-              <p className="text-xs text-muted-foreground">Societies and events</p>
+              <div className="text-2xl font-bold">{pendingUsers.length}</div>
+              <p className="text-xs text-muted-foreground">New signup requests</p>
             </CardContent>
           </Card>
           <Card>
@@ -61,7 +84,7 @@ export default function AdminDashboard() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          <Card className="lg:col-span-3">
+          <Card className="lg:col-span-2">
             <CardHeader>
               <CardTitle>Management Tools</CardTitle>
               <CardDescription>Access various parts of the system to manage content and users.</CardDescription>
@@ -83,6 +106,30 @@ export default function AdminDashboard() {
                 <Settings className="h-8 w-8" />
                 <span className="font-medium">System Settings</span>
               </Link>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+                <CardTitle>Pending Requests</CardTitle>
+                <CardDescription>Review and approve new user signups.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {pendingUsers.length > 0 ? pendingUsers.map(user => (
+                    <div key={user.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
+                        <div>
+                            <p className="font-medium">{user.name}</p>
+                            <p className="text-sm text-muted-foreground">{user.email} <Badge variant="outline" className="ml-2">{user.role}</Badge></p>
+                        </div>
+                        <div className="flex gap-2">
+                            <Button variant="outline" size="icon" className="h-8 w-8 border-green-500 text-green-500 hover:bg-green-500 hover:text-white" onClick={() => handleApproval(user.id, true)}>
+                                <Check className="h-4 w-4" />
+                            </Button>
+                             <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleApproval(user.id, false)}>
+                                <X className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    </div>
+                )) : <p className="text-sm text-muted-foreground text-center py-4">No pending requests.</p>}
             </CardContent>
           </Card>
         </div>

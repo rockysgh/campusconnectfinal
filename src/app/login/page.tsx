@@ -23,21 +23,24 @@ import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
+import { User, users } from '@/lib/placeholder-data';
+import { useToast } from '@/hooks/use-toast';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [role, setRole] = useState('');
+  const { toast } = useToast();
+  const [role, setRole] = useState<User['role'] | ''>('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
 
-  const demoCredentials: { [key: string]: { email: string, pass: string } } = {
-      student: { email: 'student@example.com', pass: 'password' },
-      faculty: { email: 'faculty@example.com', pass: 'password' },
-      admin: { email: 'admin@example.com', pass: 'password' },
-      'placement-officer': { email: 'placement@example.com', pass: 'password' },
-      'society-head': { email: 'society@example.com', pass: 'password' },
-      'events-organizer': { email: 'events@example.com', pass: 'password' },
-      'library-head': { email: 'library@example.com', pass: 'password' },
+  const demoCredentials: { [key in User['role']]: { email: string, pass: string } } = {
+      Student: { email: 'student@example.com', pass: 'password' },
+      Faculty: { email: 'faculty@example.com', pass: 'password' },
+      Admin: { email: 'admin@example.com', pass: 'password' },
+      'Placement Officer': { email: 'placement@example.com', pass: 'password' },
+      'Society Head': { email: 'society@example.com', pass: 'password' },
+      'Events Organizer': { email: 'events@example.com', pass: 'password' },
+      'Library Head': { email: 'library@example.com', pass: 'password' },
   }
 
   useEffect(() => {
@@ -53,32 +56,47 @@ export default function LoginPage() {
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    switch (role) {
-        case 'student':
-            router.push('/dashboard');
-            break;
-        case 'faculty':
-            router.push('/faculty-dashboard');
-            break;
-        case 'admin':
-            router.push('/admin-dashboard');
-            break;
-        case 'placement-officer':
-            router.push('/placement-officer-dashboard');
-            break;
-        case 'society-head':
-            router.push('/society-head-dashboard');
-            break;
-        case 'events-organizer':
-            router.push('/events-organizer-dashboard');
-            break;
-        case 'library-head':
-            router.push('/library-head-dashboard');
-            break;
-        default:
-            // Default to student dashboard or show an error
-            router.push('/dashboard');
-            break;
+    
+    // Check if user exists and is active
+    const user = users.find(u => u.email === email && u.role === role);
+
+    if (user && user.status === 'Active') {
+        localStorage.setItem('userName', user.name);
+        localStorage.setItem('userEmail', user.email);
+        window.dispatchEvent(new Event('storage'));
+
+        switch (role) {
+            case 'Student':
+                router.push('/dashboard');
+                break;
+            case 'Faculty':
+                router.push('/faculty-dashboard');
+                break;
+            case 'Admin':
+                router.push('/admin-dashboard');
+                break;
+            case 'Placement Officer':
+                router.push('/placement-officer-dashboard');
+                break;
+            case 'Society Head':
+                router.push('/society-head-dashboard');
+                break;
+            case 'Events Organizer':
+                router.push('/events-organizer-dashboard');
+                break;
+            case 'Library Head':
+                router.push('/library-head-dashboard');
+                break;
+            default:
+                router.push('/dashboard');
+                break;
+        }
+    } else {
+        toast({
+            title: "Login Failed",
+            description: "Your account is not active or credentials are wrong. Please check your credentials or wait for admin approval.",
+            variant: "destructive"
+        });
     }
   };
 
@@ -146,18 +164,18 @@ export default function LoginPage() {
             </div>
              <div className="space-y-2">
                 <Label htmlFor="role">Role</Label>
-                <Select required onValueChange={setRole} value={role}>
+                <Select required onValueChange={(value) => setRole(value as User['role'])} value={role}>
                     <SelectTrigger id="role">
                         <SelectValue placeholder="Select your role" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="student">Student</SelectItem>
-                        <SelectItem value="faculty">Faculty</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="placement-officer">Placement Officer</SelectItem>
-                        <SelectItem value="society-head">Society Head</SelectItem>
-                        <SelectItem value="events-organizer">Events Organizer</SelectItem>
-                        <SelectItem value="library-head">Library Head</SelectItem>
+                        <SelectItem value="Student">Student</SelectItem>
+                        <SelectItem value="Faculty">Faculty</SelectItem>
+                        <SelectItem value="Admin">Admin</SelectItem>
+                        <SelectItem value="Placement Officer">Placement Officer</SelectItem>
+                        <SelectItem value="Society Head">Society Head</SelectItem>
+                        <SelectItem value="Events Organizer">Events Organizer</SelectItem>
+                        <SelectItem value="Library Head">Library Head</SelectItem>
                     </SelectContent>
                 </Select>
             </div>

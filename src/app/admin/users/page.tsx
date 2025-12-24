@@ -30,20 +30,13 @@ import {
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Edit, Trash2, ArrowLeft } from "lucide-react";
-import { users as initialUsers } from "@/lib/placeholder-data";
+import { users as initialUsers, User } from "@/lib/placeholder-data";
 import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 
-type User = {
-    id: string;
-    name: string;
-    email: string;
-    role: string;
-}
-
-const roles = ["Student", "Faculty", "Admin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"];
+const roles = ["Student", "Faculty", "Admin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"] as const;
 
 export default function UserManagementPage() {
     const { toast } = useToast();
@@ -58,7 +51,8 @@ export default function UserManagementPage() {
             id: `usr-${Date.now()}`,
             name: (form.elements.namedItem('name') as HTMLInputElement).value,
             email: (form.elements.namedItem('email') as HTMLInputElement).value,
-            role: (form.elements.namedItem('role') as HTMLInputElement).value,
+            role: (form.elements.namedItem('role') as HTMLInputElement).value as User['role'],
+            status: "Active",
         };
         setUsers([...users, newUser]);
         toast({ title: "User Added", description: `${newUser.name} has been added.` });
@@ -75,7 +69,7 @@ export default function UserManagementPage() {
             ...editingUser,
             name: (form.elements.namedItem('name') as HTMLInputElement).value,
             email: (form.elements.namedItem('email') as HTMLInputElement).value,
-            role: (form.elements.namedItem('role') as HTMLInputElement).value,
+            role: (form.elements.namedItem('role') as HTMLInputElement).value as User['role'],
         };
         setUsers(users.map(u => u.id === updatedUser.id ? updatedUser : u));
         toast({ title: "User Updated", description: `${updatedUser.name}'s details have been updated.` });
@@ -155,6 +149,7 @@ export default function UserManagementPage() {
                             <TableHead>Name</TableHead>
                             <TableHead>Email</TableHead>
                             <TableHead>Role</TableHead>
+                            <TableHead>Status</TableHead>
                             <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                     </TableHeader>
@@ -164,7 +159,12 @@ export default function UserManagementPage() {
                                 <TableCell className="font-medium">{user.name}</TableCell>
                                 <TableCell>{user.email}</TableCell>
                                 <TableCell>
-                                    <Badge>{user.role}</Badge>
+                                    <Badge variant="secondary">{user.role}</Badge>
+                                </TableCell>
+                                 <TableCell>
+                                    <Badge variant={user.status === 'Active' ? 'default' : user.status === 'Pending' ? 'secondary' : 'destructive'}>
+                                        {user.status}
+                                    </Badge>
                                 </TableCell>
                                 <TableCell className="text-right">
                                      <Dialog open={!!editingUser && editingUser.id === user.id} onOpenChange={(isOpen) => !isOpen && setEditingUser(null)}>

@@ -23,50 +23,35 @@ import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { pendingUsers, User } from '@/lib/placeholder-data';
+import { useToast } from '@/hooks/use-toast';
 
 export default function SignupPage() {
   const router = useRouter();
+  const { toast } = useToast();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState('');
+  const [role, setRole] = useState<User['role'] | ''>('');
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('userName', name);
-      localStorage.setItem('userEmail', email);
-      // Set a default avatar on signup
-      localStorage.setItem('userAvatar', 'https://picsum.photos/seed/user1/100/100');
-       // Dispatch a storage event to notify other components like the header
-      window.dispatchEvent(new Event('storage'));
-    }
+    
+    // Simulate adding to a pending queue
+    const newUser: User = {
+        id: `usr-pending-${Date.now()}`,
+        name,
+        email,
+        role: role as User['role'],
+        status: 'Pending',
+    };
+    pendingUsers.push(newUser); // In a real app, this would be an API call
 
-    switch (role) {
-        case 'student':
-            router.push('/dashboard');
-            break;
-        case 'faculty':
-            router.push('/faculty-dashboard');
-            break;
-        case 'admin':
-            router.push('/admin-dashboard');
-            break;
-        case 'placement-officer':
-            router.push('/placement-officer-dashboard');
-            break;
-        case 'society-head':
-            router.push('/society-head-dashboard');
-            break;
-        case 'events-organizer':
-            router.push('/events-organizer-dashboard');
-            break;
-        case 'library-head':
-            router.push('/library-head-dashboard');
-            break;
-        default:
-            router.push('/dashboard');
-            break;
-    }
+    toast({
+        title: "Registration Submitted",
+        description: "Your account has been created and is pending admin approval. You will be notified once it's approved.",
+    });
+
+    router.push('/login');
   };
 
   return (
@@ -128,18 +113,18 @@ export default function SignupPage() {
             </div>
             <div className="space-y-2">
                 <Label htmlFor="role">Role</Label>
-                <Select required onValueChange={setRole} value={role}>
+                <Select required onValueChange={(value) => setRole(value as User['role'])} value={role}>
                     <SelectTrigger id="role">
                         <SelectValue placeholder="Select your role" />
                     </SelectTrigger>
                     <SelectContent>
-                        <SelectItem value="student">Student</SelectItem>
-                        <SelectItem value="faculty">Faculty</SelectItem>
-                        <SelectItem value="admin">Admin</SelectItem>
-                        <SelectItem value="placement-officer">Placement Officer</SelectItem>
-                        <SelectItem value="society-head">Society Head</SelectItem>
-                        <SelectItem value="events-organizer">Events Organizer</SelectItem>
-                        <SelectItem value="library-head">Library Head</SelectItem>
+                        <SelectItem value="Student">Student</SelectItem>
+                        <SelectItem value="Faculty">Faculty</SelectItem>
+                        <SelectItem value="Admin">Admin</SelectItem>
+                        <SelectItem value="Placement Officer">Placement Officer</SelectItem>
+                        <SelectItem value="Society Head">Society Head</SelectItem>
+                        <SelectItem value="Events Organizer">Events Organizer</SelectItem>
+                        <SelectItem value="Library Head">Library Head</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
