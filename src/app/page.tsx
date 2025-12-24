@@ -42,20 +42,22 @@ export default function LandingPage() {
           <Link href="/" className="flex items-center gap-2 font-headline font-semibold text-primary text-lg">
             Campus Connect
           </Link>
-          <div className="hidden md:flex items-center gap-2">
-            <ThemeToggle />
-            <Button variant="ghost" asChild>
-              <Link href="/login">Log In</Link>
-            </Button>
-            <Button asChild>
-              <Link href="/signup">Sign Up</Link>
-            </Button>
-          </div>
-          <div className="flex items-center gap-2 md:hidden">
-             <ThemeToggle />
-             <Button asChild size="sm">
-                <Link href="/login">Get Started</Link>
-            </Button>
+          <div className="flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2">
+                <ThemeToggle />
+                <Button variant="ghost" asChild>
+                <Link href="/login">Log In</Link>
+                </Button>
+                <Button asChild>
+                <Link href="/signup">Sign Up</Link>
+                </Button>
+            </div>
+            <div className="flex items-center gap-2 md:hidden">
+                <ThemeToggle />
+                <Button asChild size="sm">
+                    <Link href="/login">Get Started</Link>
+                </Button>
+            </div>
           </div>
         </div>
       </header>
@@ -73,7 +75,7 @@ export default function LandingPage() {
             <h1 className="text-4xl font-headline font-bold sm:text-5xl md:text-6xl lg:text-7xl">
               Your Central Hub for <span className="text-primary">Campus Life</span>
             </h1>
-            <p className="mt-6 max-w-3xl mx-auto text-lg text-muted-foreground">
+            <p className="mt-6 max-w-3xl mx-auto text-lg text-muted-foreground md:text-xl">
               Connecting students, societies, and opportunities. Everything you need to thrive at university, all in one place.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4">
@@ -93,7 +95,7 @@ export default function LandingPage() {
           <div className="container px-4 md:px-6">
             <div className="text-center">
               <h2 className="text-3xl font-headline font-bold sm:text-4xl">Why Campus Connect?</h2>
-              <p className="mt-4 max-w-2xl mx-auto text-muted-foreground">
+              <p className="mt-4 max-w-2xl mx-auto text-muted-foreground md:text-xl">
                 We provide the tools to streamline your university experience, from academics to social life.
               </p>
             </div>
