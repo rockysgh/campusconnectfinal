@@ -42,7 +42,7 @@ export default function LandingPage() {
           <Link href="/" className="flex items-center gap-2 font-headline font-semibold text-primary text-lg">
             Campus Connect
           </Link>
-          <nav className="hidden md:flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-2">
             <ThemeToggle />
             <Button variant="ghost" asChild>
               <Link href="/login">Log In</Link>
@@ -50,7 +50,7 @@ export default function LandingPage() {
             <Button asChild>
               <Link href="/signup">Sign Up</Link>
             </Button>
-          </nav>
+          </div>
           <div className="flex items-center gap-2 md:hidden">
              <ThemeToggle />
              <Button asChild size="sm">
@@ -151,12 +151,8 @@ export default function LandingPage() {
       </main>
 
       <footer className="bg-card border-t">
-        <div className="container py-8 flex flex-col sm:flex-row items-center justify-between gap-4 px-4 md:px-6">
-          <p className="text-muted-foreground text-sm text-center sm:text-left">&copy; {new Date().getFullYear()} Campus Connect. All rights reserved.</p>
-          <nav className="flex gap-4">
-            <Link href="#" className="text-sm hover:underline">Privacy Policy</Link>
-            <Link href="#" className="text-sm hover:underline">Terms of Service</Link>
-          </nav>
+        <div className="container py-8 flex items-center justify-center px-4 md:px-6">
+          <p className="text-muted-foreground text-sm">&copy; {new Date().getFullYear()} Campus Connect. All rights reserved.</p>
         </div>
       </footer>
     </div>
