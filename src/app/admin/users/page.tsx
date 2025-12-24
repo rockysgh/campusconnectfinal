@@ -54,6 +54,8 @@ export default function UserManagementPage() {
             role: (form.elements.namedItem('role') as HTMLInputElement).value as User['role'],
             status: "Active",
         };
+        // In a real app, you'd also securely handle the password.
+        // For this demo, we are not storing the password.
         setUsers([...users, newUser]);
         toast({ title: "User Added", description: `${newUser.name} has been added.` });
         setIsNewUserDialogOpen(false);
@@ -120,6 +122,10 @@ export default function UserManagementPage() {
                             <div className="space-y-2">
                                 <Label htmlFor="email">Email</Label>
                                 <Input id="email" name="email" type="email" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="password">Password</Label>
+                                <Input id="password" name="password" type="password" required />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="role">Role</Label>
@@ -220,3 +226,5 @@ export default function UserManagementPage() {
     </div>
   );
 }
+
+    
