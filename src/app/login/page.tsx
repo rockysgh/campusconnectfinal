@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Chrome } from 'lucide-react';
+import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -74,6 +74,12 @@ export default function LoginPage() {
                 Sign up
               </Link>
             </div>
+            <Button variant="ghost" className="w-full" asChild>
+                <Link href="/">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Home
+                </Link>
+            </Button>
           </CardFooter>
         </form>
       </Card>
