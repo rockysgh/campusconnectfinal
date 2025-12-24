@@ -13,24 +13,11 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
-
-type Ticket = {
-    id: string;
-    title: string;
-    category: string;
-    status: 'Open' | 'In Progress' | 'Closed';
-    submitted: Date;
-    description: string;
-}
-
-const initialTickets: Ticket[] = [
-    { id: 'tkt-1', title: 'Library Fine Dispute', category: 'Library', status: 'In Progress', submitted: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), description: 'I returned a book on time but was still charged a late fee.' },
-    { id: 'tkt-2', title: 'WiFi Connectivity Issue', category: 'Technical', status: 'Closed', submitted: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), description: 'The WiFi in the engineering block is very slow.' },
-];
+import { supportTickets as initialTickets, Ticket } from "@/lib/placeholder-data";
 
 export default function SupportPage() {
     const { toast } = useToast();
-    const [tickets, setTickets] = useState(initialTickets);
+    const [tickets, setTickets] = useState(initialTickets.filter(t => t.student === "Sagar Ruhil"));
     const [title, setTitle] = useState('');
     const [category, setCategory] = useState('');
     const [description, setDescription] = useState('');
@@ -44,8 +31,12 @@ export default function SupportPage() {
             description,
             status: 'Open',
             submitted: new Date(),
+            student: 'Sagar Ruhil' // Assuming the logged in user is Sagar Ruhil
         };
+        // In a real app, you'd add this to the global state
+        initialTickets.unshift(newTicket);
         setTickets([newTicket, ...tickets]);
+
         toast({ title: "Ticket Submitted", description: "Your query has been sent. You will be notified of any updates." });
         // Reset form
         setTitle('');

@@ -5,17 +5,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy } from "lucide-react";
 import Link from "next/link";
-import { users as initialUsers, pendingUsers as initialPendingUsers, User } from "@/lib/placeholder-data";
+import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets } from "@/lib/placeholder-data";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
-
-
-const supportTickets = [
-    { id: 'tkt-1', title: 'Library Fine Dispute', category: 'Library', status: 'In Progress' as const, submitted: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), student: "Sagar Ruhil" },
-    { id: 'tkt-3', title: 'Cannot access course materials', category: 'Academic', status: 'Open' as const, submitted: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), student: "Emily White" },
-];
 
 export default function AdminDashboard() {
   const { toast } = useToast();
@@ -147,7 +141,7 @@ export default function AdminDashboard() {
                 <CardDescription>Address student queries and issues.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {supportTickets.map(ticket => (
+                {supportTickets.slice(0, 3).map(ticket => (
                     <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
                         <div>
                             <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></p>
@@ -157,10 +151,17 @@ export default function AdminDashboard() {
                              <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>
                                 {ticket.status}
                             </Badge>
-                            <Button variant="outline" size="sm">View Details</Button>
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={`/admin/support?ticketId=${ticket.id}`}>View Details</Link>
+                            </Button>
                         </div>
                     </div>
                 ))}
+                 {supportTickets.length > 3 && (
+                    <Link href="/admin/support" className="text-sm font-medium text-primary hover:underline">
+                        View all tickets
+                    </Link>
+                )}
             </CardContent>
         </Card>
 

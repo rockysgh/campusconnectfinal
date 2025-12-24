@@ -15,6 +15,17 @@ export type User = {
     status: "Active" | "Pending" | "Denied";
 }
 
+export type Ticket = {
+    id: string;
+    title: string;
+    student: string;
+    category: string;
+    status: 'Open' | 'In Progress' | 'Closed';
+    submitted: Date;
+    description: string;
+}
+
+
 export const users: User[] = [
     {
         id: "usr-1",
@@ -83,6 +94,14 @@ export const pendingUsers: User[] = [
         status: "Pending",
     }
 ]
+
+export let supportTickets: Ticket[] = [
+    { id: 'tkt-1', title: 'Library Fine Dispute', category: 'Library', status: 'In Progress' as const, submitted: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), student: "Sagar Ruhil", description: "I returned a book on time but I was still charged a late fee." },
+    { id: 'tkt-3', title: 'Cannot access course materials', category: 'Academic', status: 'Open' as const, submitted: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), student: "Emily White", description: "The link for the CS101 course materials is broken." },
+    { id: 'tkt-2', title: 'WiFi Connectivity Issue', category: 'Technical', status: 'Closed', submitted: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), student: 'Alex Doe', description: 'The WiFi in the engineering block is very slow.' },
+    { id: 'tkt-4', title: 'Grade discrepancy in CS101', category: 'Academic', status: 'Open' as const, submitted: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), student: "Michael Green", description: "My midterm grade is showing as 75 but it should be 85." },
+    { id: 'tkt-5', title: 'Reimbursement for event supplies', category: 'Finance', status: 'Open' as const, submitted: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), student: "Sagar Ruhil", description: "Requesting reimbursement for supplies purchased for the Tech Summit." },
+];
 
 export const events = [
   {
