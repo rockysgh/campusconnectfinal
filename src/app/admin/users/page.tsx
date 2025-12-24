@@ -63,6 +63,7 @@ export default function UserManagementPage() {
         setUsers([...users, newUser]);
         toast({ title: "User Added", description: `${newUser.name} has been added.` });
         setIsNewUserDialogOpen(false);
+        form.reset();
     };
 
     const handleUpdateUser = (e: React.FormEvent<HTMLFormElement>) => {
