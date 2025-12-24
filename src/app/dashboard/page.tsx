@@ -18,16 +18,18 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { events, announcements, jobs, user, societies } from '@/lib/placeholder-data';
+import { events as initialEvents, announcements, jobs, user, societies } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { ClientOnly } from '@/components/ClientOnly';
 
 export default function Dashboard() {
   const [userName, setUserName] = useState('User');
+  const [events, setEvents] = useState(initialEvents);
 
   useEffect(() => {
     const storedName = localStorage.getItem('userName');
@@ -110,7 +112,7 @@ export default function Dashboard() {
                 <p className="text-xs text-muted-foreground">
                     +8 new this week
                 </p>
-                 <Link href="#" className="text-sm font-medium text-primary hover:underline mt-2 inline-block">
+                 <Link href="/placements" className="text-sm font-medium text-primary hover:underline mt-2 inline-block">
                     Browse opportunities
                 </Link>
               </CardContent>
@@ -155,7 +157,9 @@ export default function Dashboard() {
                                 />
                                 <div className="grid gap-1">
                                     <p className="text-sm font-medium leading-none">{event.title}</p>
-                                    <p className="text-sm text-muted-foreground">{format(new Date(event.date), "MMM d, yyyy '•' p")}</p>
+                                    <ClientOnly>
+                                      <p className="text-sm text-muted-foreground">{format(new Date(event.date), "MMM d, yyyy '•' p")}</p>
+                                    </ClientOnly>
                                 </div>
                              </div>
                               <div className="flex items-center gap-4">
@@ -209,7 +213,7 @@ export default function Dashboard() {
                             </p>
                         </div>
                     ))}
-                    <Link href="#" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
+                    <Link href="/placements" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
                         View all opportunities <ArrowRight className="h-4 w-4" />
                     </Link>
                 </CardContent>
@@ -235,7 +239,7 @@ export default function Dashboard() {
                             <Button variant="outline" size="sm">{index === 0 ? "Apply" : "Details"}</Button>
                         </div>
                     ))}
-                    <Link href="#" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
+                    <Link href="/societies" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
                         Explore all societies <ArrowRight className="h-4 w-4" />
                     </Link>
                 </CardContent>
@@ -256,7 +260,7 @@ export default function Dashboard() {
                         <p className="text-sm text-muted-foreground">Comprehensive guide for final year research projects.</p>
                         <p className="text-xs text-muted-foreground">Uploaded by Research Office • Feb 28</p>
                     </div>
-                    <Link href="#" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
+                    <Link href="/resources" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
                         Browse all resources <ArrowRight className="h-4 w-4" />
                     </Link>
                 </CardContent>
