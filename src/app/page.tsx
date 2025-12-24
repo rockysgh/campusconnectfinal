@@ -78,14 +78,11 @@ export default function LandingPage() {
             <p className="mt-6 max-w-3xl mx-auto text-lg text-muted-foreground md:text-xl">
               Connecting students, societies, and opportunities. Everything you need to thrive at university, all in one place.
             </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <div className="mt-8 flex justify-center">
               <Button size="lg" asChild>
                 <Link href="/signup">
                   Get Started <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
-                <Link href="#features">Learn More</Link>
               </Button>
             </div>
           </div>
