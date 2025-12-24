@@ -78,7 +78,7 @@ export const users: User[] = [
     },
 ];
 
-export const pendingUsers: User[] = [
+export let pendingUsers: User[] = [
     {
         id: "usr-pending-1",
         name: "Emily White",
