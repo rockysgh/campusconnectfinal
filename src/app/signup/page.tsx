@@ -12,6 +12,13 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -21,6 +28,7 @@ export default function SignupPage() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [role, setRole] = useState('');
 
   const handleSignup = (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +40,33 @@ export default function SignupPage() {
        // Dispatch a storage event to notify other components like the header
       window.dispatchEvent(new Event('storage'));
     }
-    router.push('/dashboard');
+
+    switch (role) {
+        case 'student':
+            router.push('/dashboard');
+            break;
+        case 'faculty':
+            router.push('/faculty-dashboard');
+            break;
+        case 'admin':
+            router.push('/admin-dashboard');
+            break;
+        case 'placement-officer':
+            router.push('/placement-officer-dashboard');
+            break;
+        case 'society-head':
+            router.push('/society-head-dashboard');
+            break;
+        case 'events-organizer':
+            router.push('/events-organizer-dashboard');
+            break;
+        case 'library-head':
+            router.push('/library-head-dashboard');
+            break;
+        default:
+            router.push('/dashboard');
+            break;
+    }
   };
 
   return (
@@ -91,6 +125,23 @@ export default function SignupPage() {
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
               <Input id="password" name="password" type="password" required />
+            </div>
+            <div className="space-y-2">
+                <Label htmlFor="role">Role</Label>
+                <Select required onValueChange={setRole} value={role}>
+                    <SelectTrigger id="role">
+                        <SelectValue placeholder="Select your role" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="student">Student</SelectItem>
+                        <SelectItem value="faculty">Faculty</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        <SelectItem value="placement-officer">Placement Officer</SelectItem>
+                        <SelectItem value="society-head">Society Head</SelectItem>
+                        <SelectItem value="events-organizer">Events Organizer</SelectItem>
+                        <SelectItem value="library-head">Library Head</SelectItem>
+                    </SelectContent>
+                </Select>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
