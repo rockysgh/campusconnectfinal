@@ -22,11 +22,34 @@ import {
 import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function LoginPage() {
   const router = useRouter();
   const [role, setRole] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+
+  const demoCredentials: { [key: string]: { email: string, pass: string } } = {
+      student: { email: 'student@example.com', pass: 'password' },
+      faculty: { email: 'faculty@example.com', pass: 'password' },
+      admin: { email: 'admin@example.com', pass: 'password' },
+      'placement-officer': { email: 'placement@example.com', pass: 'password' },
+      'society-head': { email: 'society@example.com', pass: 'password' },
+      'events-organizer': { email: 'events@example.com', pass: 'password' },
+      'library-head': { email: 'library@example.com', pass: 'password' },
+  }
+
+  useEffect(() => {
+    if (role && demoCredentials[role]) {
+      setEmail(demoCredentials[role].email);
+      setPassword(demoCredentials[role].pass);
+    } else {
+      setEmail('');
+      setPassword('');
+    }
+  }, [role]);
+
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,19 +115,34 @@ export default function LoginPage() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" placeholder="m@example.com" required />
+              <Input 
+                id="email" 
+                name="email" 
+                type="email" 
+                placeholder="m@example.com" 
+                required 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
             </div>
             <div className="space-y-2">
-              <div className="flex items-center">
                 <Label htmlFor="password">Password</Label>
-                <Link
-                  href="/forgot-password"
-                  className="ml-auto inline-block text-sm underline"
-                >
-                  Forgot your password?
-                </Link>
-              </div>
-              <Input id="password" name="password" type="password" required />
+                <Input 
+                    id="password" 
+                    name="password" 
+                    type="password" 
+                    required 
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                />
+                 <div className="text-right">
+                    <Link
+                    href="/forgot-password"
+                    className="inline-block text-sm underline"
+                    >
+                    Forgot your password?
+                    </Link>
+                </div>
             </div>
              <div className="space-y-2">
                 <Label htmlFor="role">Role</Label>
