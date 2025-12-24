@@ -121,7 +121,7 @@ export default function AdminDashboard() {
                     <div key={user.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
                         <div>
                             <p className="font-medium">{user.name}</p>
-                            <p className="text-sm text-muted-foreground">{user.email} <Badge variant="outline" className="ml-2">{user.role}</Badge></p>
+                            <div className="text-sm text-muted-foreground flex items-center gap-2">{user.email} <Badge variant="outline">{user.role}</Badge></div>
                         </div>
                         <div className="flex gap-2">
                             <Button variant="outline" size="icon" className="h-8 w-8 border-green-500 text-green-500 hover:bg-green-500 hover:text-white" onClick={() => handleApproval(user.id, true)}>
