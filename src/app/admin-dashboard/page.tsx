@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy } from "lucide-react";
 import Link from "next/link";
-import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets } from "@/lib/placeholder-data";
+import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets, users } from "@/lib/placeholder-data";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
@@ -13,7 +13,7 @@ import { formatDistanceToNow } from "date-fns";
 
 export default function AdminDashboard() {
   const { toast } = useToast();
-  const [users, setUsers] = useState(initialUsers);
+  const [userList, setUserList] = useState(initialUsers);
   const [pendingUsers, setPendingUsers] = useState(initialPendingUsers);
 
   const handleApproval = (userId: string, isApproved: boolean) => {
@@ -22,7 +22,8 @@ export default function AdminDashboard() {
 
     if (isApproved) {
       const approvedUser = { ...userToProcess, status: 'Active' as const };
-      setUsers(prev => [...prev, approvedUser]);
+      users.push(approvedUser);
+      setUserList(prev => [...prev, approvedUser]);
       toast({ title: "User Approved", description: `${approvedUser.name} has been granted access.` });
     } else {
        toast({ title: "User Denied", description: `${userToProcess.name}'s access has been denied.`, variant: "destructive" });
@@ -48,7 +49,7 @@ export default function AdminDashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{users.length}</div>
+              <div className="text-2xl font-bold">{userList.length}</div>
               <p className="text-xs text-muted-foreground">active accounts</p>
             </CardContent>
           </Card>
@@ -146,7 +147,7 @@ export default function AdminDashboard() {
                 {supportTickets.slice(0, 3).map(ticket => (
                     <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
                         <div>
-                            <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></p>
+                            <div className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></div>
                             <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}</p>
                         </div>
                         <div className="flex items-center gap-2">

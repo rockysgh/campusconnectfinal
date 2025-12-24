@@ -30,7 +30,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Edit, Trash2, ArrowLeft } from "lucide-react";
-import { users as initialUsers, User } from "@/lib/placeholder-data";
+import { users as initialUsers, User, users } from "@/lib/placeholder-data";
 import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -40,7 +40,7 @@ const roles = ["Student", "Faculty", "Admin", "Placement Officer", "Society Head
 
 export default function UserManagementPage() {
     const { toast } = useToast();
-    const [users, setUsers] = useState<User[]>(initialUsers);
+    const [userList, setUserList] = useState<User[]>(initialUsers);
     const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
 
@@ -54,9 +54,10 @@ export default function UserManagementPage() {
             role: (form.elements.namedItem('role') as HTMLInputElement).value as User['role'],
             status: "Active",
         };
-        // In a real app, you'd also securely handle the password.
-        // For this demo, we are not storing the password.
-        setUsers([...users, newUser]);
+        
+        users.push(newUser);
+        setUserList([...users]);
+
         toast({ title: "User Added", description: `${newUser.name} has been added.` });
         setIsNewUserDialogOpen(false);
         form.reset();
@@ -73,14 +74,24 @@ export default function UserManagementPage() {
             email: (form.elements.namedItem('email') as HTMLInputElement).value,
             role: (form.elements.namedItem('role') as HTMLInputElement).value as User['role'],
         };
-        setUsers(users.map(u => u.id === updatedUser.id ? updatedUser : u));
+        
+        const userIndex = users.findIndex(u => u.id === updatedUser.id);
+        if (userIndex !== -1) {
+            users[userIndex] = updatedUser;
+        }
+
+        setUserList(userList.map(u => u.id === updatedUser.id ? updatedUser : u));
         toast({ title: "User Updated", description: `${updatedUser.name}'s details have been updated.` });
         setEditingUser(null);
     }
     
     const handleDeleteUser = (userId: string) => {
         const userToDelete = users.find(u => u.id === userId);
-        setUsers(users.filter(u => u.id !== userId));
+        const userIndex = users.findIndex(u => u.id === userId);
+        if (userIndex !== -1) {
+            users.splice(userIndex, 1);
+        }
+        setUserList(userList.filter(u => u.id !== userId));
         toast({ title: "User Deleted", description: `${userToDelete?.name} has been removed.`, variant: "destructive" });
     }
 
@@ -160,7 +171,7 @@ export default function UserManagementPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {users.map(user => (
+                        {userList.map(user => (
                             <TableRow key={user.id}>
                                 <TableCell className="font-medium">{user.name}</TableCell>
                                 <TableCell>{user.email}</TableCell>
