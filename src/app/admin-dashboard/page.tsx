@@ -22,13 +22,19 @@ export default function AdminDashboard() {
 
     if (isApproved) {
       userToProcess.status = 'Active';
+      initialUsers.push(userToProcess); // Add to active users
       toast({ title: "User Approved", description: `${userToProcess.name} has been granted access.` });
     } else {
        userToProcess.status = 'Denied';
-       toast({ title: "User Denied", description: `${userToTackle.name}'s access has been denied.`, variant: "destructive" });
+       toast({ title: "User Denied", description: `${userToProcess.name}'s access has been denied.`, variant: "destructive" });
     }
 
-    setPendingUsers(initialPendingUsers.filter(u => u.status === 'Pending'));
+    // Remove from pending list regardless of approval or denial
+    const userIndex = initialPendingUsers.findIndex(u => u.id === userId);
+    if (userIndex > -1) {
+        initialPendingUsers.splice(userIndex, 1);
+    }
+    setPendingUsers([...initialPendingUsers]);
   }
 
 
