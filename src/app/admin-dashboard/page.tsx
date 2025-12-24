@@ -5,6 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, University, BarChart3, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
+import { users } from "@/lib/placeholder-data";
 
 export default function AdminDashboard() {
   return (
@@ -23,8 +24,8 @@ export default function AdminDashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">12,543</div>
-              <p className="text-xs text-muted-foreground">+50 since last week</p>
+              <div className="text-2xl font-bold">{users.length}</div>
+              <p className="text-xs text-muted-foreground">+{users.length} since launch</p>
             </CardContent>
           </Card>
           <Card>
@@ -66,7 +67,7 @@ export default function AdminDashboard() {
               <CardDescription>Access various parts of the system to manage content and users.</CardDescription>
             </CardHeader>
             <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+              <Link href="/admin/users" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
                 <Users className="h-8 w-8" />
                 <span className="font-medium">User Management</span>
               </Link>

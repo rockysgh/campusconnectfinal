@@ -7,6 +7,51 @@ export const user = {
   avatar: "https://picsum.photos/seed/user1/100/100",
 };
 
+export const users = [
+    {
+        id: "usr-1",
+        name: "Sagar Ruhil",
+        email: "sagar.ruhil@example.com",
+        role: "Student",
+    },
+    {
+        id: "usr-2",
+        name: "Jane Smith",
+        email: "jane.smith@example.com",
+        role: "Faculty",
+    },
+    {
+        id: "usr-3",
+        name: "Admin User",
+        email: "admin@example.com",
+        role: "Admin",
+    },
+    {
+        id: "usr-4",
+        name: "Peter Jones",
+        email: "peter.jones@example.com",
+        role: "Placement Officer",
+    },
+    {
+        id: "usr-5",
+        name: "Mary Williams",
+        email: "mary.williams@example.com",
+        role: "Society Head",
+    },
+    {
+        id: "usr-6",
+        name: "David Brown",
+        email: "david.brown@example.com",
+        role: "Events Organizer",
+    },
+    {
+        id: "usr-7",
+        name: "Susan Davis",
+        email: "susan.davis@example.com",
+        role: "Library Head",
+    },
+];
+
 export const events = [
   {
     id: "evt-1",
