@@ -22,13 +22,41 @@ import {
 import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 export default function LoginPage() {
   const router = useRouter();
+  const [role, setRole] = useState('');
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    router.push('/dashboard');
+    switch (role) {
+        case 'student':
+            router.push('/dashboard');
+            break;
+        case 'faculty':
+            router.push('/faculty-dashboard');
+            break;
+        case 'admin':
+            router.push('/admin-dashboard');
+            break;
+        case 'placement-officer':
+            router.push('/placement-officer-dashboard');
+            break;
+        case 'society-head':
+            router.push('/society-head-dashboard');
+            break;
+        case 'events-organizer':
+            router.push('/events-organizer-dashboard');
+            break;
+        case 'library-head':
+            router.push('/library-head-dashboard');
+            break;
+        default:
+            // Default to student dashboard or show an error
+            router.push('/dashboard');
+            break;
+    }
   };
 
   return (
@@ -80,7 +108,7 @@ export default function LoginPage() {
             </div>
              <div className="space-y-2">
                 <Label htmlFor="role">Role</Label>
-                <Select required>
+                <Select required onValueChange={setRole} value={role}>
                     <SelectTrigger id="role">
                         <SelectValue placeholder="Select your role" />
                     </SelectTrigger>

@@ -1,0 +1,91 @@
+
+'use client';
+import { AppHeader } from "@/components/layout/header";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Users, University, BarChart3, Settings, ShieldCheck } from "lucide-react";
+import Link from "next/link";
+
+export default function AdminDashboard() {
+  return (
+    <div className="flex min-h-screen w-full flex-col">
+      <AppHeader />
+      <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
+        <div>
+          <h1 className="text-3xl font-headline font-bold">Admin Dashboard</h1>
+          <p className="text-muted-foreground">System-wide management and overview.</p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">12,543</div>
+              <p className="text-xs text-muted-foreground">+50 since last week</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Universities</CardTitle>
+              <University className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">1</div>
+              <p className="text-xs text-muted-foreground">Currently managed</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
+              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">12</div>
+              <p className="text-xs text-muted-foreground">Societies and events</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">System Status</CardTitle>
+              <Settings className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-500">Operational</div>
+              <p className="text-xs text-muted-foreground">All systems normal</p>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <Card className="lg:col-span-3">
+            <CardHeader>
+              <CardTitle>Management Tools</CardTitle>
+              <CardDescription>Access various parts of the system to manage content and users.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                <Users className="h-8 w-8" />
+                <span className="font-medium">User Management</span>
+              </Link>
+              <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                <University className="h-8 w-8" />
+                <span className="font-medium">University Details</span>
+              </Link>
+               <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                <BarChart3 className="h-8 w-8" />
+                <span className="font-medium">Analytics</span>
+              </Link>
+               <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                <Settings className="h-8 w-8" />
+                <span className="font-medium">System Settings</span>
+              </Link>
+            </CardContent>
+          </Card>
+        </div>
+      </main>
+    </div>
+  );
+}
