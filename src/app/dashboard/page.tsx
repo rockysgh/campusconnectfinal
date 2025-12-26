@@ -198,7 +198,9 @@ export default function Dashboard() {
                             <div className="grid gap-1 cursor-pointer hover:bg-muted p-2 rounded-lg">
                                 <p className="text-sm font-medium leading-none">{ann.title}</p>
                                 <p className="text-sm text-muted-foreground line-clamp-2">{ann.content}</p>
-                                <p className="text-xs text-muted-foreground">{format(new Date(ann.date), "MMM d, yyyy")} • {ann.category}</p>
+                                <ClientOnly>
+                                    <p className="text-xs text-muted-foreground">{format(new Date(ann.date), "MMM d, yyyy")} • {ann.category}</p>
+                                </ClientOnly>
                             </div>
                         </DialogTrigger>
                         <DialogContent>
@@ -206,7 +208,9 @@ export default function Dashboard() {
                                 <DialogTitle>{ann.title}</DialogTitle>
                                 <DialogDescription>
                                     <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
-                                    <span className="ml-2 text-xs text-muted-foreground">{format(new Date(ann.date), "PPP")}</span>
+                                    <ClientOnly>
+                                        <span className="ml-2 text-xs text-muted-foreground">{format(new Date(ann.date), "PPP")}</span>
+                                    </ClientOnly>
                                 </DialogDescription>
                             </DialogHeader>
                             <p className="text-sm text-foreground whitespace-pre-wrap py-4">{ann.content}</p>
@@ -230,9 +234,11 @@ export default function Dashboard() {
                         <div key={job.id} className="grid gap-1">
                             <h3 className="font-semibold">{job.title}</h3>
                             <p className="text-sm text-primary">{job.company} <span className="text-muted-foreground">• {job.location}</span></p>
-                            <p className="text-xs text-muted-foreground">
-                                Posted {formatDistanceToNow(new Date(job.postedDate), { addSuffix: true })} • Deadline: Apr {new Date(job.postedDate).getDate() + 10}
-                            </p>
+                             <ClientOnly>
+                                <p className="text-xs text-muted-foreground">
+                                    Posted {formatDistanceToNow(new Date(job.postedDate), { addSuffix: true })} • Deadline: Apr {new Date(job.postedDate).getDate() + 10}
+                                </p>
+                            </ClientOnly>
                         </div>
                     ))}
                     <Link href="/placements" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
@@ -275,12 +281,16 @@ export default function Dashboard() {
                     <div className="grid gap-1">
                         <h3 className="font-semibold">Data Structures & Algorithms</h3>
                         <p className="text-sm text-muted-foreground">Complete lecture notes and practice problems for CS301.</p>
-                        <p className="text-xs text-muted-foreground">Uploaded by Prof. Johnson • Mar 10</p>
+                        <ClientOnly>
+                            <p className="text-xs text-muted-foreground">Uploaded by Prof. Johnson • Mar 10</p>
+                        </ClientOnly>
                     </div>
                      <div className="grid gap-1">
                         <h3 className="font-semibold">Research Methodology Guide</h3>
                         <p className="text-sm text-muted-foreground">Comprehensive guide for final year research projects.</p>
-                        <p className="text-xs text-muted-foreground">Uploaded by Research Office • Feb 28</p>
+                        <ClientOnly>
+                            <p className="text-xs text-muted-foreground">Uploaded by Research Office • Feb 28</p>
+                        </ClientOnly>
                     </div>
                     <Link href="/resources" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
                         Browse all resources <ArrowRight className="h-4 w-4" />
@@ -292,5 +302,7 @@ export default function Dashboard() {
       </div>
   );
 }
+
+    
 
     

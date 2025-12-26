@@ -5,7 +5,7 @@ import {
     Dialog, 
     DialogContent, 
     DialogHeader, 
-    DialogTitle, 
+    DialogTitle, _
     DialogTrigger,
     DialogDescription
 } from "@/components/ui/dialog";
@@ -17,6 +17,7 @@ import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { ClientOnly } from "@/components/ClientOnly";
 
 export default function AnnouncementsPage() {
     const [announcements, setAnnouncements] = useState<Announcement[]>(initialAnnouncements);
@@ -42,7 +43,9 @@ export default function AnnouncementsPage() {
                         <Card className="cursor-pointer hover:shadow-md transition-shadow">
                             <CardHeader>
                                 <CardTitle className="line-clamp-2">{ann.title}</CardTitle>
-                                <CardDescription>{format(new Date(ann.date), "PPP")}</CardDescription>
+                                <ClientOnly>
+                                    <CardDescription>{format(new Date(ann.date), "PPP")}</CardDescription>
+                                </ClientOnly>
                             </CardHeader>
                             <CardContent>
                                 <p className="line-clamp-3 text-sm text-muted-foreground">{ann.content}</p>
@@ -55,7 +58,9 @@ export default function AnnouncementsPage() {
                             <DialogTitle className="text-2xl">{ann.title}</DialogTitle>
                             <DialogDescription>
                                 <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
-                                <span className="ml-2 text-sm text-muted-foreground">{format(new Date(ann.date), "PPP")}</span>
+                                <ClientOnly>
+                                    <span className="ml-2 text-sm text-muted-foreground">{format(new Date(ann.date), "PPP")}</span>
+                                </ClientOnly>
                             </DialogDescription>
                         </DialogHeader>
                         <div className="py-4 text-foreground whitespace-pre-wrap">
@@ -75,5 +80,7 @@ export default function AnnouncementsPage() {
     </div>
   );
 }
+
+    
 
     

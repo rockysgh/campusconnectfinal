@@ -26,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
+import { ClientOnly } from '@/components/ClientOnly';
 
 const registrationSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -127,13 +128,15 @@ export default function EventDetailsPage() {
                             <CardTitle>Event Details</CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-4 text-sm">
-                            <div className="flex items-start gap-3">
-                                <CalendarIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                <div>
-                                    <p className="font-semibold">{format(new Date(event.date), 'EEEE, MMMM d, yyyy')}</p>
-                                    <p className="text-muted-foreground">{format(new Date(event.date), 'p')}</p>
+                             <ClientOnly>
+                                <div className="flex items-start gap-3">
+                                    <CalendarIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
+                                    <div>
+                                        <p className="font-semibold">{format(new Date(event.date), 'EEEE, MMMM d, yyyy')}</p>
+                                        <p className="text-muted-foreground">{format(new Date(event.date), 'p')}</p>
+                                    </div>
                                 </div>
-                            </div>
+                             </ClientOnly>
                             <div className="flex items-start gap-3">
                                 <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
                                 <div>
@@ -220,3 +223,5 @@ export default function EventDetailsPage() {
     </div>
   );
 }
+
+    
