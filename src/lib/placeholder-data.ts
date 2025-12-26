@@ -282,7 +282,7 @@ export const resources: Resource[] = [
         category: "Notes",
         uploadedBy: "Prof. Jane Smith",
         uploadDate: new Date("2024-09-15"),
-        fileUrl: "#",
+        fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
         description: "Complete lecture notes for the CS301 course, covering all topics from arrays to graphs."
     },
     {
@@ -292,7 +292,7 @@ export const resources: Resource[] = [
         category: "Past Papers",
         uploadedBy: "Library Admin",
         uploadDate: new Date("2024-09-20"),
-        fileUrl: "#",
+        fileUrl: "https://www.africau.edu/images/default/sample.pdf",
         description: "Collection of mid-term question papers from the previous year for all major departments."
     },
     {
@@ -302,7 +302,7 @@ export const resources: Resource[] = [
         category: "Academic Calendar",
         uploadedBy: "Admin Office",
         uploadDate: new Date("2024-08-01"),
-        fileUrl: "#",
+        fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
         description: "Official academic calendar including term dates, holidays, and examination periods."
     },
     {
@@ -312,7 +312,7 @@ export const resources: Resource[] = [
         category: "Syllabus",
         uploadedBy: "Admin Office",
         uploadDate: new Date("2024-08-10"),
-        fileUrl: "#",
+        fileUrl: "https://www.africau.edu/images/default/sample.pdf",
         description: "The complete and updated syllabus for all undergraduate courses for the academic year 2024."
     },
     {
@@ -322,7 +322,7 @@ export const resources: Resource[] = [
         category: "Forms",
         uploadedBy: "Student Affairs",
         uploadDate: new Date("2024-08-05"),
-        fileUrl: "#",
+        fileUrl: "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
         description: "Application form for students seeking on-campus hostel accommodation."
     },
     {
@@ -332,7 +332,7 @@ export const resources: Resource[] = [
         category: "Fee Structure",
         uploadedBy: "Finance Department",
         uploadDate: new Date("2024-07-25"),
-        fileUrl: "#",
+        fileUrl: "https://www.africau.edu/images/default/sample.pdf",
         description: "Detailed breakdown of the tuition and other fees for all programs for the 2024 academic year."
     }
 ];
@@ -346,3 +346,5 @@ export const chartData = [
   { month: "May", applications: 30 },
   { month: "June", applications: 15 },
 ];
+
+    

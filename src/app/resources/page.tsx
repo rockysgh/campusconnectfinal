@@ -37,6 +37,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import Link from "next/link";
 
 const resourceTypes: Resource['type'][] = ['Study Material', 'Official Document'];
 const studyCategories: Resource['category'][] = ['Notes', 'Past Papers'];
@@ -73,7 +74,7 @@ export default function ResourcesPage() {
             description: (form.elements.namedItem('description') as HTMLTextAreaElement).value,
             uploadedBy: 'Current User', // Replace with actual user
             uploadDate: new Date(),
-            fileUrl: '#'
+            fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'
         };
         setResources([newResource, ...resources]);
         toast({ title: "Resource Added", description: `${newResource.title} has been uploaded.` });
@@ -200,8 +201,8 @@ export default function ResourcesPage() {
                                     <TableCell>{resource.uploadedBy}</TableCell>
                                     <TableCell>{format(resource.uploadDate, "PPP")}</TableCell>
                                     <TableCell className="text-right space-x-1">
-                                        <Button variant="outline" size="icon" className="h-8 w-8"><Eye className="h-4 w-4"/></Button>
-                                        <Button size="icon" className="h-8 w-8"><Download className="h-4 w-4"/></Button>
+                                        <Button asChild variant="outline" size="icon" className="h-8 w-8"><Link href={resource.fileUrl} target="_blank"><Eye className="h-4 w-4"/></Link></Button>
+                                        <Button asChild size="icon" className="h-8 w-8"><Link href={resource.fileUrl} download><Download className="h-4 w-4"/></Link></Button>
                                         {canManage && (
                                             <>
                                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingResource(resource)}><Edit className="h-4 w-4" /></Button>
@@ -240,8 +241,8 @@ export default function ResourcesPage() {
                                     <TableCell>{resource.uploadedBy}</TableCell>
                                     <TableCell>{format(resource.uploadDate, "PPP")}</TableCell>
                                     <TableCell className="text-right space-x-1">
-                                        <Button variant="outline" size="icon" className="h-8 w-8"><Eye className="h-4 w-4"/></Button>
-                                        <Button size="icon" className="h-8 w-8"><Download className="h-4 w-4"/></Button>
+                                        <Button asChild variant="outline" size="icon" className="h-8 w-8"><Link href={resource.fileUrl} target="_blank"><Eye className="h-4 w-4"/></Link></Button>
+                                        <Button asChild size="icon" className="h-8 w-8"><Link href={resource.fileUrl} download><Download className="h-4 w-4"/></Link></Button>
                                         {canManage && (
                                             <>
                                             <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setEditingResource(resource)}><Edit className="h-4 w-4" /></Button>
@@ -306,3 +307,5 @@ export default function ResourcesPage() {
     </div>
   );
 }
+
+    
