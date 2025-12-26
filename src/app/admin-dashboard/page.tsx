@@ -3,7 +3,7 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy } from "lucide-react";
+import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy, Megaphone } from "lucide-react";
 import Link from "next/link";
 import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets, User } from "@/lib/placeholder-data";
 import { useState } from "react";
@@ -103,6 +103,10 @@ export default function AdminDashboard() {
                 <Users className="h-8 w-8" />
                 <span className="font-medium">User Management</span>
               </Link>
+               <Link href="/admin/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                <Megaphone className="h-8 w-8" />
+                <span className="font-medium">Announcements</span>
+              </Link>
               <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
                 <University className="h-8 w-8" />
                 <span className="font-medium">University Details</span>
@@ -110,10 +114,6 @@ export default function AdminDashboard() {
                <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
                 <BarChart3 className="h-8 w-8" />
                 <span className="font-medium">Analytics</span>
-              </Link>
-               <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                <Settings className="h-8 w-8" />
-                <span className="font-medium">System Settings</span>
               </Link>
             </CardContent>
           </Card>

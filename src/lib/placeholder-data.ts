@@ -37,6 +37,14 @@ export type Resource = {
     description: string;
 }
 
+export type Announcement = {
+  id: string;
+  title: string;
+  category: "Academic" | "Placements" | "General" | "Urgent";
+  date: string;
+  content: string;
+}
+
 
 export const users: User[] = [
     {
@@ -250,7 +258,7 @@ export const jobs = [
     }
 ];
 
-export const announcements = [
+export let announcements: Announcement[] = [
     {
         id: "ann-1",
         title: "Mid-Term Examination Schedule",
@@ -271,6 +279,13 @@ export const announcements = [
         category: "General",
         date: "2024-10-05T00:00:00.000Z",
         content: "The central library will be closed on October 12th and 13th for annual maintenance. We apologize for the inconvenience."
+    },
+    {
+        id: 'ann-4',
+        title: 'Emergency Water Shutdown',
+        category: 'Urgent',
+        date: new Date().toISOString(),
+        content: 'There will be an emergency water shutdown in the engineering block from 2 PM to 4 PM today due to unforeseen maintenance.',
     }
 ];
 
