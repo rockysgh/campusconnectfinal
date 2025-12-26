@@ -18,6 +18,14 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { 
+    Dialog, 
+    DialogContent, 
+    DialogHeader, 
+    DialogTitle, 
+    DialogTrigger,
+    DialogDescription
+} from "@/components/ui/dialog";
 import { events as initialEvents, announcements, jobs, user, societies } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
@@ -184,14 +192,28 @@ export default function Dashboard() {
                 </div>
               </CardHeader>
               <CardContent className="grid gap-6">
-                {announcements.map(ann => (
-                    <div key={ann.id} className="grid gap-1">
-                        <p className="text-sm font-medium leading-none">{ann.title}</p>
-                        <p className="text-sm text-muted-foreground line-clamp-2">{ann.content}</p>
-                        <p className="text-xs text-muted-foreground">{format(new Date(ann.date), "MMM d, yyyy")} • {ann.category}</p>
-                    </div>
+                {announcements.slice(0,3).map(ann => (
+                    <Dialog key={ann.id}>
+                        <DialogTrigger asChild>
+                            <div className="grid gap-1 cursor-pointer hover:bg-muted p-2 rounded-lg">
+                                <p className="text-sm font-medium leading-none">{ann.title}</p>
+                                <p className="text-sm text-muted-foreground line-clamp-2">{ann.content}</p>
+                                <p className="text-xs text-muted-foreground">{format(new Date(ann.date), "MMM d, yyyy")} • {ann.category}</p>
+                            </div>
+                        </DialogTrigger>
+                        <DialogContent>
+                            <DialogHeader>
+                                <DialogTitle>{ann.title}</DialogTitle>
+                                <DialogDescription>
+                                    <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
+                                    <span className="ml-2 text-xs text-muted-foreground">{format(new Date(ann.date), "PPP")}</span>
+                                </DialogDescription>
+                            </DialogHeader>
+                            <p className="text-sm text-foreground whitespace-pre-wrap py-4">{ann.content}</p>
+                        </DialogContent>
+                    </Dialog>
                 ))}
-                 <Link href="#" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
+                 <Link href="/announcements" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
                     View all announcements <ArrowRight className="h-4 w-4" />
                 </Link>
               </CardContent>
@@ -270,3 +292,5 @@ export default function Dashboard() {
       </div>
   );
 }
+
+    
