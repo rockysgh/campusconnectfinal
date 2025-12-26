@@ -26,6 +26,17 @@ export type Ticket = {
     description: string;
 }
 
+export type Resource = {
+    id: string;
+    title: string;
+    type: 'Study Material' | 'Official Document';
+    category: 'Notes' | 'Past Papers' | 'Syllabus' | 'Academic Calendar' | 'Forms' | 'Fee Structure';
+    uploadedBy: string;
+    uploadDate: Date;
+    fileUrl: string;
+    description: string;
+}
+
 
 export const users: User[] = [
     {
@@ -262,6 +273,70 @@ export const announcements = [
         content: "The central library will be closed on October 12th and 13th for annual maintenance. We apologize for the inconvenience."
     }
 ];
+
+export const resources: Resource[] = [
+    {
+        id: "res-1",
+        title: "Data Structures & Algorithms Notes",
+        type: "Study Material",
+        category: "Notes",
+        uploadedBy: "Prof. Jane Smith",
+        uploadDate: new Date("2024-09-15"),
+        fileUrl: "#",
+        description: "Complete lecture notes for the CS301 course, covering all topics from arrays to graphs."
+    },
+    {
+        id: "res-2",
+        title: "Fall 2023 Mid-Term Papers",
+        type: "Study Material",
+        category: "Past Papers",
+        uploadedBy: "Library Admin",
+        uploadDate: new Date("2024-09-20"),
+        fileUrl: "#",
+        description: "Collection of mid-term question papers from the previous year for all major departments."
+    },
+    {
+        id: "res-3",
+        title: "Academic Calendar 2024-2025",
+        type: "Official Document",
+        category: "Academic Calendar",
+        uploadedBy: "Admin Office",
+        uploadDate: new Date("2024-08-01"),
+        fileUrl: "#",
+        description: "Official academic calendar including term dates, holidays, and examination periods."
+    },
+    {
+        id: "res-4",
+        title: "Undergraduate Syllabus (2024)",
+        type: "Official Document",
+        category: "Syllabus",
+        uploadedBy: "Admin Office",
+        uploadDate: new Date("2024-08-10"),
+        fileUrl: "#",
+        description: "The complete and updated syllabus for all undergraduate courses for the academic year 2024."
+    },
+    {
+        id: "res-5",
+        title: "Hostel Application Form",
+        type: "Official Document",
+        category: "Forms",
+        uploadedBy: "Student Affairs",
+        uploadDate: new Date("2024-08-05"),
+        fileUrl: "#",
+        description: "Application form for students seeking on-campus hostel accommodation."
+    },
+    {
+        id: "res-6",
+        title: "Tuition Fee Structure 2024",
+        type: "Official Document",
+        category: "Fee Structure",
+        uploadedBy: "Finance Department",
+        uploadDate: new Date("2024-07-25"),
+        fileUrl: "#",
+        description: "Detailed breakdown of the tuition and other fees for all programs for the 2024 academic year."
+    }
+];
+
 
 export const chartData = [
   { month: "January", applications: 12 },

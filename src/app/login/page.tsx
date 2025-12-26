@@ -64,6 +64,7 @@ export default function LoginPage() {
         if (user.status === 'Active') {
             localStorage.setItem('userName', user.name);
             localStorage.setItem('userEmail', user.email);
+            localStorage.setItem('userRole', user.role);
             if (user.role === 'Society Head' && user.societyName) {
                 localStorage.setItem('userSociety', user.societyName);
             } else {

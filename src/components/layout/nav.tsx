@@ -10,7 +10,6 @@ import {
   Package2,
   Users,
   LifeBuoy,
-  ClipboardCheck
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -19,7 +18,6 @@ const navItems = [
   { href: '/societies', icon: Users, label: 'Societies & Clubs' },
   { href: '/placements', icon: Briefcase, label: 'Placements' },
   { href: '/resources', icon: BookOpen, label: 'Resources' },
-  { href: '/attendance', icon: ClipboardCheck, label: 'Attendance' },
   { href: '/support', icon: LifeBuoy, label: 'Support' },
 ];
 
