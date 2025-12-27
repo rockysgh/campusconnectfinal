@@ -41,17 +41,25 @@ export default function LandingPage() {
     }, [])
 
     const handleSeed = async () => {
+        if (!firestore) {
+             toast({
+                title: "Firestore not ready",
+                description: "The database connection is not available yet.",
+                variant: "destructive",
+            });
+            return;
+        }
         try {
             await seedDatabase(firestore);
             toast({
                 title: "Database Seeded",
                 description: "The database has been populated with initial data.",
             });
-        } catch (error) {
+        } catch (error: any) {
             console.error("Failed to seed database:", error);
             toast({
                 title: "Seeding Failed",
-                description: "There was an error seeding the database. Check the console.",
+                description: error.message || "There was an error seeding the database. Check the console.",
                 variant: "destructive",
             });
         }
