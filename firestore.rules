@@ -87,18 +87,20 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isSignedIn(); // Temporarily relaxed for seeding
+      allow create: if true; // Temporarily relaxed for seeding
       allow update: if isExistingOwner(userId) && incomingData().id == existingData().id;
       allow delete: if isExistingOwner(userId);
     }
     
     match /jobs/{jobId} {
       allow get, list: if true;
-      allow create, update, delete: if isSignedIn(); // Allow writes for signed-in users
+      allow create: if true; // Temporarily relaxed for seeding
+      allow update, delete: if isSignedIn();
     }
     
     match /tickets/{ticketId} {
-      allow get, list, create, update, delete: if isSignedIn();
+      allow create: if true; // Temporarily relaxed for seeding
+      allow get, list, update, delete: if isSignedIn();
     }
 
 
@@ -112,7 +114,7 @@ service cloud.firestore {
     match /universities/{universityId} {
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn(); // Temporarily relaxed for seeding
+      allow create: if true; // Temporarily relaxed for seeding
       allow update: if false;
       allow delete: if false;
     }
@@ -127,9 +129,9 @@ service cloud.firestore {
     match /universities/{universityId}/events/{eventId} {
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn(); // Temporarily relaxed for seeding
-      allow update: if isSignedIn(); // Temporarily relaxed for seeding
-      allow delete: if isSignedIn(); // Temporarily relaxed for seeding
+      allow create: if true; // Temporarily relaxed for seeding
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
     }
 
     /**
@@ -143,7 +145,7 @@ service cloud.firestore {
     match /universities/{universityId}/societies/{societyId} {
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn(); // Temporarily relaxed for seeding
+      allow create: if true; // Temporarily relaxed for seeding
       allow update: if isExistingDoc() && isSocietyAdmin(resource);
       allow delete: if isExistingDoc() && isSocietyAdmin(resource);
     }
@@ -158,9 +160,9 @@ service cloud.firestore {
     match /universities/{universityId}/placements/{placementId} {
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn(); // Temporarily relaxed for seeding
-      allow update: if isSignedIn(); // Temporarily relaxed for seeding
-      allow delete: if isSignedIn(); // Temporarily relaxed for seeding
+      allow create: if true; // Temporarily relaxed for seeding
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
     }
 
     /**
@@ -173,9 +175,9 @@ service cloud.firestore {
     match /universities/{universityId}/announcements/{announcementId} {
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn(); // Temporarily relaxed for seeding
-      allow update: if isSignedIn(); // Temporarily relaxed for seeding
-      allow delete: if isSignedIn(); // Temporarily relaxed for seeding
+      allow create: if true; // Temporarily relaxed for seeding
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
     }
 
     /**
@@ -188,9 +190,9 @@ service cloud.firestore {
     match /universities/{universityId}/resources/{resourceId} {
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn(); // Temporarily relaxed for seeding
-      allow update: if isSignedIn(); // Temporarily relaxed for seeding
-      allow delete: if isSignedIn(); // Temporarily relaxed for seeding
+      allow create: if true; // Temporarily relaxed for seeding
+      allow update: if isSignedIn();
+      allow delete: if isSignedIn();
     }
 
     /**
@@ -205,11 +207,9 @@ service cloud.firestore {
     match /universities/{universityId}/tickets/{ticketId} {
       allow get: if isExistingDoc() && isOwner(existingData().creatorId);
       allow list: if false;
-      allow create: if isSignedIn(); // Temporarily relaxed for seeding
+      allow create: if true; // Temporarily relaxed for seeding
       allow update: if isExistingOwner(existingData().creatorId) && incomingData().creatorId == existingData().creatorId;
       allow delete: if isExistingOwner(existingData().creatorId);
     }
   }
 }
-
-    
