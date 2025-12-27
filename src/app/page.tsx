@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { ArrowRight, Calendar, Megaphone, Users, CheckCircle, Sparkles } from 'lucide-react';
+import { ArrowRight, Calendar, Megaphone, Users, CheckCircle, Sparkles, ShieldCheck, Zap } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -86,12 +86,26 @@ export default function LandingPage() {
             <p className="mt-6 max-w-3xl mx-auto text-lg text-muted-foreground md:text-xl">
               Connecting students, societies, and opportunities. Everything you need to thrive at university, all in one place.
             </p>
-            <div className="mt-8 flex justify-center">
+            <div className="mt-8 flex justify-center gap-x-6 gap-y-4">
               <Button size="lg" asChild>
                 <Link href="/signup">
                   Get Started <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
+            </div>
+            <div className="mt-12 flex flex-wrap justify-center items-center gap-x-8 gap-y-4 text-muted-foreground">
+                <div className="flex items-center gap-2">
+                    <ShieldCheck className="h-5 w-5 text-primary" />
+                    <span className="font-medium">Secure & Private</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Zap className="h-5 w-5 text-primary" />
+                    <span className="font-medium">Instant Access</span>
+                </div>
+                <div className="flex items-center gap-2">
+                    <Users className="h-5 w-5 text-primary" />
+                    <span className="font-medium">Campus Community</span>
+                </div>
             </div>
           </div>
         </section>
