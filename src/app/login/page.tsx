@@ -26,7 +26,7 @@ import { useState, useEffect } from 'react';
 import { type User } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, useUser } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
+import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 
 export default function LoginPage() {
@@ -55,7 +55,21 @@ export default function LoginPage() {
 
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        await handleSuccessfulLogin(userCredential.user.uid);
+        const loggedInUser = userCredential.user;
+
+        if (!loggedInUser.emailVerified) {
+             toast({
+                title: "Email Not Verified",
+                description: "Please check your inbox to verify your email address. You can request a new verification link if needed.",
+                variant: "destructive",
+                action: <Button onClick={() => sendEmailVerification(loggedInUser)}>Resend Email</Button>
+            });
+            await auth.signOut();
+            setIsLoading(false);
+            return;
+        }
+
+        await handleSuccessfulLogin(loggedInUser.uid);
     } catch (error: any) {
         console.error("Login error:", error);
         toast({

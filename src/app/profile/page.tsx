@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { user } from '@/lib/placeholder-data';
+import { user as placeholderUser } from '@/lib/placeholder-data';
 import { ArrowLeft, Edit, Mail, MapPin, Phone, Save, User, Building2, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -16,22 +16,30 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth, useFirestore, useUser } from '@/firebase';
+import { doc, updateDoc } from 'firebase/firestore';
+import { updateEmail, sendEmailVerification } from 'firebase/auth';
 
 export default function ProfilePage() {
     const { toast } = useToast();
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
+    const auth = useAuth();
+    
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
-    const [avatarUrl, setAvatarUrl] = useState(user.avatar);
+    const [avatarUrl, setAvatarUrl] = useState(placeholderUser.avatar);
     const [userRole, setUserRole] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
     
     useEffect(() => {
         const storedRole = localStorage.getItem('userRole');
         setUserRole(storedRole);
         
-        const storedName = localStorage.getItem('userName') || 'Sagar Ruhil';
-        const storedEmail = localStorage.getItem('userEmail') || 'sagar.ruhil@example.com';
-        const storedAvatar = localStorage.getItem('userAvatar') || user.avatar;
+        const storedName = localStorage.getItem('userName') || '';
+        const storedEmail = localStorage.getItem('userEmail') || '';
+        const storedAvatar = localStorage.getItem('userAvatar') || placeholderUser.avatar;
 
         setFirstName(storedName.split(' ')[0] || '');
         setLastName(storedName.split(' ').slice(1).join(' ') || '');
@@ -39,19 +47,57 @@ export default function ProfilePage() {
         setAvatarUrl(storedAvatar);
     }, []);
 
-    const handleSaveChanges = () => {
-        const newName = `${firstName} ${lastName}`.trim();
-        localStorage.setItem('userName', newName);
-        localStorage.setItem('userEmail', email);
-        localStorage.setItem('userAvatar', avatarUrl);
-        
-        // Dispatch a storage event to notify other tabs/windows
-        window.dispatchEvent(new Event('storage'));
+    const handleSaveChanges = async () => {
+        if (!user) {
+            toast({ title: "Not Authenticated", description: "You must be logged in to update your profile.", variant: "destructive" });
+            return;
+        }
+        setIsLoading(true);
 
-        toast({
-            title: "Profile Updated",
-            description: "Your changes have been saved successfully.",
-        });
+        try {
+            const newName = `${firstName} ${lastName}`.trim();
+            const userDocRef = doc(firestore, 'users', user.uid);
+            
+            const updates: any = {};
+            if (newName !== localStorage.getItem('userName')) {
+                updates.name = newName;
+            }
+            if (avatarUrl !== localStorage.getItem('userAvatar')) {
+                updates.avatar = avatarUrl;
+            }
+
+            // Handle email change
+            if (email !== user.email) {
+                if (!auth.currentUser) throw new Error("Not logged in for email update");
+                await updateEmail(auth.currentUser, email);
+                await sendEmailVerification(auth.currentUser);
+                updates.email = email;
+                toast({
+                    title: "Email Change Pending",
+                    description: "A verification link has been sent to your new email address. Please verify to complete the change.",
+                });
+            }
+
+            if (Object.keys(updates).length > 0) {
+                 await updateDoc(userDocRef, updates);
+            }
+            
+            // Update local storage
+            localStorage.setItem('userName', newName);
+            localStorage.setItem('userEmail', email);
+            localStorage.setItem('userAvatar', avatarUrl);
+            window.dispatchEvent(new Event('storage'));
+
+            toast({
+                title: "Profile Updated",
+                description: "Your changes have been saved successfully.",
+            });
+
+        } catch (error: any) {
+            toast({ title: "Update Failed", description: error.message, variant: "destructive" });
+        } finally {
+            setIsLoading(false);
+        }
     };
 
     const handleAvatarChange = () => {
@@ -96,7 +142,7 @@ export default function ProfilePage() {
                                     <AvatarImage src={avatarUrl} alt={`${firstName} ${lastName}`} />
                                     <AvatarFallback>{firstName.charAt(0)}</AvatarFallback>
                                 </Avatar>
-                                <Button variant="outline" onClick={handleAvatarChange}>
+                                <Button variant="outline" onClick={handleAvatarChange} disabled={isLoading}>
                                     <Edit className="mr-2 h-4 w-4"/>
                                     Change Photo
                                 </Button>
@@ -115,14 +161,14 @@ export default function ProfilePage() {
                                         <Label htmlFor="first-name">First Name</Label>
                                         <div className="relative">
                                             <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                            <Input id="first-name" value={firstName} onChange={e => setFirstName(e.target.value)} className="pl-9" />
+                                            <Input id="first-name" value={firstName} onChange={e => setFirstName(e.target.value)} className="pl-9" disabled={isLoading} />
                                         </div>
                                     </div>
                                      <div className="space-y-2">
                                         <Label htmlFor="last-name">Last Name</Label>
                                         <div className="relative">
                                             <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                            <Input id="last-name" value={lastName} onChange={e => setLastName(e.target.value)} className="pl-9" />
+                                            <Input id="last-name" value={lastName} onChange={e => setLastName(e.target.value)} className="pl-9" disabled={isLoading} />
                                         </div>
                                     </div>
                                 </div>
@@ -130,7 +176,7 @@ export default function ProfilePage() {
                                     <Label htmlFor="email">Email</Label>
                                      <div className="relative">
                                         <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                        <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="pl-9" />
+                                        <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="pl-9" disabled={isLoading}/>
                                     </div>
                                 </div>
                                  {!isSocietyHead && (
@@ -139,14 +185,14 @@ export default function ProfilePage() {
                                             <Label htmlFor="phone">Phone Number</Label>
                                             <div className="relative">
                                                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                                <Input id="phone" type="tel" defaultValue="+91 9876543210" className="pl-9" />
+                                                <Input id="phone" type="tel" defaultValue="+91 9876543210" className="pl-9" disabled={isLoading}/>
                                             </div>
                                         </div>
                                         <div className="space-y-2">
                                             <Label htmlFor="address">Address</Label>
                                             <div className="relative">
                                                 <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                                <Input id="address" defaultValue="123 Campus Street, University Area, City" className="pl-9" />
+                                                <Input id="address" defaultValue="123 Campus Street, University Area, City" className="pl-9" disabled={isLoading}/>
                                             </div>
                                         </div>
                                     </>
@@ -156,9 +202,9 @@ export default function ProfilePage() {
                     </div>
                 </div>
                  <div className="flex justify-end mt-6">
-                    <Button onClick={handleSaveChanges}>
+                    <Button onClick={handleSaveChanges} disabled={isLoading}>
                         <Save className="mr-2 h-4 w-4"/>
-                        Save Changes
+                        {isLoading ? 'Saving...' : 'Save Changes'}
                     </Button>
                 </div>
             </TabsContent>

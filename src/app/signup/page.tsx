@@ -26,7 +26,7 @@ import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { type User } from '@/lib/placeholder-data';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 
 
@@ -56,7 +56,10 @@ export default function SignupPage() {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
 
-        // Step 2: Create user profile document in Firestore
+        // Step 2: Send verification email
+        await sendEmailVerification(firebaseUser);
+
+        // Step 3: Create user profile document in Firestore
         const newUser: Omit<User, 'id'> = {
             name,
             email: firebaseUser.email || '',
@@ -69,11 +72,11 @@ export default function SignupPage() {
         await setDoc(userDocRef, newUser);
 
         toast({
-            title: "Account Created Successfully",
-            description: "Your new account is active. Please log in to continue.",
+            title: "Account Created!",
+            description: "A verification link has been sent to your email. Please verify to log in.",
         });
 
-        // Log the user out so they have to log in properly
+        // Log the user out so they have to log in properly after verification
         await auth.signOut();
         router.push('/login');
 
@@ -136,7 +139,7 @@ export default function SignupPage() {
               <Input 
                 id="email" 
                 name="email" 
-                type="email" 
+                type="email" _
                 placeholder="m@example.com" 
                 required 
                 value={email}

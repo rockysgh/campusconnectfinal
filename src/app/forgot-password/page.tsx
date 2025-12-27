@@ -25,6 +25,8 @@ import {
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
 import { ArrowLeft } from 'lucide-react';
+import { useAuth } from '@/firebase';
+import { sendPasswordResetEmail } from 'firebase/auth';
 
 const forgotPasswordSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
@@ -34,6 +36,8 @@ type ForgotPasswordFormValues = z.infer<typeof forgotPasswordSchema>;
 
 export default function ForgotPasswordPage() {
   const { toast } = useToast();
+  const auth = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<ForgotPasswordFormValues>({
     resolver: zodResolver(forgotPasswordSchema),
@@ -42,13 +46,24 @@ export default function ForgotPasswordPage() {
     },
   });
 
-  function onSubmit(data: ForgotPasswordFormValues) {
-    console.log(data);
-    toast({
-      title: 'Request Received',
-      description: `If an account with ${data.email} exists, a password reset link has been sent.`,
-    });
-    form.reset();
+  async function onSubmit(data: ForgotPasswordFormValues) {
+    setIsLoading(true);
+    try {
+      await sendPasswordResetEmail(auth, data.email);
+      toast({
+        title: 'Request Received',
+        description: `If an account with ${data.email} exists, a password reset link has been sent.`,
+      });
+      form.reset();
+    } catch (error: any) {
+       toast({
+        title: 'Error',
+        description: error.message || 'Failed to send password reset email.',
+        variant: 'destructive'
+      });
+    } finally {
+        setIsLoading(false);
+    }
   }
 
   return (
@@ -70,7 +85,7 @@ export default function ForgotPasswordPage() {
                   <FormItem>
                     <FormLabel>Email</FormLabel>
                     <FormControl>
-                      <Input placeholder="m@example.com" {...field} />
+                      <Input placeholder="m@example.com" {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -78,8 +93,8 @@ export default function ForgotPasswordPage() {
               />
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
-              <Button className="w-full" type="submit">
-                Send Reset Link
+              <Button className="w-full" type="submit" disabled={isLoading}>
+                {isLoading ? 'Sending...' : 'Send Reset Link'}
               </Button>
               <Button variant="ghost" className="w-full" asChild>
                 <Link href="/login">
