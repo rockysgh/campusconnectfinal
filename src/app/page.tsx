@@ -142,35 +142,47 @@ export default function LandingPage() {
         <section className="py-20 md:py-28">
             <div className="container grid md:grid-cols-2 gap-12 items-center px-4 md:px-6">
                 <div>
-                    <h2 className="text-3xl font-headline font-bold sm:text-4xl">Stay Connected, Stay Ahead</h2>
+                    <h2 className="text-3xl font-headline font-bold sm:text-4xl">Built for students, by students</h2>
                     <p className="mt-4 text-muted-foreground text-lg">
-                        Campus Connect is designed to bring your entire university experience into one intuitive platform. Join a thriving digital community and make the most of your student life.
+                        Campus Connect streamlines your college experience with features designed to keep you connected, informed, and ahead.
                     </p>
                      <ul className="mt-6 space-y-4">
                         <li className="flex items-start gap-3">
                             <CheckCircle className="h-6 w-6 text-primary mt-1 flex-shrink-0" />
                             <div>
-                                <h3 className="font-semibold">Unified Dashboard</h3>
-                                <p className="text-muted-foreground">Access events, announcements, and club activities from a single view.</p>
+                                <h3 className="font-semibold">Digital event tickets with QR codes</h3>
                             </div>
                         </li>
                         <li className="flex items-start gap-3">
                              <CheckCircle className="h-6 w-6 text-primary mt-1 flex-shrink-0" />
                             <div>
-                                <h3 className="font-semibold">Personalized Notifications</h3>
-                                <p className="text-muted-foreground">Get alerts for the things that matter most to you, from event reminders to new job postings.</p>
+                                <h3 className="font-semibold">Personalized dashboard for your activities</h3>
+                            </div>
+                        </li>
+                        <li className="flex items-start gap-3">
+                             <CheckCircle className="h-6 w-6 text-primary mt-1 flex-shrink-0" />
+                            <div>
+                                <h3 className="font-semibold">Real-time notifications and updates</h3>
+                            </div>
+                        </li>
+                        <li className="flex items-start gap-3">
+                             <CheckCircle className="h-6 w-6 text-primary mt-1 flex-shrink-0" />
+                            <div>
+                                <h3 className="font-semibold">Connect with campus community</h3>
                             </div>
                         </li>
                      </ul>
                 </div>
-                <div className="relative h-80 rounded-xl overflow-hidden shadow-2xl">
-                     {heroImage && <Image 
-                        src={heroImage.imageUrl}
-                        alt="University campus life"
-                        fill
-                        className="object-cover"
-                        data-ai-hint={heroImage.imageHint}
-                    />}
+                <div className="relative h-80 rounded-xl flex items-center justify-center bg-card shadow-2xl p-8">
+                    <div className="text-center">
+                        <div className="inline-block p-4 bg-primary/20 rounded-lg">
+                            <div className="p-4 text-4xl font-bold bg-primary text-primary-foreground rounded-md h-20 w-20 flex items-center justify-center">
+                                C
+                            </div>
+                        </div>
+                        <h3 className="text-2xl font-bold mt-4">Campus Connect</h3>
+                        <p className="text-muted-foreground">Your college community portal</p>
+                    </div>
                 </div>
             </div>
         </section>
