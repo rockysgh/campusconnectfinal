@@ -23,35 +23,63 @@ import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { pendingUsers, users, User } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
+import { useFirebase } from '@/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+import type { User } from '@/lib/placeholder-data';
 
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const { auth, firestore } = useFirebase();
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [role, setRole] = useState<User['role'] | ''>('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleSignup = (e: React.FormEvent) => {
+
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!auth || !firestore || !role) {
+        toast({ title: "Error", description: "Firebase not initialized or role not selected.", variant: "destructive" });
+        return;
+    }
+    setIsLoading(true);
     
-    // Simulate adding to a pending queue
-    const newUser: User = {
-        id: `usr-pending-${Date.now()}`,
-        name,
-        email,
-        role: role as User['role'],
-        status: 'Pending',
-    };
-    users.push(newUser); // In a real app, this would be an API call to a pending list
+    try {
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const user = userCredential.user;
 
-    toast({
-        title: "Registration Submitted",
-        description: "Your account has been created and is pending admin approval. You will be notified once it's approved.",
-    });
+        const userData: Omit<User, 'id'> = {
+            name,
+            email,
+            role,
+            status: 'Pending',
+        };
 
-    router.push('/login');
+        // Create a document in a "users" collection with the UID as the document ID
+        await setDoc(doc(firestore, "users", user.uid), userData);
+
+        toast({
+            title: "Registration Submitted",
+            description: "Your account has been created and is pending admin approval.",
+        });
+
+        router.push('/login');
+
+    } catch (error: any) {
+        console.error("Signup error:", error);
+        toast({
+            title: "Signup Failed",
+            description: error.message || "An unexpected error occurred.",
+            variant: "destructive",
+        });
+    } finally {
+        setIsLoading(false);
+    }
   };
 
   return (
@@ -93,6 +121,7 @@ export default function SignupPage() {
                 required 
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                disabled={isLoading}
               />
             </div>
             <div className="space-y-2">
@@ -105,15 +134,24 @@ export default function SignupPage() {
                 required 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={isLoading}
                 />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" name="password" type="password" required />
+              <Input 
+                id="password" 
+                name="password" 
+                type="password" 
+                required 
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={isLoading}
+               />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
-                <Select required onValueChange={(value) => setRole(value as User['role'])} value={role}>
+                <Label htmlFor="role">I am a...</Label>
+                <Select required onValueChange={(value) => setRole(value as User['role'])} value={role} disabled={isLoading}>
                     <SelectTrigger id="role">
                         <SelectValue placeholder="Select your role" />
                     </SelectTrigger>
@@ -130,7 +168,9 @@ export default function SignupPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" type="submit">Create Account</Button>
+            <Button className="w-full" type="submit" disabled={isLoading}>
+                {isLoading ? 'Creating Account...' : 'Create Account'}
+            </Button>
             <div className="text-center text-sm text-muted-foreground">
               Already have an account?{' '}
               <Link href="/login" className="underline text-primary">
@@ -143,5 +183,3 @@ export default function SignupPage() {
     </div>
   );
 }
-
-    

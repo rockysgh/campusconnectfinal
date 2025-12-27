@@ -9,6 +9,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { useEffect, useState } from 'react';
+import { useFirebase } from '@/firebase';
+import { seedDatabase } from '@/lib/placeholder-data';
+import { useToast } from '@/hooks/use-toast';
 
 const features = [
   {
@@ -29,11 +32,30 @@ const features = [
 ];
 
 export default function LandingPage() {
+    const { toast } = useToast();
     const [heroImage, setHeroImage] = useState(PlaceHolderImages[0]);
+    const { firestore } = useFirebase();
 
     useEffect(() => {
         setHeroImage(PlaceHolderImages[Math.floor(Math.random() * PlaceHolderImages.length)]);
     }, [])
+
+    const handleSeed = async () => {
+        try {
+            await seedDatabase(firestore);
+            toast({
+                title: "Database Seeded",
+                description: "The database has been populated with initial data.",
+            });
+        } catch (error) {
+            console.error("Failed to seed database:", error);
+            toast({
+                title: "Seeding Failed",
+                description: "There was an error seeding the database. Check the console.",
+                variant: "destructive",
+            });
+        }
+    };
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
@@ -43,6 +65,7 @@ export default function LandingPage() {
             Campus Connect
           </Link>
           <div className="flex items-center gap-2">
+             <Button variant="outline" onClick={handleSeed}>Seed Database</Button>
             <div className="hidden md:flex items-center gap-2">
                 <ThemeToggle />
                 <Button variant="ghost" asChild>
