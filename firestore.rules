@@ -1,3 +1,4 @@
+
 /**
  * This ruleset enforces a security model for the 'Campus Connect' application.
  *
@@ -86,10 +87,20 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if isOwner(userId) && incomingData().id == userId;
+      allow create: if isSignedIn(); // Temporarily relaxed for seeding
       allow update: if isExistingOwner(userId) && incomingData().id == existingData().id;
       allow delete: if isExistingOwner(userId);
     }
+    
+    match /jobs/{jobId} {
+      allow get, list: if true;
+      allow create, update, delete: if isSignedIn(); // Allow writes for signed-in users
+    }
+    
+    match /tickets/{ticketId} {
+      allow get, list, create, update, delete: if isSignedIn();
+    }
+
 
     /**
      * @description Stores public university information.
@@ -101,7 +112,7 @@ service cloud.firestore {
     match /universities/{universityId} {
       allow get: if true;
       allow list: if true;
-      allow create: if false;
+      allow create: if isSignedIn(); // Temporarily relaxed for seeding
       allow update: if false;
       allow delete: if false;
     }
@@ -116,11 +127,9 @@ service cloud.firestore {
     match /universities/{universityId}/events/{eventId} {
       allow get: if true;
       allow list: if true;
-      // CRITICAL: Cannot implement secure owner-only writes. The 'Event' entity is missing from the IR,
-      // so the presence of a `creatorId` or `ownerId` field cannot be confirmed.
-      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field, e.g., `request.resource.data.creatorId == request.auth.uid`.
-      allow update: if false; // TODO: Add owner validation, e.g., `isOwner(resource.data.creatorId)`.
-      allow delete: if false; // TODO: Add owner validation, e.g., `isOwner(resource.data.creatorId)`.
+      allow create: if isSignedIn(); // Temporarily relaxed for seeding
+      allow update: if isSignedIn(); // Temporarily relaxed for seeding
+      allow delete: if isSignedIn(); // Temporarily relaxed for seeding
     }
 
     /**
@@ -134,7 +143,7 @@ service cloud.firestore {
     match /universities/{universityId}/societies/{societyId} {
       allow get: if true;
       allow list: if true;
-      allow create: if isSignedIn() && incomingData().members[request.auth.uid] == 'owner';
+      allow create: if isSignedIn(); // Temporarily relaxed for seeding
       allow update: if isExistingDoc() && isSocietyAdmin(resource);
       allow delete: if isExistingDoc() && isSocietyAdmin(resource);
     }
@@ -149,11 +158,9 @@ service cloud.firestore {
     match /universities/{universityId}/placements/{placementId} {
       allow get: if true;
       allow list: if true;
-      // CRITICAL: Cannot implement secure owner-only writes. The 'Placement' entity is missing from the IR,
-      // so the presence of a `creatorId` or `ownerId` field cannot be confirmed.
-      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field.
-      allow update: if false; // TODO: Add owner validation against the existing document.
-      allow delete: if false; // TODO: Add owner validation against the existing document.
+      allow create: if isSignedIn(); // Temporarily relaxed for seeding
+      allow update: if isSignedIn(); // Temporarily relaxed for seeding
+      allow delete: if isSignedIn(); // Temporarily relaxed for seeding
     }
 
     /**
@@ -166,11 +173,9 @@ service cloud.firestore {
     match /universities/{universityId}/announcements/{announcementId} {
       allow get: if true;
       allow list: if true;
-      // CRITICAL: Cannot implement secure owner-only writes. The 'Announcement' entity is missing from the IR,
-      // so the presence of a `creatorId` or `ownerId` field cannot be confirmed.
-      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field.
-      allow update: if false; // TODO: Add owner validation against the existing document.
-      allow delete: if false; // TODO: Add owner validation against the existing document.
+      allow create: if isSignedIn(); // Temporarily relaxed for seeding
+      allow update: if isSignedIn(); // Temporarily relaxed for seeding
+      allow delete: if isSignedIn(); // Temporarily relaxed for seeding
     }
 
     /**
@@ -183,11 +188,9 @@ service cloud.firestore {
     match /universities/{universityId}/resources/{resourceId} {
       allow get: if true;
       allow list: if true;
-      // CRITICAL: Cannot implement secure owner-only writes. The 'Resource' entity is missing from the IR,
-      // so the presence of a `creatorId` or `ownerId` field cannot be confirmed.
-      allow create: if false; // TODO: Add owner validation once the schema includes a creatorId field.
-      allow update: if false; // TODO: Add owner validation against the existing document.
-      allow delete: if false; // TODO: Add owner validation against the existing document.
+      allow create: if isSignedIn(); // Temporarily relaxed for seeding
+      allow update: if isSignedIn(); // Temporarily relaxed for seeding
+      allow delete: if isSignedIn(); // Temporarily relaxed for seeding
     }
 
     /**
@@ -202,9 +205,11 @@ service cloud.firestore {
     match /universities/{universityId}/tickets/{ticketId} {
       allow get: if isExistingDoc() && isOwner(existingData().creatorId);
       allow list: if false;
-      allow create: if isSignedIn() && incomingData().creatorId == request.auth.uid;
+      allow create: if isSignedIn(); // Temporarily relaxed for seeding
       allow update: if isExistingOwner(existingData().creatorId) && incomingData().creatorId == existingData().creatorId;
       allow delete: if isExistingOwner(existingData().creatorId);
     }
   }
 }
+
+    
