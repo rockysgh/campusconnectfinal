@@ -98,7 +98,9 @@ export default function CreateEventPage() {
 
   async function onSubmit(data: EventFormValues) {
     try {
-        await addDoc(collection(firestore, 'events'), {
+        const universityId = 'university-1'; // Hardcoding university ID for now
+        const eventsCollectionRef = collection(firestore, `universities/${universityId}/events`);
+        await addDoc(eventsCollectionRef, {
             ...data,
             date: data.date, // Firestore handles Date objects
             imageUrl: `https://picsum.photos/seed/${Math.random()}/600/400`,

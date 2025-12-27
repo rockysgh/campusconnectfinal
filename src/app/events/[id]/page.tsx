@@ -41,7 +41,11 @@ export default function EventDetailsPage() {
   const eventId = params.id as string;
   const firestore = useFirestore();
 
-  const eventDocRef = useMemoFirebase(() => doc(firestore, 'events', eventId), [firestore, eventId]);
+  // Assumption: We need a universityId to fetch an event.
+  // This would ideally come from the user's context or the URL.
+  // For now, we'll hardcode it to match where we're creating events.
+  const universityId = 'university-1';
+  const eventDocRef = useMemoFirebase(() => doc(firestore, `universities/${universityId}/events`, eventId), [firestore, eventId, universityId]);
   const { data: event, isLoading } = useDoc<Event>(eventDocRef);
   
   const [userName, setUserName] = useState('User');
@@ -75,7 +79,8 @@ export default function EventDetailsPage() {
   }
 
   if (!event) {
-    notFound();
+    // This will trigger the not-found.tsx page if it exists
+    return notFound();
   }
 
   function onRegister(values: z.infer<typeof registrationSchema>) {

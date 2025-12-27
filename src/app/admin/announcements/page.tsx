@@ -48,8 +48,9 @@ const categories: Announcement['category'][] = ["Academic", "Placements", "Gener
 export default function AnnouncementManagementPage() {
     const { toast } = useToast();
     const firestore = useFirestore();
+    const universityId = 'university-1'; // Hardcoding university ID for now
 
-    const announcementsQuery = useMemoFirebase(() => query(collection(firestore, "announcements"), orderBy("date", "desc")), [firestore]);
+    const announcementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/announcements`), orderBy("date", "desc")), [firestore, universityId]);
     const { data: announcements, isLoading } = useCollection<Announcement>(announcementsQuery);
 
     const [isNewAnnouncementDialogOpen, setIsNewAnnouncementDialogOpen] = useState(false);
@@ -67,7 +68,7 @@ export default function AnnouncementManagementPage() {
         };
         
         try {
-            await addDoc(collection(firestore, "announcements"), newAnnouncementData);
+            await addDoc(collection(firestore, `universities/${universityId}/announcements`), newAnnouncementData);
             toast({ title: "Announcement Posted", description: `"${newAnnouncementData.title}" has been published.` });
             setIsNewAnnouncementDialogOpen(false);
             form.reset();
@@ -88,7 +89,7 @@ export default function AnnouncementManagementPage() {
         };
         
         try {
-            const annDocRef = doc(firestore, "announcements", editingAnnouncement.id);
+            const annDocRef = doc(firestore, `universities/${universityId}/announcements`, editingAnnouncement.id);
             await updateDoc(annDocRef, updatedData);
             toast({ title: "Announcement Updated", description: `"${updatedData.title}" has been updated.` });
             setEditingAnnouncement(null);
@@ -101,7 +102,7 @@ export default function AnnouncementManagementPage() {
         if (!announcementToDelete || !announcementToDelete.id) return;
         
         try {
-            await deleteDoc(doc(firestore, "announcements", announcementToDelete.id));
+            await deleteDoc(doc(firestore, `universities/${universityId}/announcements`, announcementToDelete.id));
             toast({ title: "Announcement Deleted", description: `"${announcementToDelete.title}" has been removed.`, variant: "destructive" });
             setAnnouncementToDelete(null);
         } catch (error: any) {

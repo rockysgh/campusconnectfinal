@@ -22,7 +22,8 @@ import Link from 'next/link';
 
 export default function AnnouncementsPage() {
     const firestore = useFirestore();
-    const announcementsQuery = useMemoFirebase(() => query(collection(firestore, 'announcements'), orderBy('date', 'desc')), [firestore]);
+    const universityId = 'university-1'; // Hardcoding university ID for now
+    const announcementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/announcements`), orderBy('date', 'desc')), [firestore, universityId]);
     const { data: announcements, isLoading } = useCollection<Announcement>(announcementsQuery);
 
   return (

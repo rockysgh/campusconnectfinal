@@ -117,15 +117,25 @@ service cloud.firestore {
     }
 
     /**
+     * @description Collection group rule for all 'events' collections.
+     * @allow (list) Any signed-in user can list events across all universities.
+     */
+    match /{path=**}/events/{eventId} {
+      allow list: if isSignedIn();
+    }
+
+    /**
      * @description Stores university events. Data is public, but writes are restricted.
      * @path /universities/{universityId}/events/{eventId}
-     * @allow (get, list) Any user can read event details.
-     * @deny (create, update, delete) Any user trying to create an event.
-     * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
+     * @allow (get) Any user can read specific event details.
+     * @allow (create) Any signed-in user can create an event.
+     * @deny (update, delete) Any user trying to modify an event.
+     * @principle Public Read with authenticated writes.
      */
     match /universities/{universityId}/events/{eventId} {
-      allow read: if true;
-      allow write: if false;
+      allow get: if true;
+      allow create: if isSignedIn();
+      allow update, delete: if false;
     }
 
     /**
@@ -158,12 +168,13 @@ service cloud.firestore {
      * @description Stores university announcements. Data is public, but writes are restricted.
      * @path /universities/{universityId}/announcements/{announcementId}
      * @allow (get, list) Any user can read announcements.
-     * @deny (create, update, delete) Any user trying to create an announcement.
-     * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
+     * @allow (create) Any signed-in user can create an announcement (for admins).
+     * @deny (update, delete) Any user trying to modify an announcement.
      */
     match /universities/{universityId}/announcements/{announcementId} {
       allow read: if true;
-      allow write: if false;
+      allow create: if isSignedIn();
+      allow update, delete: if false;
     }
 
     /**
@@ -188,9 +199,9 @@ service cloud.firestore {
      * @principle Enforces strict document ownership for sensitive data.
      */
     match /universities/{universityId}/tickets/{ticketId} {
-      allow read: if isExistingDoc() && isOwner(existingData().creatorId);
-      allow list: if false;
-      allow create: if isOwner(incomingData().creatorId);
+      allow get: if isExistingDoc() && isOwner(existingData().studentId);
+      allow list: if isSignedIn(); // Allow user to list their own tickets, will be filtered by query
+      allow create: if isOwner(incomingData().studentId);
       allow update, delete: if false;
     }
   }

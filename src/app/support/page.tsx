@@ -22,10 +22,11 @@ export default function SupportPage() {
     const { toast } = useToast();
     const firestore = useFirestore();
     const { user } = useUser();
+    const universityId = 'university-1'; // Hardcoding university ID for now
 
     const ticketsQuery = useMemoFirebase(
-        () => user ? query(collection(firestore, "tickets"), where("studentId", "==", user.uid)) : null,
-        [user, firestore]
+        () => user ? query(collection(firestore, `universities/${universityId}/tickets`), where("studentId", "==", user.uid)) : null,
+        [user, firestore, universityId]
     );
     const { data: tickets, isLoading } = useCollection<Ticket>(ticketsQuery);
     
@@ -40,7 +41,7 @@ export default function SupportPage() {
             return;
         }
 
-        const newTicket: Omit<Ticket, 'id'> = {
+        const newTicket = {
             title,
             category,
             description,
@@ -51,7 +52,7 @@ export default function SupportPage() {
         };
 
         try {
-            await addDoc(collection(firestore, "tickets"), newTicket);
+            await addDoc(collection(firestore, `universities/${universityId}/tickets`), newTicket);
             toast({ title: "Ticket Submitted", description: "Your query has been sent. You will be notified of any updates." });
             setTitle('');
             setCategory('');
@@ -140,9 +141,11 @@ export default function SupportPage() {
                                 </Badge>
                             </div>
                         )) : (
-                            <div className="text-center py-10 text-muted-foreground">
-                                <p>You haven&apos;t submitted any tickets yet.</p>
-                            </div>
+                            !isLoading && (
+                                <div className="text-center py-10 text-muted-foreground">
+                                    <p>You haven&apos;t submitted any tickets yet.</p>
+                                </div>
+                            )
                         )}
                     </CardContent>
                 </Card>

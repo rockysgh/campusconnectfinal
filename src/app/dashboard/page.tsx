@@ -34,22 +34,22 @@ import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientOnly } from '@/components/ClientOnly';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, limit, query, where } from 'firebase/firestore';
+import { collection, limit, query, where, collectionGroup } from 'firebase/firestore';
 
 export default function Dashboard() {
   const [userName, setUserName] = useState('User');
   const firestore = useFirestore();
 
-  const eventsQuery = useMemoFirebase(() => query(collection(firestore, 'events'), limit(3)), [firestore]);
+  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(3)), [firestore]);
   const { data: events } = useCollection<Event>(eventsQuery);
   
-  const announcementsQuery = useMemoFirebase(() => query(collection(firestore, 'announcements'), limit(3)), [firestore]);
+  const announcementsQuery = useMemoFirebase(() => query(collection(firestore, 'universities/university-1/announcements'), limit(3)), [firestore]);
   const { data: announcements } = useCollection<Announcement>(announcementsQuery);
   
   const jobsQuery = useMemoFirebase(() => query(collection(firestore, 'jobs'), limit(2)), [firestore]);
   const { data: jobs } = useCollection<Job>(jobsQuery);
 
-  const societiesQuery = useMemoFirebase(() => query(collection(firestore, 'societies'), limit(2)), [firestore]);
+  const societiesQuery = useMemoFirebase(() => query(collection(firestore, 'universities/university-1/societies'), limit(2)), [firestore]);
   const { data: societies } = useCollection<Society>(societiesQuery);
 
   useEffect(() => {
