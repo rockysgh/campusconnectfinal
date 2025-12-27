@@ -24,15 +24,11 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { useFirebase } from '@/firebase';
-import { createUserWithEmailAndPassword } from 'firebase/auth';
-import { doc, setDoc } from 'firebase/firestore';
-import type { User } from '@/lib/placeholder-data';
+import { pendingUsers, type User } from '@/lib/placeholder-data';
 
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { auth, firestore } = useFirebase();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -43,25 +39,26 @@ export default function SignupPage() {
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!auth || !firestore || !role) {
-        toast({ title: "Error", description: "Firebase not initialized or role not selected.", variant: "destructive" });
+    if (!role) {
+        toast({ title: "Error", description: "Please select a role.", variant: "destructive" });
         return;
     }
     setIsLoading(true);
     
-    try {
-        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-        const user = userCredential.user;
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 1000));
 
-        const userData: Omit<User, 'id'> = {
+    try {
+        const newUser: User = {
+            id: `usr-${Date.now()}`,
             name,
             email,
             role,
             status: 'Pending',
         };
 
-        // Create a document in a "users" collection with the UID as the document ID
-        await setDoc(doc(firestore, "users", user.uid), userData);
+        // In a real app, this would be an API call. Here, we add to a mock "pending" list.
+        pendingUsers.push(newUser);
 
         toast({
             title: "Registration Submitted",

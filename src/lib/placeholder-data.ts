@@ -1,10 +1,8 @@
 
 'use client';
 
-import { collection, doc, setDoc, getDocs, writeBatch, Firestore } from 'firebase/firestore';
-
-// This file is now intended for one-time data seeding.
-// Be cautious running these functions as they will overwrite existing data.
+// This file contains placeholder data for the application.
+// In a real application, this data would be fetched from a database.
 
 export type User = {
     id: string;
@@ -146,65 +144,3 @@ export let supportTickets: Ticket[] = [
     { id: 'tkt-4', student: "Michael Green", studentId: 'usr-9', title: 'Grade discrepancy in CS101', category: 'Academic', status: 'Open', submitted: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), description: "My midterm grade is showing as 75 but it should be 85." },
     { id: 'tkt-5', student: "Sagar Ruhil", studentId: 'usr-1', title: 'Reimbursement for event supplies', category: 'Finance', status: 'Open', submitted: new Date(Date.now() - 4 * 24 * 60 * 60 * 1000), description: "Requesting reimbursement for supplies purchased for the Tech Summit." },
 ];
-
-const collectionsToSeed = {
-    users,
-    events,
-    societies,
-    jobs,
-    announcements,
-    resources,
-    tickets: supportTickets,
-};
-
-export async function seedDatabase(firestore: Firestore) {
-    if (!firestore) {
-        throw new Error("Firestore instance is not available.");
-    }
-    console.log("Starting to seed database...");
-
-    const batch = writeBatch(firestore);
-
-    for (const [collectionName, data] of Object.entries(collectionsToSeed)) {
-        console.log(`Seeding ${collectionName}...`);
-        for (const item of data) {
-            // Use the existing ID if it has one, otherwise let Firestore generate it
-            const docRef = item.id ? doc(firestore, collectionName, item.id) : doc(collection(firestore, collectionName));
-            batch.set(docRef, item);
-        }
-    }
-
-    await batch.commit();
-    console.log("Database seeded successfully!");
-}
-
-export async function clearDatabase(firestore: Firestore) {
-    if (!firestore) {
-        throw new Error("Firestore instance is not available.");
-    }
-    console.log("Starting to clear database...");
-    const batch = writeBatch(firestore);
-
-    for (const col of Object.keys(collectionsToSeed)) {
-        try {
-            const snapshot = await getDocs(collection(firestore, col));
-            if (snapshot.empty) {
-                console.log(`Collection '${col}' is already empty.`);
-                continue;
-            }
-            console.log(`Clearing ${snapshot.size} documents from '${col}'...`);
-            snapshot.docs.forEach(doc => {
-                batch.delete(doc.ref);
-            });
-        } catch (error) {
-            console.error(`Error clearing collection ${col}:`, error);
-        }
-    }
-
-    try {
-        await batch.commit();
-        console.log("Database cleared successfully!");
-    } catch (error) {
-        console.error("Error committing batch delete:", error);
-    }
-}

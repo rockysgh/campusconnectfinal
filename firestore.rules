@@ -87,17 +87,20 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow create: if isOwner(userId);
+      allow update: if isOwner(userId);
+      allow delete: if false;
     }
     
     match /jobs/{jobId} {
-      allow read: if true;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow read: if isSignedIn();
+      allow write: if false; 
     }
     
     match /tickets/{ticketId} {
       allow read: if isSignedIn();
-      allow write: if true; // Temporarily relaxed for seeding
+      allow create: if isSignedIn();
+      allow update, delete: if false;
     }
 
 
@@ -110,7 +113,7 @@ service cloud.firestore {
      */
     match /universities/{universityId} {
       allow read: if true;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow write: if false;
     }
 
     /**
@@ -122,7 +125,7 @@ service cloud.firestore {
      */
     match /universities/{universityId}/events/{eventId} {
       allow read: if true;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow write: if false;
     }
 
     /**
@@ -135,7 +138,8 @@ service cloud.firestore {
      */
     match /universities/{universityId}/societies/{societyId} {
       allow read: if true;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow update: if isSocietyAdmin(resource);
+      allow create, delete: if false;
     }
 
     /**
@@ -147,7 +151,7 @@ service cloud.firestore {
      */
     match /universities/{universityId}/placements/{placementId} {
       allow read: if true;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow write: if false;
     }
 
     /**
@@ -159,7 +163,7 @@ service cloud.firestore {
      */
     match /universities/{universityId}/announcements/{announcementId} {
       allow read: if true;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow write: if false;
     }
 
     /**
@@ -171,7 +175,7 @@ service cloud.firestore {
      */
     match /universities/{universityId}/resources/{resourceId} {
       allow read: if true;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow write: if false;
     }
 
     /**
@@ -186,7 +190,8 @@ service cloud.firestore {
     match /universities/{universityId}/tickets/{ticketId} {
       allow read: if isExistingDoc() && isOwner(existingData().creatorId);
       allow list: if false;
-      allow write: if true; // Temporarily relaxed for seeding
+      allow create: if isOwner(incomingData().creatorId);
+      allow update, delete: if false;
     }
   }
 }
