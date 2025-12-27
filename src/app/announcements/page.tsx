@@ -11,16 +11,19 @@ import {
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft } from "lucide-react";
-import { announcements as initialAnnouncements, Announcement } from "@/lib/placeholder-data";
-import { useState } from "react";
-import Link from "next/link";
+import { type Announcement } from "@/lib/placeholder-data";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { ClientOnly } from "@/components/ClientOnly";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, query, orderBy } from "firebase/firestore";
+import Link from 'next/link';
 
 export default function AnnouncementsPage() {
-    const [announcements, setAnnouncements] = useState<Announcement[]>(initialAnnouncements);
+    const firestore = useFirestore();
+    const announcementsQuery = useMemoFirebase(() => query(collection(firestore, 'announcements'), orderBy('date', 'desc')), [firestore]);
+    const { data: announcements, isLoading } = useCollection<Announcement>(announcementsQuery);
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -36,15 +39,17 @@ export default function AnnouncementsPage() {
             <h1 className="text-xl md:text-2xl font-semibold">Announcements</h1>
         </div>
         
+        {isLoading && <p className="text-center py-16">Loading announcements...</p>}
+
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {announcements.map(ann => (
+            {announcements?.map(ann => (
                 <Dialog key={ann.id}>
                     <DialogTrigger asChild>
                         <Card className="cursor-pointer hover:shadow-md transition-shadow">
                             <CardHeader>
                                 <CardTitle className="line-clamp-2">{ann.title}</CardTitle>
                                 <ClientOnly>
-                                    <CardDescription>{format(new Date(ann.date), "PPP")}</CardDescription>
+                                    <CardDescription>{ann.date ? format(ann.date.toDate(), "PPP") : 'Date not set'}</CardDescription>
                                 </ClientOnly>
                             </CardHeader>
                             <CardContent>
@@ -59,7 +64,7 @@ export default function AnnouncementsPage() {
                             <DialogDescription>
                                 <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
                                 <ClientOnly>
-                                    <span className="ml-2 text-sm text-muted-foreground">{format(new Date(ann.date), "PPP")}</span>
+                                    <span className="ml-2 text-sm text-muted-foreground">{ann.date ? format(ann.date.toDate(), "PPP") : ''}</span>
                                 </ClientOnly>
                             </DialogDescription>
                         </DialogHeader>
@@ -70,7 +75,7 @@ export default function AnnouncementsPage() {
                 </Dialog>
             ))}
         </div>
-         {announcements.length === 0 && (
+         {!isLoading && announcements?.length === 0 && (
             <div className="text-center py-16 text-muted-foreground">
                 <p className="text-lg">No announcements found.</p>
                 <p>Check back later for updates.</p>

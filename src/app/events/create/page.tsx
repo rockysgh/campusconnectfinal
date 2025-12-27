@@ -7,7 +7,6 @@ import {
   CardContent,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -33,10 +32,11 @@ import {
 } from '@/components/ui/form';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
-import { events } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
+import { useFirestore } from '@/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -65,6 +65,7 @@ type EventFormValues = z.infer<typeof eventFormSchema>;
 export default function CreateEventPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const firestore = useFirestore();
   const [societyName, setSocietyName] = useState('');
 
   useEffect(() => {
@@ -81,13 +82,12 @@ export default function CreateEventPage() {
       price: 0,
       location: '',
       virtualLink: '',
-      society: societyName || '',
       date: new Date(),
     },
     values: {
         title: '',
         society: societyName,
-        date: new Date(),
+        date: new Date(new Date().setHours(new Date().getHours() + 1, 0, 0, 0)),
         location: '',
         isVirtual: false,
         virtualLink: '',
@@ -96,25 +96,28 @@ export default function CreateEventPage() {
     }
   });
 
-  function onSubmit(data: EventFormValues) {
-    console.log(data);
-    const newEvent = {
-        id: `evt-${Math.random().toString(36).substr(2, 9)}`,
-        ...data,
-        date: data.date.toISOString(),
-        imageUrl: `https://picsum.photos/seed/${Math.random()}/600/400`,
-        imageHint: "event photo"
-    };
+  async function onSubmit(data: EventFormValues) {
+    try {
+        await addDoc(collection(firestore, 'events'), {
+            ...data,
+            date: data.date, // Firestore handles Date objects
+            imageUrl: `https://picsum.photos/seed/${Math.random()}/600/400`,
+            imageHint: "event photo"
+        });
 
-    // This is not ideal as it mutates imported data, but for a mock setup it's okay.
-    // In a real app, this would be an API call and state would be managed globally.
-    events.unshift(newEvent);
-
-    toast({
-      title: 'Event Created!',
-      description: `${data.title} has been successfully created.`,
-    });
-    router.push('/events');
+        toast({
+        title: 'Event Created!',
+        description: `${data.title} has been successfully created.`,
+        });
+        router.push('/events');
+    } catch(error: any) {
+        console.error("Error creating event:", error);
+        toast({
+            title: 'Error',
+            description: `Failed to create event: ${error.message}`,
+            variant: 'destructive',
+        });
+    }
   }
 
   return (

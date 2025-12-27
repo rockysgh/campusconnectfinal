@@ -24,11 +24,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { pendingUsers, type User } from '@/lib/placeholder-data';
+import { type User } from '@/lib/placeholder-data';
+import { useAuth, useFirestore } from '@/firebase';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { doc, setDoc } from 'firebase/firestore';
+
 
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const auth = useAuth();
+  const firestore = useFirestore();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -44,34 +50,38 @@ export default function SignupPage() {
         return;
     }
     setIsLoading(true);
-    
-    // Simulate network delay
-    await new Promise(resolve => setTimeout(resolve, 1000));
 
     try {
-        const newUser: User = {
-            id: `usr-${Date.now()}`,
+        // Step 1: Create user in Firebase Auth
+        const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+        const firebaseUser = userCredential.user;
+
+        // Step 2: Create user profile document in Firestore
+        const newUser: Omit<User, 'id'> = {
             name,
-            email,
+            email: firebaseUser.email || '',
             role,
-            status: 'Pending',
+            status: role === 'Student' ? 'Active' : 'Pending', // Students are active by default
+            avatar: `https://picsum.photos/seed/${firebaseUser.uid}/100/100`,
         };
 
-        // In a real app, this would be an API call. Here, we add to a mock "pending" list.
-        pendingUsers.push(newUser);
+        const userDocRef = doc(firestore, 'users', firebaseUser.uid);
+        await setDoc(userDocRef, newUser);
 
         toast({
             title: "Registration Submitted",
             description: "Your account has been created and is pending admin approval.",
         });
 
+        // Log the user out so they have to log in properly
+        await auth.signOut();
         router.push('/login');
 
     } catch (error: any) {
         console.error("Signup error:", error);
         toast({
             title: "Signup Failed",
-            description: error.message || "An unexpected error occurred.",
+            description: error.message || "An unexpected error occurred. The email may already be in use.",
             variant: "destructive",
         });
     } finally {

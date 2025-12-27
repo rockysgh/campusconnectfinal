@@ -2,9 +2,8 @@
 'use client';
 
 import { useParams, notFound, useRouter } from 'next/navigation';
-import { events as initialEvents, user as initialUser } from '@/lib/placeholder-data';
+import { type Event } from '@/lib/placeholder-data';
 import Image from 'next/image';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket } from 'lucide-react';
@@ -27,6 +26,8 @@ import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 const registrationSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -38,9 +39,13 @@ export default function EventDetailsPage() {
   const router = useRouter();
   const { toast } = useToast();
   const eventId = params.id as string;
-  const [event, setEvent] = useState(initialEvents.find((e) => e.id === eventId));
+  const firestore = useFirestore();
+
+  const eventDocRef = useMemoFirebase(() => doc(firestore, 'events', eventId), [firestore, eventId]);
+  const { data: event, isLoading } = useDoc<Event>(eventDocRef);
+  
   const [userName, setUserName] = useState('User');
-  const [userEmail, setUserEmail] = useState(initialUser.email);
+  const [userEmail, setUserEmail] = useState('');
 
    useEffect(() => {
     const storedName = localStorage.getItem('userName');
@@ -51,23 +56,6 @@ export default function EventDetailsPage() {
     if (storedEmail) {
         setUserEmail(storedEmail);
     }
-    
-    const handleStorageChange = () => {
-        const newName = localStorage.getItem('userName');
-        if (newName) {
-            setUserName(newName);
-        }
-         const newEmail = localStorage.getItem('userEmail');
-        if (newEmail) {
-            setUserEmail(newEmail);
-        }
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-
-    return () => {
-        window.removeEventListener('storage', handleStorageChange);
-    };
   }, []);
 
   const form = useForm<z.infer<typeof registrationSchema>>({
@@ -78,8 +66,15 @@ export default function EventDetailsPage() {
     },
   });
 
+  useEffect(() => {
+    form.reset({ name: userName, email: userEmail });
+  }, [userName, userEmail, form]);
+
+  if (isLoading) {
+    return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
+  }
+
   if (!event) {
-    // This can be changed to a proper not-found page later
     notFound();
   }
 
@@ -92,7 +87,7 @@ export default function EventDetailsPage() {
     form.reset();
   }
 
-  const isPastEvent = new Date(event.date) < new Date();
+  const isPastEvent = event.date.toDate() < new Date();
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -141,8 +136,8 @@ export default function EventDetailsPage() {
                                 <div className="flex items-start gap-3">
                                     <CalendarIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
                                     <div>
-                                        <p className="font-semibold">{format(new Date(event.date), 'EEEE, MMMM d, yyyy')}</p>
-                                        <p className="text-muted-foreground">{format(new Date(event.date), 'p')}</p>
+                                        <p className="font-semibold">{format(event.date.toDate(), 'EEEE, MMMM d, yyyy')}</p>
+                                        <p className="text-muted-foreground">{format(event.date.toDate(), 'p')}</p>
                                     </div>
                                 </div>
                              </ClientOnly>

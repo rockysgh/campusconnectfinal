@@ -13,36 +13,53 @@ import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
-import { supportTickets as initialTickets, Ticket } from "@/lib/placeholder-data";
+import { type Ticket } from "@/lib/placeholder-data";
 import { ClientOnly } from "@/components/ClientOnly";
+import { useAuth, useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
+import { collection, query, where, addDoc, serverTimestamp } from "firebase/firestore";
 
 export default function SupportPage() {
     const { toast } = useToast();
-    const [tickets, setTickets] = useState(initialTickets.filter(t => t.student === "Sagar Ruhil"));
+    const firestore = useFirestore();
+    const { user } = useUser();
+
+    const ticketsQuery = useMemoFirebase(
+        () => user ? query(collection(firestore, "tickets"), where("studentId", "==", user.uid)) : null,
+        [user, firestore]
+    );
+    const { data: tickets, isLoading } = useCollection<Ticket>(ticketsQuery);
+    
     const [title, setTitle] = useState('');
     const [category, setCategory] = useState('');
     const [description, setDescription] = useState('');
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        const newTicket: Ticket = {
-            id: `tkt-${Date.now()}`,
+        if (!user) {
+            toast({ title: "Not Authenticated", description: "You must be logged in to submit a ticket.", variant: "destructive" });
+            return;
+        }
+
+        const newTicket: Omit<Ticket, 'id'> = {
             title,
             category,
             description,
             status: 'Open',
-            submitted: new Date(),
-            student: 'Sagar Ruhil' // Assuming the logged in user is Sagar Ruhil
+            submitted: serverTimestamp(),
+            studentId: user.uid,
+            studentName: user.displayName || "Anonymous"
         };
-        // In a real app, you'd add this to the global state
-        initialTickets.unshift(newTicket);
-        setTickets([newTicket, ...tickets]);
 
-        toast({ title: "Ticket Submitted", description: "Your query has been sent. You will be notified of any updates." });
-        // Reset form
-        setTitle('');
-        setCategory('');
-        setDescription('');
+        try {
+            await addDoc(collection(firestore, "tickets"), newTicket);
+            toast({ title: "Ticket Submitted", description: "Your query has been sent. You will be notified of any updates." });
+            setTitle('');
+            setCategory('');
+            setDescription('');
+        } catch (error: any) {
+            console.error("Error submitting ticket: ", error);
+            toast({ title: "Submission Failed", description: error.message, variant: "destructive" });
+        }
     }
 
   return (
@@ -106,13 +123,14 @@ export default function SupportPage() {
                         <CardDescription>Track the status of your submitted queries.</CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                        {tickets.length > 0 ? tickets.map(ticket => (
+                        {isLoading && <p>Loading your tickets...</p>}
+                        {!isLoading && tickets && tickets.length > 0 ? tickets.map(ticket => (
                             <div key={ticket.id} className="flex flex-wrap items-start justify-between gap-4 p-4 border rounded-lg">
                                 <div>
                                     <p className="font-medium">{ticket.title}</p>
                                     <ClientOnly>
                                         <p className="text-sm text-muted-foreground">
-                                            Category: {ticket.category} • Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}
+                                            Category: {ticket.category} • Submitted {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : 'just now'}
                                         </p>
                                     </ClientOnly>
                                     <p className="text-sm mt-2">{ticket.description}</p>

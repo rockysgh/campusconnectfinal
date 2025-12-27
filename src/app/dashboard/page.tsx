@@ -8,7 +8,6 @@ import {
   Megaphone,
   Trophy,
   Users,
-  BookOpen
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,7 +25,7 @@ import {
     DialogTrigger,
     DialogDescription
 } from "@/components/ui/dialog";
-import { events as initialEvents, announcements as initialAnnouncements, jobs as initialJobs, user as initialUser, societies as initialSocieties } from '@/lib/placeholder-data';
+import { type Event, type Announcement, type Job, type Society } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -34,36 +33,35 @@ import { Badge } from '@/components/ui/badge';
 import Image from 'next/image';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientOnly } from '@/components/ClientOnly';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, limit, query, where } from 'firebase/firestore';
 
 export default function Dashboard() {
   const [userName, setUserName] = useState('User');
-  const [events, setEvents] = useState(initialEvents);
-  const [announcements, setAnnouncements] = useState(initialAnnouncements);
-  const [jobs, setJobs] = useState(initialJobs);
-  const [societies, setSocieties] = useState(initialSocieties);
+  const firestore = useFirestore();
+
+  const eventsQuery = useMemoFirebase(() => query(collection(firestore, 'events'), limit(3)), [firestore]);
+  const { data: events } = useCollection<Event>(eventsQuery);
+  
+  const announcementsQuery = useMemoFirebase(() => query(collection(firestore, 'announcements'), limit(3)), [firestore]);
+  const { data: announcements } = useCollection<Announcement>(announcementsQuery);
+  
+  const jobsQuery = useMemoFirebase(() => query(collection(firestore, 'jobs'), limit(2)), [firestore]);
+  const { data: jobs } = useCollection<Job>(jobsQuery);
+
+  const societiesQuery = useMemoFirebase(() => query(collection(firestore, 'societies'), limit(2)), [firestore]);
+  const { data: societies } = useCollection<Society>(societiesQuery);
 
   useEffect(() => {
     const storedName = localStorage.getItem('userName');
     if (storedName) {
       setUserName(storedName);
     }
-
-    const handleStorageChange = () => {
-        const newName = localStorage.getItem('userName');
-        if (newName) {
-            setUserName(newName);
-        }
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-
-    return () => {
-        window.removeEventListener('storage', handleStorageChange);
-    };
   }, []);
 
-  const getEventStatus = (date: string) => {
-    const eventDate = new Date(date);
+  const getEventStatus = (date: any) => {
+    if (!date) return { text: "Date TBD", variant: "outline" as const, action: "Details", actionVariant: "outline" as const };
+    const eventDate = date.toDate();
     const now = new Date();
     if (eventDate < now) return { text: "Registered", variant: "default" as const, action: "View Ticket", actionVariant: "outline" as const };
     
@@ -89,7 +87,7 @@ export default function Dashboard() {
                 <CalendarCheck className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{events.length}</div>
+                <div className="text-2xl font-bold">{events?.length || 0}</div>
                 <p className="text-xs text-muted-foreground">
                   +2 from last week
                 </p>
@@ -119,7 +117,7 @@ export default function Dashboard() {
                 <Briefcase className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{jobs.length}</div>
+                <div className="text-2xl font-bold">{jobs?.length || 0}</div>
                 <p className="text-xs text-muted-foreground">
                     +8 new this week
                 </p>
@@ -153,7 +151,7 @@ export default function Dashboard() {
                 </CardDescription>
               </CardHeader>
               <CardContent className="grid gap-6">
-                 {events.slice(0, 3).map(event => {
+                 {events?.map(event => {
                     const status = getEventStatus(event.date);
                     return (
                         <div key={event.id} className="flex flex-wrap items-center justify-between gap-4">
@@ -169,7 +167,7 @@ export default function Dashboard() {
                                 <div className="grid gap-1">
                                     <p className="text-sm font-medium leading-none">{event.title}</p>
                                     <ClientOnly>
-                                      <p className="text-sm text-muted-foreground">{format(new Date(event.date), "MMM d, yyyy '•' p")}</p>
+                                      {event.date && <p className="text-sm text-muted-foreground">{format(event.date.toDate(), "MMM d, yyyy '•' p")}</p>}
                                     </ClientOnly>
                                 </div>
                              </div>
@@ -180,6 +178,7 @@ export default function Dashboard() {
                         </div>
                     )
                  })}
+                 {!events?.length && <p className="text-muted-foreground text-center">No upcoming events.</p>}
                   <Link href="/events" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
                     View all events <ArrowRight className="h-4 w-4" />
                   </Link>
@@ -195,14 +194,14 @@ export default function Dashboard() {
                 </div>
               </CardHeader>
               <CardContent className="grid gap-6">
-                {announcements.slice(0,3).map(ann => (
+                {announcements?.map(ann => (
                     <Dialog key={ann.id}>
                         <DialogTrigger asChild>
                             <div className="grid gap-1 cursor-pointer hover:bg-muted p-2 rounded-lg">
                                 <p className="text-sm font-medium leading-none">{ann.title}</p>
                                 <p className="text-sm text-muted-foreground line-clamp-2">{ann.content}</p>
                                 <ClientOnly>
-                                    <p className="text-xs text-muted-foreground">{format(new Date(ann.date), "MMM d, yyyy")} • {ann.category}</p>
+                                    {ann.date && <p className="text-xs text-muted-foreground">{format(ann.date.toDate(), "MMM d, yyyy")} • {ann.category}</p>}
                                 </ClientOnly>
                             </div>
                         </DialogTrigger>
@@ -212,7 +211,7 @@ export default function Dashboard() {
                                 <DialogDescription>
                                     <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
                                     <ClientOnly>
-                                        <span className="ml-2 text-xs text-muted-foreground">{format(new Date(ann.date), "PPP")}</span>
+                                        {ann.date && <span className="ml-2 text-xs text-muted-foreground">{format(ann.date.toDate(), "PPP")}</span>}
                                     </ClientOnly>
                                 </DialogDescription>
                             </DialogHeader>
@@ -220,85 +219,11 @@ export default function Dashboard() {
                         </DialogContent>
                     </Dialog>
                 ))}
+                 {!announcements?.length && <p className="text-muted-foreground text-center">No announcements.</p>}
                  <Link href="/announcements" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
                     View all announcements <ArrowRight className="h-4 w-4" />
                 </Link>
               </CardContent>
-            </Card>
-          </div>
-           <div className="grid gap-4 md:gap-8 lg:grid-cols-3 mt-4">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Placement Opportunities</CardTitle>
-                    <CardDescription>Latest job and internship openings</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-6">
-                    {jobs.slice(0, 2).map(job => (
-                        <div key={job.id} className="grid gap-1">
-                            <h3 className="font-semibold">{job.title}</h3>
-                            <p className="text-sm text-primary">{job.company} <span className="text-muted-foreground">• {job.location}</span></p>
-                             <ClientOnly>
-                                <p className="text-xs text-muted-foreground">
-                                    Posted {formatDistanceToNow(new Date(job.postedDate), { addSuffix: true })} • Deadline: {format(new Date(new Date(job.postedDate).setDate(new Date(job.postedDate).getDate() + 10)), 'MMM d')}
-                                </p>
-                            </ClientOnly>
-                        </div>
-                    ))}
-                    <Link href="/placements" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
-                        View all opportunities <ArrowRight className="h-4 w-4" />
-                    </Link>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Society Spotlight</CardTitle>
-                    <CardDescription>Active clubs and organizations</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-6">
-                    {societies.slice(0,2).map((society, index) => (
-                         <div key={society.id} className="flex items-center justify-between gap-4">
-                            <div className="flex items-center gap-4">
-                                 <Avatar>
-                                    <AvatarImage src={society.logoUrl} alt={society.name} data-ai-hint={society.logoHint} />
-                                    <AvatarFallback>{society.name.charAt(0)}</AvatarFallback>
-                                </Avatar>
-                                <div>
-                                    <h3 className="font-semibold">{society.name}</h3>
-                                    <p className="text-sm text-muted-foreground">{index === 0 ? "Recruiting new members" : "Auditions for spring play"}</p>
-                                </div>
-                            </div>
-                            <Button variant="outline" size="sm">{index === 0 ? "Apply" : "Details"}</Button>
-                        </div>
-                    ))}
-                    <Link href="/societies" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
-                        Explore all societies <ArrowRight className="h-4 w-4" />
-                    </Link>
-                </CardContent>
-            </Card>
-             <Card>
-                <CardHeader>
-                    <CardTitle>Resource Center</CardTitle>
-                    <CardDescription>Study materials and academic resources</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-6">
-                    <div className="grid gap-1">
-                        <h3 className="font-semibold">Data Structures & Algorithms</h3>
-                        <p className="text-sm text-muted-foreground">Complete lecture notes and practice problems for CS301.</p>
-                        <ClientOnly>
-                            <p className="text-xs text-muted-foreground">Uploaded by Prof. Johnson • Mar 10</p>
-                        </ClientOnly>
-                    </div>
-                     <div className="grid gap-1">
-                        <h3 className="font-semibold">Research Methodology Guide</h3>
-                        <p className="text-sm text-muted-foreground">Comprehensive guide for final year research projects.</p>
-                        <ClientOnly>
-                            <p className="text-xs text-muted-foreground">Uploaded by Research Office • Feb 28</p>
-                        </ClientOnly>
-                    </div>
-                    <Link href="/resources" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
-                        Browse all resources <ArrowRight className="h-4 w-4" />
-                    </Link>
-                </CardContent>
             </Card>
           </div>
         </main>

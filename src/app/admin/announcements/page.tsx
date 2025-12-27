@@ -32,81 +32,81 @@ import {
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Edit, Trash2, ArrowLeft } from "lucide-react";
-import { announcements as initialAnnouncements, Announcement } from "@/lib/placeholder-data";
+import { type Announcement } from "@/lib/placeholder-data";
 import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
+
 
 const categories: Announcement['category'][] = ["Academic", "Placements", "General", "Urgent"];
 
 export default function AnnouncementManagementPage() {
     const { toast } = useToast();
-    const [announcements, setAnnouncements] = useState<Announcement[]>(initialAnnouncements);
+    const firestore = useFirestore();
+
+    const announcementsQuery = useMemoFirebase(() => query(collection(firestore, "announcements"), orderBy("date", "desc")), [firestore]);
+    const { data: announcements, isLoading } = useCollection<Announcement>(announcementsQuery);
+
     const [isNewAnnouncementDialogOpen, setIsNewAnnouncementDialogOpen] = useState(false);
     const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
     const [announcementToDelete, setAnnouncementToDelete] = useState<Announcement | null>(null);
 
-    const handleAddAnnouncement = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleAddAnnouncement = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
-        const newAnnouncement: Announcement = {
-            id: `ann-${Date.now()}`,
+        const newAnnouncementData = {
             title: (form.elements.namedItem('title') as HTMLInputElement).value,
             content: (form.elements.namedItem('content') as HTMLTextAreaElement).value,
             category: (document.querySelector('[name="category"]') as HTMLInputElement).value as Announcement['category'],
-            date: new Date().toISOString(),
+            date: serverTimestamp(),
         };
         
-        const updatedAnnouncements = [newAnnouncement, ...announcements];
-        setAnnouncements(updatedAnnouncements);
-        // This part is tricky without a proper backend. We'll just update the local version.
-        initialAnnouncements.unshift(newAnnouncement);
-
-
-        toast({ title: "Announcement Posted", description: `"${newAnnouncement.title}" has been published.` });
-        setIsNewAnnouncementDialogOpen(false);
-        form.reset();
+        try {
+            await addDoc(collection(firestore, "announcements"), newAnnouncementData);
+            toast({ title: "Announcement Posted", description: `"${newAnnouncementData.title}" has been published.` });
+            setIsNewAnnouncementDialogOpen(false);
+            form.reset();
+        } catch (error: any) {
+            toast({ title: "Error", description: error.message, variant: 'destructive' });
+        }
     };
 
-    const handleUpdateAnnouncement = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleUpdateAnnouncement = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!editingAnnouncement) return;
+        if (!editingAnnouncement || !editingAnnouncement.id) return;
         
         const form = e.currentTarget;
-        const updatedAnnouncement: Announcement = {
-            ...editingAnnouncement,
+        const updatedData = {
             title: (form.elements.namedItem('title') as HTMLInputElement).value,
             content: (form.elements.namedItem('content') as HTMLTextAreaElement).value,
             category: (document.querySelector('[name="edit-category"]') as HTMLInputElement).value as Announcement['category'],
         };
         
-        const updatedAnnouncements = announcements.map(a => a.id === updatedAnnouncement.id ? updatedAnnouncement : a);
-        setAnnouncements(updatedAnnouncements);
-
-        const announcementIndex = initialAnnouncements.findIndex(a => a.id === updatedAnnouncement.id);
-        if (announcementIndex !== -1) {
-            initialAnnouncements[announcementIndex] = updatedAnnouncement;
+        try {
+            const annDocRef = doc(firestore, "announcements", editingAnnouncement.id);
+            await updateDoc(annDocRef, updatedData);
+            toast({ title: "Announcement Updated", description: `"${updatedData.title}" has been updated.` });
+            setEditingAnnouncement(null);
+        } catch (error: any) {
+             toast({ title: "Error", description: error.message, variant: 'destructive' });
         }
-
-        toast({ title: "Announcement Updated", description: `"${updatedAnnouncement.title}" has been updated.` });
-        setEditingAnnouncement(null);
     }
     
-    const handleDeleteAnnouncement = () => {
-        if (!announcementToDelete) return;
+    const handleDeleteAnnouncement = async () => {
+        if (!announcementToDelete || !announcementToDelete.id) return;
         
-        setAnnouncements(announcements.filter(a => a.id !== announcementToDelete.id));
-        
-        const announcementIndex = initialAnnouncements.findIndex(u => u.id === announcementToDelete.id);
-        if (announcementIndex !== -1) {
-            initialAnnouncements.splice(announcementIndex, 1);
+        try {
+            await deleteDoc(doc(firestore, "announcements", announcementToDelete.id));
+            toast({ title: "Announcement Deleted", description: `"${announcementToDelete.title}" has been removed.`, variant: "destructive" });
+            setAnnouncementToDelete(null);
+        } catch (error: any) {
+            toast({ title: "Error", description: error.message, variant: 'destructive' });
         }
-
-        toast({ title: "Announcement Deleted", description: `"${announcementToDelete.title}" has been removed.`, variant: "destructive" });
-        setAnnouncementToDelete(null);
     }
 
   return (
@@ -170,6 +170,7 @@ export default function AnnouncementManagementPage() {
                 </Dialog>
             </CardHeader>
             <CardContent>
+                {isLoading && <p>Loading...</p>}
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -180,7 +181,7 @@ export default function AnnouncementManagementPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {announcements.map(announcement => (
+                        {announcements?.map(announcement => (
                             <TableRow key={announcement.id}>
                                 <TableCell className="font-medium">{announcement.title}</TableCell>
                                 <TableCell>
@@ -188,7 +189,7 @@ export default function AnnouncementManagementPage() {
                                 </TableCell>
                                 <TableCell>
                                     <ClientOnly>
-                                        {format(new Date(announcement.date), "PPP")}
+                                        {announcement.date ? format(announcement.date.toDate(), "PPP") : '...'}
                                     </ClientOnly>
                                 </TableCell>
                                 <TableCell className="text-right">
@@ -251,6 +252,7 @@ export default function AnnouncementManagementPage() {
                         ))}
                     </TableBody>
                 </Table>
+                 {!isLoading && !announcements?.length && <p className="text-center py-4">No announcements found.</p>}
             </CardContent>
         </Card>
       </main>

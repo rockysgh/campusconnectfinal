@@ -23,15 +23,23 @@ import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { User, users } from '@/lib/placeholder-data';
+import { type User } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth, useFirestore, useUser } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 
 export default function LoginPage() {
   const router = useRouter();
   const { toast } = useToast();
+  const auth = useAuth();
+  const firestore = useFirestore();
+  const { user: firebaseUser, isUserLoading } = useUser();
+
   const [role, setRole] = useState<User['role'] | ''>('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const demoCredentials: { [key in User['role']]?: { email: string, pass: string } } = {
       Student: { email: 'student@example.com', pass: 'password' },
@@ -53,72 +61,88 @@ export default function LoginPage() {
     }
   }, [role]);
 
+   useEffect(() => {
+    if (!isUserLoading && firebaseUser) {
+        // User is already logged in, redirect them.
+        handleSuccessfulLogin(firebaseUser.uid);
+    }
+  }, [firebaseUser, isUserLoading]);
 
-  const handleLogin = (e: React.FormEvent) => {
+
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    // Check if user exists and is active
-    const user = users.find(u => u.email === email && u.role === role);
+    setIsLoading(true);
 
-    if (user) {
-        if (user.status === 'Active') {
-            localStorage.setItem('userName', user.name);
-            localStorage.setItem('userEmail', user.email);
-            localStorage.setItem('userRole', user.role);
-            if (user.role === 'Society Head' && user.societyName) {
-                localStorage.setItem('userSociety', user.societyName);
-            } else {
-                localStorage.removeItem('userSociety');
-            }
-            window.dispatchEvent(new Event('storage'));
-
-            switch (role) {
-                case 'Student':
-                    router.push('/dashboard');
-                    break;
-                case 'Faculty':
-                    router.push('/faculty-dashboard');
-                    break;
-                case 'Admin':
-                    router.push('/admin-dashboard');
-                    break;
-                case 'Placement Officer':
-                    router.push('/placement-officer-dashboard');
-                    break;
-                case 'Society Head':
-                    router.push('/society-head-dashboard');
-                    break;
-                case 'Events Organizer':
-                    router.push('/events-organizer-dashboard');
-                    break;
-                case 'Library Head':
-                    router.push('/library-head-dashboard');
-                    break;
-                default:
-                    router.push('/dashboard');
-                    break;
-            }
-        } else if (user.status === 'Pending') {
-            toast({
-                title: "Account Pending",
-                description: "Your account is awaiting admin approval. Please check back later.",
-                variant: "default"
-            });
-        } else if (user.status === 'Denied') {
-            toast({
-                title: "Access Denied",
-                description: "Your registration request was not approved by the administrator.",
-                variant: "destructive"
-            });
-        }
-    } else {
+    try {
+        const userCredential = await signInWithEmailAndPassword(auth, email, password);
+        await handleSuccessfulLogin(userCredential.user.uid);
+    } catch (error: any) {
+        console.error("Login error:", error);
         toast({
             title: "Login Failed",
             description: "Invalid credentials or role. Please check your details and try again.",
             variant: "destructive"
         });
+    } finally {
+        setIsLoading(false);
     }
   };
+
+  const handleSuccessfulLogin = async (userId: string) => {
+      const userDocRef = doc(firestore, 'users', userId);
+      const userDoc = await getDoc(userDocRef);
+
+      if (userDoc.exists()) {
+          const user = userDoc.data() as User;
+          if (user.role !== role) {
+              toast({
+                  title: "Role Mismatch",
+                  description: "Please select the correct role for this account.",
+                  variant: "destructive"
+              });
+              // Log out the user if role doesn't match
+              await auth.signOut();
+              return;
+          }
+
+          if (user.status === 'Active') {
+              localStorage.setItem('userName', user.name);
+              localStorage.setItem('userEmail', user.email);
+              localStorage.setItem('userRole', user.role);
+              if (user.avatar) localStorage.setItem('userAvatar', user.avatar);
+              if (user.role === 'Society Head' && user.societyName) {
+                  localStorage.setItem('userSociety', user.societyName);
+              } else {
+                  localStorage.removeItem('userSociety');
+              }
+              window.dispatchEvent(new Event('storage'));
+
+              switch (user.role) {
+                  case 'Student': router.push('/dashboard'); break;
+                  case 'Faculty': router.push('/faculty-dashboard'); break;
+                  case 'Admin': router.push('/admin-dashboard'); break;
+                  case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
+                  case 'Society Head': router.push('/society-head-dashboard'); break;
+                  case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
+                  case 'Library Head': router.push('/library-head-dashboard'); break;
+                  default: router.push('/dashboard'); break;
+              }
+          } else if (user.status === 'Pending') {
+              toast({ title: "Account Pending", description: "Your account is awaiting admin approval." });
+              await auth.signOut();
+          } else if (user.status === 'Denied') {
+              toast({ title: "Access Denied", description: "Your registration was not approved.", variant: "destructive" });
+              await auth.signOut();
+          }
+      } else {
+          toast({ title: "Login Failed", description: "User profile not found.", variant: "destructive" });
+          await auth.signOut();
+      }
+  }
+
+  if (isUserLoading || firebaseUser) {
+      return <div className="flex min-h-screen items-center justify-center bg-background p-4">Loading...</div>;
+  }
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
@@ -161,6 +185,7 @@ export default function LoginPage() {
                 required 
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
+                disabled={isLoading}
               />
             </div>
             <div className="space-y-2">
@@ -172,6 +197,7 @@ export default function LoginPage() {
                     required 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    disabled={isLoading}
                 />
                  <div className="text-right">
                     <Link
@@ -185,7 +211,7 @@ export default function LoginPage() {
              <div className="space-y-2">
                 <Label htmlFor="role">Role</Label>
                 <Select required onValueChange={(value) => setRole(value as User['role'])} value={role}>
-                    <SelectTrigger id="role">
+                    <SelectTrigger id="role" disabled={isLoading}>
                         <SelectValue placeholder="Select your role" />
                     </SelectTrigger>
                     <SelectContent>
@@ -201,7 +227,9 @@ export default function LoginPage() {
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" type="submit">Log In</Button>
+            <Button className="w-full" type="submit" disabled={isLoading}>
+                {isLoading ? 'Logging In...' : 'Log In'}
+            </Button>
             <div className="text-center text-sm text-muted-foreground">
               Don&apos;t have an account?{' '}
               <Link href="/signup" className="underline text-primary">
