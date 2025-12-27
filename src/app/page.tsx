@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { ArrowRight, Calendar, Megaphone, Users, CheckCircle, Sparkles, ShieldCheck, Zap } from 'lucide-react';
+import { ArrowRight, Calendar, Megaphone, Users, CheckCircle, Sparkles, ShieldCheck, Zap, Briefcase, BookOpen } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -14,17 +14,22 @@ const features = [
   {
     icon: <Calendar className="h-8 w-8 text-primary" />,
     title: 'Event Management',
-    description: 'Discover, register for, and manage campus events seamlessly. Never miss out on an opportunity to connect.',
+    description: 'Discover and register for campus events, workshops, and cultural fests with digital ticketing.',
   },
   {
     icon: <Users className="h-8 w-8 text-primary" />,
-    title: 'Club & Society Hub',
-    description: 'Explore and join student societies. Stay updated on their activities and collaborate with fellow members.',
+    title: 'Societies & Clubs',
+    description: 'Explore student organizations, join clubs, and connect with like-minded peers.',
   },
   {
-    icon: <Megaphone className="h-8 w-8 text-primary" />,
-    title: 'Campus Announcements',
-    description: 'Get real-time updates on important news, placement drives, and academic schedules all in one place.',
+    icon: <Briefcase className="h-8 w-8 text-primary" />,
+    title: 'Placement Hub',
+    description: 'Access job listings, internships, and career resources all in one place.',
+  },
+    {
+    icon: <BookOpen className="h-8 w-8 text-primary" />,
+    title: 'Resource Center',
+    description: 'Study materials, academic calendars, and important documents at your fingertips.',
   },
 ];
 
@@ -118,7 +123,7 @@ export default function LandingPage() {
                 We provide the tools to streamline your university experience, from academics to social life.
               </p>
             </div>
-            <div className="mt-16 grid gap-8 sm:grid-cols-1 md:grid-cols-3">
+            <div className="mt-16 grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
               {features.map((feature, i) => (
                 <Card key={i} className="flex flex-col items-center p-8 text-center shadow-lg hover:shadow-primary/20 transition-shadow">
                     <div className="p-4 bg-primary/10 rounded-full mb-4">
