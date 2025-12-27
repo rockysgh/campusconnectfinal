@@ -61,7 +61,7 @@ export default function SignupPage() {
             name,
             email: firebaseUser.email || '',
             role,
-            status: role === 'Student' ? 'Active' : 'Pending', // Students are active by default
+            status: 'Active', // Temporarily make all new users active
             avatar: `https://picsum.photos/seed/${firebaseUser.uid}/100/100`,
         };
 
@@ -69,8 +69,8 @@ export default function SignupPage() {
         await setDoc(userDocRef, newUser);
 
         toast({
-            title: "Registration Submitted",
-            description: "Your account has been created and is pending admin approval.",
+            title: "Account Created Successfully",
+            description: "Your new account is active. Please log in to continue.",
         });
 
         // Log the user out so they have to log in properly
