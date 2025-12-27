@@ -41,26 +41,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const demoCredentials: { [key in User['role']]?: { email: string, pass: string } } = {
-      Student: { email: 'student@example.com', pass: 'password' },
-      Faculty: { email: 'faculty@example.com', pass: 'password' },
-      Admin: { email: 'admin@example.com', pass: 'password' },
-      'Placement Officer': { email: 'placement@example.com', pass: 'password' },
-      'Society Head': { email: 'society@example.com', pass: 'password' },
-      'Events Organizer': { email: 'events@example.com', pass: 'password' },
-      'Library Head': { email: 'library@example.com', pass: 'password' },
-  }
-
-  useEffect(() => {
-    if (role && demoCredentials[role]) {
-      setEmail(demoCredentials[role]!.email);
-      setPassword(demoCredentials[role]!.pass);
-    } else {
-      setEmail('');
-      setPassword('');
-    }
-  }, [role]);
-
    useEffect(() => {
     if (!isUserLoading && firebaseUser) {
         // User is already logged in, redirect them.
@@ -89,6 +69,16 @@ export default function LoginPage() {
   };
 
   const handleSuccessfulLogin = async (userId: string) => {
+      if (!role) {
+           toast({
+              title: "Role Not Selected",
+              description: "Please select your role to continue.",
+              variant: "destructive"
+          });
+          if(auth.currentUser) await auth.signOut();
+          return;
+      }
+
       const userDocRef = doc(firestore, 'users', userId);
       const userDoc = await getDoc(userDocRef);
 
