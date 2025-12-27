@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { events } from '@/lib/placeholder-data';
+import { events as initialEvents } from '@/lib/placeholder-data';
 import { PlusCircle, Ticket, Calendar as CalendarIcon, MapPin, Users, DollarSign } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -12,8 +12,9 @@ import { Badge } from '@/components/ui/badge';
 import { format, startOfToday } from 'date-fns';
 import { useState, useEffect } from 'react';
 import { AppHeader } from '@/components/layout/header';
+import { ClientOnly } from '@/components/ClientOnly';
 
-function EventCard({ event }: { event: (typeof events)[0] }) {
+function EventCard({ event }: { event: (typeof initialEvents)[0] }) {
   return (
     <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300">
       <CardHeader className="p-0">
@@ -47,7 +48,9 @@ function EventCard({ event }: { event: (typeof events)[0] }) {
             </div>
             <div className="flex items-center gap-2">
                 <CalendarIcon className="h-4 w-4" />
-                <span>{format(new Date(event.date), "PPP p")}</span>
+                <ClientOnly>
+                    <span>{format(new Date(event.date), "PPP p")}</span>
+                </ClientOnly>
             </div>
             <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4" />
@@ -72,15 +75,22 @@ function EventCard({ event }: { event: (typeof events)[0] }) {
 
 
 export default function EventsPage() {
-  const [upcomingEvents, setUpcomingEvents] = useState<(typeof events)[0][]>([]);
-  const [pastEvents, setPastEvents] = useState<(typeof events)[0][]>([]);
+  const [events, setEvents] = useState(initialEvents);
+  const [upcomingEvents, setUpcomingEvents] = useState<(typeof initialEvents)[0][]>([]);
+  const [pastEvents, setPastEvents] = useState<(typeof initialEvents)[0][]>([]);
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    const role = localStorage.getItem('userRole');
+    setUserRole(role);
+  }, []);
 
   useEffect(() => {
     const today = startOfToday();
     const allEvents = [...events].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     setUpcomingEvents(allEvents.filter(e => new Date(e.date) >= today));
     setPastEvents(allEvents.filter(e => new Date(e.date) < today).sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()));
-  }, []);
+  }, [events]);
 
 
   return (
@@ -89,12 +99,14 @@ export default function EventsPage() {
             <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
                 <div className="flex items-center justify-between mb-6">
                     <h1 className="text-3xl font-headline font-bold">Events</h1>
-                    <Button size="lg" asChild>
-                    <Link href="/events/create">
-                        <PlusCircle className="mr-2 h-5 w-5" />
-                        Create Event
-                    </Link>
-                    </Button>
+                    {userRole && userRole !== 'Student' && (
+                        <Button size="lg" asChild>
+                            <Link href="/events/create">
+                                <PlusCircle className="mr-2 h-5 w-5" />
+                                Create Event
+                            </Link>
+                        </Button>
+                    )}
                 </div>
 
                 <Tabs defaultValue="upcoming" className="w-full">

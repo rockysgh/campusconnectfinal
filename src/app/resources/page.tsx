@@ -38,6 +38,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import Link from "next/link";
+import { ClientOnly } from "@/components/ClientOnly";
 
 const resourceTypes: Resource['type'][] = ['Study Material', 'Official Document'];
 const studyCategories: Resource['category'][] = ['Notes', 'Past Papers'];
@@ -77,6 +78,8 @@ export default function ResourcesPage() {
             fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'
         };
         setResources([newResource, ...resources]);
+        initialResources.unshift(newResource);
+
         toast({ title: "Resource Added", description: `${newResource.title} has been uploaded.` });
         setIsNewResourceDialogOpen(false);
         setNewResourceType('');
@@ -94,6 +97,11 @@ export default function ResourcesPage() {
             category: (document.querySelector('[name="edit-category"]') as HTMLInputElement).value as Resource['category'],
         };
         setResources(resources.map(r => r.id === updatedResource.id ? updatedResource : r));
+        const index = initialResources.findIndex(r => r.id === updatedResource.id);
+        if (index !== -1) {
+            initialResources[index] = updatedResource;
+        }
+
         toast({ title: "Resource Updated", description: `${updatedResource.title} has been updated.` });
         setEditingResource(null);
     }
@@ -101,6 +109,10 @@ export default function ResourcesPage() {
     const handleDeleteResource = () => {
         if (!resourceToDelete) return;
         setResources(resources.filter(r => r.id !== resourceToDelete.id));
+        const index = initialResources.findIndex(r => r.id === resourceToDelete.id);
+        if (index !== -1) {
+            initialResources.splice(index, 1);
+        }
         toast({ title: "Resource Deleted", description: `${resourceToDelete.title} has been removed.`, variant: "destructive" });
         setResourceToDelete(null);
     }
@@ -199,7 +211,7 @@ export default function ResourcesPage() {
                                     <TableCell className="font-medium">{resource.title}</TableCell>
                                     <TableCell><Badge variant="secondary">{resource.category}</Badge></TableCell>
                                     <TableCell>{resource.uploadedBy}</TableCell>
-                                    <TableCell>{format(resource.uploadDate, "PPP")}</TableCell>
+                                    <TableCell><ClientOnly>{format(resource.uploadDate, "PPP")}</ClientOnly></TableCell>
                                     <TableCell className="text-right space-x-1">
                                         <Button asChild variant="outline" size="icon" className="h-8 w-8"><Link href={resource.fileUrl} target="_blank"><Eye className="h-4 w-4"/></Link></Button>
                                         <Button asChild size="icon" className="h-8 w-8"><Link href={resource.fileUrl} download><Download className="h-4 w-4"/></Link></Button>
@@ -239,7 +251,7 @@ export default function ResourcesPage() {
                                     <TableCell className="font-medium">{resource.title}</TableCell>
                                     <TableCell><Badge variant="outline">{resource.category}</Badge></TableCell>
                                     <TableCell>{resource.uploadedBy}</TableCell>
-                                    <TableCell>{format(resource.uploadDate, "PPP")}</TableCell>
+                                    <TableCell><ClientOnly>{format(resource.uploadDate, "PPP")}</ClientOnly></TableCell>
                                     <TableCell className="text-right space-x-1">
                                         <Button asChild variant="outline" size="icon" className="h-8 w-8"><Link href={resource.fileUrl} target="_blank"><Eye className="h-4 w-4"/></Link></Button>
                                         <Button asChild size="icon" className="h-8 w-8"><Link href={resource.fileUrl} download><Download className="h-4 w-4"/></Link></Button>
@@ -307,5 +319,3 @@ export default function ResourcesPage() {
     </div>
   );
 }
-
-    

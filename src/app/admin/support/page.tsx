@@ -39,6 +39,7 @@ import { useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { ClientOnly } from "@/components/ClientOnly";
 
 const statuses: Ticket['status'][] = ['Open', 'In Progress', 'Closed'];
 const categories = ["Academic", "Technical", "Library", "Placements", "General", "Finance"];
@@ -123,7 +124,7 @@ export default function SupportManagementPage() {
                                 <TableCell>{ticket.title}</TableCell>
                                 <TableCell>{ticket.student}</TableCell>
                                 <TableCell><Badge variant="outline">{ticket.category}</Badge></TableCell>
-                                <TableCell>{format(ticket.submitted, "PPP")}</TableCell>
+                                <TableCell><ClientOnly>{format(ticket.submitted, "PPP")}</ClientOnly></TableCell>
                                 <TableCell>
                                     <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>
                                         {ticket.status}
@@ -143,7 +144,7 @@ export default function SupportManagementPage() {
                                                 <p><strong>Student:</strong> {viewingTicket?.student}</p>
                                                 <p><strong>Category:</strong> {viewingTicket?.category}</p>
                                                 <p><strong>Status:</strong> {viewingTicket?.status}</p>
-                                                <p><strong>Submitted:</strong> {viewingTicket ? format(viewingTicket.submitted, "PPP p") : ''}</p>
+                                                <p><strong>Submitted:</strong> <ClientOnly>{viewingTicket ? format(viewingTicket.submitted, "PPP p") : ''}</ClientOnly></p>
                                                 <div className="p-3 bg-muted rounded-md"><p className="text-sm">{viewingTicket?.description}</p></div>
                                             </div>
                                         </DialogContent>

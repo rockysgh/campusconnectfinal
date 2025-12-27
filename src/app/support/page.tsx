@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { supportTickets as initialTickets, Ticket } from "@/lib/placeholder-data";
+import { ClientOnly } from "@/components/ClientOnly";
 
 export default function SupportPage() {
     const { toast } = useToast();
@@ -109,9 +110,11 @@ export default function SupportPage() {
                             <div key={ticket.id} className="flex flex-wrap items-start justify-between gap-4 p-4 border rounded-lg">
                                 <div>
                                     <p className="font-medium">{ticket.title}</p>
-                                    <p className="text-sm text-muted-foreground">
-                                        Category: {ticket.category} • Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}
-                                    </p>
+                                    <ClientOnly>
+                                        <p className="text-sm text-muted-foreground">
+                                            Category: {ticket.category} • Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}
+                                        </p>
+                                    </ClientOnly>
                                     <p className="text-sm mt-2">{ticket.description}</p>
                                 </div>
                                 <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>

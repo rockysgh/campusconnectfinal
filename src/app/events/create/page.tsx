@@ -5,9 +5,6 @@ import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,6 +36,7 @@ import { useToast } from '@/hooks/use-toast';
 import { events } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
+import { ClientOnly } from '@/components/ClientOnly';
 
 const eventFormSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -84,6 +82,7 @@ export default function CreateEventPage() {
       location: '',
       virtualLink: '',
       society: societyName || '',
+      date: new Date(),
     },
     values: {
         title: '',
@@ -107,7 +106,9 @@ export default function CreateEventPage() {
         imageHint: "event photo"
     };
 
-    events.push(newEvent);
+    // This is not ideal as it mutates imported data, but for a mock setup it's okay.
+    // In a real app, this would be an API call and state would be managed globally.
+    events.unshift(newEvent);
 
     toast({
       title: 'Event Created!',
@@ -175,11 +176,13 @@ export default function CreateEventPage() {
                                   !field.value && 'text-muted-foreground'
                                 )}
                               >
-                                {field.value ? (
-                                  format(field.value, 'PPP p')
-                                ) : (
-                                  <span>Pick a date</span>
-                                )}
+                                <ClientOnly>
+                                    {field.value ? (
+                                    format(field.value, 'PPP p')
+                                    ) : (
+                                    <span>Pick a date</span>
+                                    )}
+                                </ClientOnly>
                                 <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                               </Button>
                             </FormControl>
@@ -197,9 +200,10 @@ export default function CreateEventPage() {
                              <div className="p-2 border-t border-border">
                                 <Input
                                     type="time"
+                                    defaultValue={field.value ? format(field.value, 'HH:mm') : ''}
                                     onChange={(e) => {
                                         const [hours, minutes] = e.target.value.split(':').map(Number);
-                                        const newDate = new Date(field.value);
+                                        const newDate = new Date(field.value || new Date());
                                         newDate.setHours(hours, minutes);
                                         field.onChange(newDate);
                                     }}
@@ -272,7 +276,7 @@ export default function CreateEventPage() {
                       <FormItem>
                         <FormLabel>Ticket Price ($)</FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.01" {...field} />
+                          <Input type="number" step="0.01" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} />
                         </FormControl>
                          <FormDescription>
                             Enter 0 for free events.

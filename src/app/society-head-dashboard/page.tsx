@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, Calendar, DollarSign, PlusCircle, Check, X, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { events, societies as initialSocieties, User } from "@/lib/placeholder-data";
+import { events as initialEvents, societies as initialSocieties, User } from "@/lib/placeholder-data";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
@@ -23,13 +23,14 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ClientOnly } from "@/components/ClientOnly";
 
-const members: Partial<User>[] = [
+const initialMembers: Partial<User>[] = [
     { name: "Sagar Ruhil", email: "sagar.ruhil@example.com" },
     { name: "Alex Doe", email: "alex.doe@example.com" },
 ];
 
-const memberRequests: Partial<User>[] = [
+const initialMemberRequests: Partial<User>[] = [
     { name: "Charlie Brown", email: "charlie.brown@example.com" },
     { name: "Diana Prince", email: "diana.prince@example.com" },
 ];
@@ -38,7 +39,10 @@ const memberRequests: Partial<User>[] = [
 export default function SocietyHeadDashboard() {
   const { toast } = useToast();
   const [societyName, setSocietyName] = useState('Your Society');
-  const [society, setSociety] = useState(initialSocieties[1]);
+  const [society, setSociety] = useState(initialSocieties.find(s => s.name === 'Debate Society')!);
+  const [societyEvents, setSocietyEvents] = useState(initialEvents.filter(e => e.society === societyName));
+  const [members, setMembers] = useState(initialMembers);
+  const [memberRequests, setMemberRequests] = useState(initialMemberRequests);
   
   useEffect(() => {
     const storedSociety = localStorage.getItem('userSociety');
@@ -48,10 +52,9 @@ export default function SocietyHeadDashboard() {
       if (currentSociety) {
         setSociety(currentSociety);
       }
+      setSocietyEvents(initialEvents.filter(e => e.society === storedSociety));
     }
   }, []);
-
-  const societyEvents = events.filter(e => e.society === societyName);
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -168,7 +171,9 @@ export default function SocietyHeadDashboard() {
                         <div key={event.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border mb-4">
                             <div>
                                 <p className="font-medium">{event.title}</p>
-                                <p className="text-sm text-muted-foreground">{format(new Date(event.date), "MMM d, yyyy 'at' p")}</p>
+                                <ClientOnly>
+                                    <p className="text-sm text-muted-foreground">{format(new Date(event.date), "MMM d, yyyy 'at' p")}</p>
+                                </ClientOnly>
                             </div>
                              <div className="flex items-center gap-2">
                                 <p className="text-sm font-semibold">58 Registrations</p>

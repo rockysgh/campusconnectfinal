@@ -5,36 +5,40 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy, Megaphone } from "lucide-react";
 import Link from "next/link";
-import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets, User } from "@/lib/placeholder-data";
+import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets as initialSupportTickets, User } from "@/lib/placeholder-data";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
+import { ClientOnly } from "@/components/ClientOnly";
 
 export default function AdminDashboard() {
   const { toast } = useToast();
   const [userList, setUserList] = useState(initialUsers);
   const [pendingUsers, setPendingUsers] = useState(initialPendingUsers.filter(u => u.status === 'Pending'));
+  const [supportTickets, setSupportTickets] = useState(initialSupportTickets);
 
   const handleApproval = (userId: string, isApproved: boolean) => {
-    const userToProcess = initialPendingUsers.find(u => u.id === userId);
+    const userToProcess = pendingUsers.find(u => u.id === userId);
     if (!userToProcess) return;
+  
+    const updatedPendingUsers = pendingUsers.filter(u => u.id !== userId);
+    setPendingUsers(updatedPendingUsers);
 
+    const pendingUserIndex = initialPendingUsers.findIndex(u => u.id === userId);
+    if(pendingUserIndex > -1) {
+        initialPendingUsers.splice(pendingUserIndex, 1);
+    }
+  
     if (isApproved) {
-      userToProcess.status = 'Active';
-      initialUsers.push(userToProcess); // Add to active users
+      const approvedUser = { ...userToProcess, status: 'Active' as const };
+      const updatedUsers = [...userList, approvedUser];
+      setUserList(updatedUsers);
+      initialUsers.push(approvedUser);
       toast({ title: "User Approved", description: `${userToProcess.name} has been granted access.` });
     } else {
-       userToProcess.status = 'Denied';
        toast({ title: "User Denied", description: `${userToProcess.name}'s access has been denied.`, variant: "destructive" });
     }
-
-    // Remove from pending list regardless of approval or denial
-    const userIndex = initialPendingUsers.findIndex(u => u.id === userId);
-    if (userIndex > -1) {
-        initialPendingUsers.splice(userIndex, 1);
-    }
-    setPendingUsers([...initialPendingUsers]);
   }
 
 
@@ -54,7 +58,7 @@ export default function AdminDashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{initialUsers.filter(u => u.status === 'Active').length}</div>
+              <div className="text-2xl font-bold">{userList.filter(u => u.status === 'Active').length}</div>
               <p className="text-xs text-muted-foreground">active accounts</p>
             </CardContent>
           </Card>
@@ -153,7 +157,9 @@ export default function AdminDashboard() {
                     <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
                         <div>
                             <div className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></div>
-                            <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}</p>
+                            <ClientOnly>
+                               <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}</p>
+                            </ClientOnly>
                         </div>
                         <div className="flex items-center gap-2">
                              <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>

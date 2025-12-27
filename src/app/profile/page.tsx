@@ -23,8 +23,12 @@ export default function ProfilePage() {
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
     const [avatarUrl, setAvatarUrl] = useState(user.avatar);
+    const [userRole, setUserRole] = useState<string | null>(null);
     
     useEffect(() => {
+        const storedRole = localStorage.getItem('userRole');
+        setUserRole(storedRole);
+        
         const storedName = localStorage.getItem('userName') || 'Sagar Ruhil';
         const storedEmail = localStorage.getItem('userEmail') || 'sagar.ruhil@example.com';
         const storedAvatar = localStorage.getItem('userAvatar') || user.avatar;
@@ -57,6 +61,8 @@ export default function ProfilePage() {
         }
     }
 
+    const isSocietyHead = userRole === 'Society Head';
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <AppHeader />
@@ -74,8 +80,8 @@ export default function ProfilePage() {
           <Tabs defaultValue="personal" className="w-full">
             <TabsList className="grid w-full grid-cols-3 max-w-lg">
               <TabsTrigger value="personal">Personal Info</TabsTrigger>
-              <TabsTrigger value="academic">Academic Details</TabsTrigger>
-              <TabsTrigger value="preferences">Preferences</TabsTrigger>
+              {!isSocietyHead && <TabsTrigger value="academic">Academic Details</TabsTrigger>}
+              {!isSocietyHead && <TabsTrigger value="preferences">Preferences</TabsTrigger>}
             </TabsList>
             <TabsContent value="personal" className="mt-6">
                 <div className="grid md:grid-cols-3 gap-8">
@@ -127,20 +133,24 @@ export default function ProfilePage() {
                                         <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="pl-9" />
                                     </div>
                                 </div>
-                                 <div className="space-y-2">
-                                    <Label htmlFor="phone">Phone Number</Label>
-                                     <div className="relative">
-                                        <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                        <Input id="phone" type="tel" defaultValue="+91 9876543210" className="pl-9" />
-                                    </div>
-                                </div>
-                                 <div className="space-y-2">
-                                    <Label htmlFor="address">Address</Label>
-                                     <div className="relative">
-                                        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                        <Input id="address" defaultValue="123 Campus Street, University Area, City" className="pl-9" />
-                                    </div>
-                                </div>
+                                 {!isSocietyHead && (
+                                    <>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="phone">Phone Number</Label>
+                                            <div className="relative">
+                                                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                                <Input id="phone" type="tel" defaultValue="+91 9876543210" className="pl-9" />
+                                            </div>
+                                        </div>
+                                        <div className="space-y-2">
+                                            <Label htmlFor="address">Address</Label>
+                                            <div className="relative">
+                                                <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                                <Input id="address" defaultValue="123 Campus Street, University Area, City" className="pl-9" />
+                                            </div>
+                                        </div>
+                                    </>
+                                 )}
                             </CardContent>
                         </Card>
                     </div>
@@ -152,6 +162,7 @@ export default function ProfilePage() {
                     </Button>
                 </div>
             </TabsContent>
+            {!isSocietyHead && (
             <TabsContent value="academic" className="mt-6">
               <Card>
                 <CardHeader>
@@ -206,6 +217,8 @@ PHY101: Physics for Computer Science"
                     </Button>
                 </div>
             </TabsContent>
+            )}
+            {!isSocietyHead && (
             <TabsContent value="preferences" className="mt-6">
               <Card>
                 <CardHeader>
@@ -270,6 +283,7 @@ PHY101: Physics for Computer Science"
                 </Button>
               </div>
             </TabsContent>
+            )}
           </Tabs>
         </main>
     </div>

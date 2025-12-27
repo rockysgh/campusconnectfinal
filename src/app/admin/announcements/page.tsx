@@ -38,6 +38,7 @@ import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { ClientOnly } from "@/components/ClientOnly";
 
 const categories: Announcement['category'][] = ["Academic", "Placements", "General", "Urgent"];
 
@@ -59,8 +60,11 @@ export default function AnnouncementManagementPage() {
             date: new Date().toISOString(),
         };
         
+        const updatedAnnouncements = [newAnnouncement, ...announcements];
+        setAnnouncements(updatedAnnouncements);
+        // This part is tricky without a proper backend. We'll just update the local version.
         initialAnnouncements.unshift(newAnnouncement);
-        setAnnouncements([...initialAnnouncements]);
+
 
         toast({ title: "Announcement Posted", description: `"${newAnnouncement.title}" has been published.` });
         setIsNewAnnouncementDialogOpen(false);
@@ -79,12 +83,14 @@ export default function AnnouncementManagementPage() {
             category: (document.querySelector('[name="edit-category"]') as HTMLInputElement).value as Announcement['category'],
         };
         
+        const updatedAnnouncements = announcements.map(a => a.id === updatedAnnouncement.id ? updatedAnnouncement : a);
+        setAnnouncements(updatedAnnouncements);
+
         const announcementIndex = initialAnnouncements.findIndex(a => a.id === updatedAnnouncement.id);
         if (announcementIndex !== -1) {
             initialAnnouncements[announcementIndex] = updatedAnnouncement;
         }
 
-        setAnnouncements([...initialAnnouncements]);
         toast({ title: "Announcement Updated", description: `"${updatedAnnouncement.title}" has been updated.` });
         setEditingAnnouncement(null);
     }
@@ -92,11 +98,13 @@ export default function AnnouncementManagementPage() {
     const handleDeleteAnnouncement = () => {
         if (!announcementToDelete) return;
         
+        setAnnouncements(announcements.filter(a => a.id !== announcementToDelete.id));
+        
         const announcementIndex = initialAnnouncements.findIndex(u => u.id === announcementToDelete.id);
         if (announcementIndex !== -1) {
             initialAnnouncements.splice(announcementIndex, 1);
         }
-        setAnnouncements([...initialAnnouncements]);
+
         toast({ title: "Announcement Deleted", description: `"${announcementToDelete.title}" has been removed.`, variant: "destructive" });
         setAnnouncementToDelete(null);
     }
@@ -178,7 +186,11 @@ export default function AnnouncementManagementPage() {
                                 <TableCell>
                                     <Badge variant={announcement.category === 'Urgent' ? 'destructive' : 'secondary'}>{announcement.category}</Badge>
                                 </TableCell>
-                                <TableCell>{format(new Date(announcement.date), "PPP")}</TableCell>
+                                <TableCell>
+                                    <ClientOnly>
+                                        {format(new Date(announcement.date), "PPP")}
+                                    </ClientOnly>
+                                </TableCell>
                                 <TableCell className="text-right">
                                      <Dialog open={!!editingAnnouncement && editingAnnouncement.id === announcement.id} onOpenChange={(isOpen) => !isOpen && setEditingAnnouncement(null)}>
                                         <DialogTrigger asChild>

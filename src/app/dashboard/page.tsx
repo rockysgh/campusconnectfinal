@@ -26,7 +26,7 @@ import {
     DialogTrigger,
     DialogDescription
 } from "@/components/ui/dialog";
-import { events as initialEvents, announcements, jobs, user, societies } from '@/lib/placeholder-data';
+import { events as initialEvents, announcements as initialAnnouncements, jobs as initialJobs, user as initialUser, societies as initialSocieties } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -38,6 +38,9 @@ import { ClientOnly } from '@/components/ClientOnly';
 export default function Dashboard() {
   const [userName, setUserName] = useState('User');
   const [events, setEvents] = useState(initialEvents);
+  const [announcements, setAnnouncements] = useState(initialAnnouncements);
+  const [jobs, setJobs] = useState(initialJobs);
+  const [societies, setSocieties] = useState(initialSocieties);
 
   useEffect(() => {
     const storedName = localStorage.getItem('userName');
@@ -236,7 +239,7 @@ export default function Dashboard() {
                             <p className="text-sm text-primary">{job.company} <span className="text-muted-foreground">• {job.location}</span></p>
                              <ClientOnly>
                                 <p className="text-xs text-muted-foreground">
-                                    Posted {formatDistanceToNow(new Date(job.postedDate), { addSuffix: true })} • Deadline: Apr {new Date(job.postedDate).getDate() + 10}
+                                    Posted {formatDistanceToNow(new Date(job.postedDate), { addSuffix: true })} • Deadline: {format(new Date(new Date(job.postedDate).setDate(new Date(job.postedDate).getDate() + 10)), 'MMM d')}
                                 </p>
                             </ClientOnly>
                         </div>
@@ -302,7 +305,3 @@ export default function Dashboard() {
       </div>
   );
 }
-
-    
-
-    

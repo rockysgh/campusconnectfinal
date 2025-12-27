@@ -2,7 +2,7 @@
 'use client';
 
 import { useParams, notFound, useRouter } from 'next/navigation';
-import { events, user } from '@/lib/placeholder-data';
+import { events as initialEvents, user as initialUser } from '@/lib/placeholder-data';
 import Image from 'next/image';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -38,20 +38,28 @@ export default function EventDetailsPage() {
   const router = useRouter();
   const { toast } = useToast();
   const eventId = params.id as string;
-  const event = events.find((e) => e.id === eventId);
+  const [event, setEvent] = useState(initialEvents.find((e) => e.id === eventId));
   const [userName, setUserName] = useState('User');
-  const [userEmail, setUserEmail] = useState(user.email);
+  const [userEmail, setUserEmail] = useState(initialUser.email);
 
    useEffect(() => {
     const storedName = localStorage.getItem('userName');
     if (storedName) {
       setUserName(storedName);
     }
+    const storedEmail = localStorage.getItem('userEmail');
+    if (storedEmail) {
+        setUserEmail(storedEmail);
+    }
     
     const handleStorageChange = () => {
         const newName = localStorage.getItem('userName');
         if (newName) {
             setUserName(newName);
+        }
+         const newEmail = localStorage.getItem('userEmail');
+        if (newEmail) {
+            setUserEmail(newEmail);
         }
     };
 
@@ -71,6 +79,7 @@ export default function EventDetailsPage() {
   });
 
   if (!event) {
+    // This can be changed to a proper not-found page later
     notFound();
   }
 
@@ -223,5 +232,3 @@ export default function EventDetailsPage() {
     </div>
   );
 }
-
-    

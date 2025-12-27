@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { 
     Dialog, 
     DialogContent, 
-    DialogHeader, 
+    DialogHeader, _
     DialogTitle, 
     DialogTrigger,
     DialogFooter,
@@ -44,6 +44,7 @@ export default function UserManagementPage() {
     const [userList, setUserList] = useState<User[]>(initialUsers);
     const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
+    const [userToDelete, setUserToDelete] = useState<User | null>(null);
 
     const [newUserRole, setNewUserRole] = useState<User['role'] | ''>('');
     const [editingUserRole, setEditingUserRole] = useState<User['role'] | ''>('');
@@ -62,8 +63,9 @@ export default function UserManagementPage() {
             societyName: role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined,
         };
         
+        const updatedUsers = [...userList, newUser];
+        setUserList(updatedUsers);
         initialUsers.push(newUser);
-        setUserList([...initialUsers]);
 
         toast({ title: "User Added", description: `${newUser.name} has been added.` });
         setIsNewUserDialogOpen(false);
@@ -85,25 +87,31 @@ export default function UserManagementPage() {
             societyName: role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined,
         };
         
+        const updatedUsers = userList.map(u => u.id === updatedUser.id ? updatedUser : u);
+        setUserList(updatedUsers);
+
         const userIndex = initialUsers.findIndex(u => u.id === updatedUser.id);
         if (userIndex !== -1) {
             initialUsers[userIndex] = updatedUser;
         }
 
-        setUserList([...initialUsers]);
         toast({ title: "User Updated", description: `${updatedUser.name}'s details have been updated.` });
         setEditingUser(null);
         setEditingUserRole('');
     }
     
-    const handleDeleteUser = (userId: string) => {
-        const userToDelete = initialUsers.find(u => u.id === userId);
-        const userIndex = initialUsers.findIndex(u => u.id === userId);
+    const handleDeleteUser = () => {
+        if (!userToDelete) return;
+        
+        setUserList(userList.filter(u => u.id !== userToDelete.id));
+
+        const userIndex = initialUsers.findIndex(u => u.id === userToDelete.id);
         if (userIndex !== -1) {
             initialUsers.splice(userIndex, 1);
         }
-        setUserList([...initialUsers]);
-        toast({ title: "User Deleted", description: `${userToDelete?.name} has been removed.`, variant: "destructive" });
+
+        toast({ title: "User Deleted", description: `${userToDelete.name} has been removed.`, variant: "destructive" });
+        setUserToDelete(null);
     }
 
   return (
@@ -251,9 +259,9 @@ export default function UserManagementPage() {
                                             </form>
                                         </DialogContent>
                                     </Dialog>
-                                    <Dialog>
+                                    <Dialog open={!!userToDelete && userToDelete.id === user.id} onOpenChange={(isOpen) => !isOpen && setUserToDelete(null)}>
                                         <DialogTrigger asChild>
-                                            <Button variant="ghost" size="icon">
+                                            <Button variant="ghost" size="icon" onClick={() => setUserToDelete(user)}>
                                                 <Trash2 className="h-4 w-4 text-destructive" />
                                             </Button>
                                         </DialogTrigger>
@@ -265,12 +273,8 @@ export default function UserManagementPage() {
                                                 </DialogDescription>
                                             </DialogHeader>
                                             <DialogFooter>
-                                                <DialogClose asChild>
-                                                    <Button variant="outline">Cancel</Button>
-                                                </DialogClose>
-                                                 <DialogClose asChild>
-                                                    <Button variant="destructive" onClick={() => handleDeleteUser(user.id)}>Delete</Button>
-                                                 </DialogClose>
+                                                <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+                                                <Button variant="destructive" onClick={handleDeleteUser}>Delete</Button>
                                             </DialogFooter>
                                         </DialogContent>
                                     </Dialog>

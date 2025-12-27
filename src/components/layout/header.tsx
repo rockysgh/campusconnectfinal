@@ -6,17 +6,18 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { MobileNav, Nav } from './nav';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ThemeToggle } from '../theme-toggle';
-import { AdminNav, AdminMobileNav } from './admin-nav';
+import { Nav, MobileNav } from '@/app/dashboard/components/nav';
+import { AdminNav, AdminMobileNav } from '@/app/admin-dashboard/components/admin-nav';
 
 export function AppHeader() {
   const router = useRouter();
   const pathname = usePathname();
   const [userName, setUserName] = useState('User');
   const [userAvatar, setUserAvatar] = useState('https://picsum.photos/seed/user1/100/100');
+  const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
     const loadUserData = () => {
@@ -27,6 +28,10 @@ export function AppHeader() {
       const storedAvatar = localStorage.getItem('userAvatar');
       if (storedAvatar) {
         setUserAvatar(storedAvatar);
+      }
+      const storedRole = localStorage.getItem('userRole');
+      if (storedRole) {
+        setUserRole(storedRole);
       }
     };
 
@@ -47,11 +52,33 @@ export function AppHeader() {
     localStorage.removeItem('userName');
     localStorage.removeItem('userEmail');
     localStorage.removeItem('userAvatar');
+    localStorage.removeItem('userRole');
+    localStorage.removeItem('userSociety');
     window.dispatchEvent(new Event('storage'));
     router.push('/');
   };
 
-  const isAdminPage = pathname.startsWith('/admin');
+  const getDashboardLink = () => {
+    switch(userRole) {
+        case 'Admin':
+            return '/admin-dashboard';
+        case 'Faculty':
+            return '/faculty-dashboard';
+        case 'Placement Officer':
+            return '/placement-officer-dashboard';
+        case 'Society Head':
+            return '/society-head-dashboard';
+        case 'Events Organizer':
+            return '/events-organizer-dashboard';
+        case 'Library Head':
+            return '/library-head-dashboard';
+        case 'Student':
+        default:
+            return '/dashboard';
+    }
+  }
+
+  const isAdminPage = pathname.startsWith('/admin') && userRole === 'Admin';
   const CurrentNav = isAdminPage ? AdminNav : Nav;
   const CurrentMobileNav = isAdminPage ? AdminMobileNav : MobileNav;
 
@@ -68,7 +95,7 @@ export function AppHeader() {
                 <CurrentMobileNav />
             </SheetContent>
         </Sheet>
-        <Link href={isAdminPage ? "/admin-dashboard" : "/dashboard"} className="flex items-center gap-2 font-headline font-semibold text-primary">
+        <Link href={getDashboardLink()} className="flex items-center gap-2 font-headline font-semibold text-primary">
             <Package2 className="h-6 w-6" />
             <span className="hidden sm:inline-block">Campus Connect</span>
         </Link>

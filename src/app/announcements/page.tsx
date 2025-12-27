@@ -5,7 +5,7 @@ import {
     Dialog, 
     DialogContent, 
     DialogHeader, 
-    DialogTitle, _
+    DialogTitle, 
     DialogTrigger,
     DialogDescription
 } from "@/components/ui/dialog";
@@ -80,7 +80,3 @@ export default function AnnouncementsPage() {
     </div>
   );
 }
-
-    
-
-    
