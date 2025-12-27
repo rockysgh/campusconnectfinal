@@ -4,7 +4,7 @@
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
-import { ArrowRight, Calendar, Megaphone, Users, CheckCircle } from 'lucide-react';
+import { ArrowRight, Calendar, Megaphone, Users, CheckCircle, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/theme-toggle';
@@ -72,6 +72,14 @@ export default function LandingPage() {
             <div className="blur-[106px] h-32 bg-gradient-to-r from-cyan-400 to-sky-300 dark:to-indigo-600"></div>
         </div>
           <div className="container relative text-center px-4 md:px-6">
+            <div className="mb-8 flex justify-center">
+                <div
+                    className="relative inline-flex items-center gap-2 justify-center rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-lg transition-colors"
+                >
+                    <Sparkles className="h-5 w-5 text-yellow-400" />
+                    <span>Your complete campus companion</span>
+                </div>
+            </div>
             <h1 className="text-4xl font-headline font-bold sm:text-5xl md:text-6xl lg:text-7xl">
               Your Central Hub for <span className="text-primary">Campus Life</span>
             </h1>
