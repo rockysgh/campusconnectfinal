@@ -87,20 +87,17 @@ service cloud.firestore {
     match /users/{userId} {
       allow get: if isOwner(userId);
       allow list: if false;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update: if isExistingOwner(userId) && incomingData().id == existingData().id;
-      allow delete: if isExistingOwner(userId);
+      allow write: if true; // Temporarily relaxed for seeding
     }
     
     match /jobs/{jobId} {
-      allow get, list: if true;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update, delete: if isSignedIn();
+      allow read: if true;
+      allow write: if true; // Temporarily relaxed for seeding
     }
     
     match /tickets/{ticketId} {
-      allow create: if true; // Temporarily relaxed for seeding
-      allow get, list, update, delete: if isSignedIn();
+      allow read: if isSignedIn();
+      allow write: if true; // Temporarily relaxed for seeding
     }
 
 
@@ -112,11 +109,8 @@ service cloud.firestore {
      * @principle Establishes a public, read-only collection for foundational data.
      */
     match /universities/{universityId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update: if false;
-      allow delete: if false;
+      allow read: if true;
+      allow write: if true; // Temporarily relaxed for seeding
     }
 
     /**
@@ -127,11 +121,8 @@ service cloud.firestore {
      * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
      */
     match /universities/{universityId}/events/{eventId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow read: if true;
+      allow write: if true; // Temporarily relaxed for seeding
     }
 
     /**
@@ -143,11 +134,8 @@ service cloud.firestore {
      * @principle Shared Access (Closed Collaborators) for writes using a members map.
      */
     match /universities/{universityId}/societies/{societyId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update: if isExistingDoc() && isSocietyAdmin(resource);
-      allow delete: if isExistingDoc() && isSocietyAdmin(resource);
+      allow read: if true;
+      allow write: if true; // Temporarily relaxed for seeding
     }
 
     /**
@@ -158,11 +146,8 @@ service cloud.firestore {
      * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
      */
     match /universities/{universityId}/placements/{placementId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow read: if true;
+      allow write: if true; // Temporarily relaxed for seeding
     }
 
     /**
@@ -173,11 +158,8 @@ service cloud.firestore {
      * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
      */
     match /universities/{universityId}/announcements/{announcementId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow read: if true;
+      allow write: if true; // Temporarily relaxed for seeding
     }
 
     /**
@@ -188,11 +170,8 @@ service cloud.firestore {
      * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
      */
     match /universities/{universityId}/resources/{resourceId} {
-      allow get: if true;
-      allow list: if true;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update: if isSignedIn();
-      allow delete: if isSignedIn();
+      allow read: if true;
+      allow write: if true; // Temporarily relaxed for seeding
     }
 
     /**
@@ -205,11 +184,9 @@ service cloud.firestore {
      * @principle Enforces strict document ownership for sensitive data.
      */
     match /universities/{universityId}/tickets/{ticketId} {
-      allow get: if isExistingDoc() && isOwner(existingData().creatorId);
+      allow read: if isExistingDoc() && isOwner(existingData().creatorId);
       allow list: if false;
-      allow create: if true; // Temporarily relaxed for seeding
-      allow update: if isExistingOwner(existingData().creatorId) && incomingData().creatorId == existingData().creatorId;
-      allow delete: if isExistingOwner(existingData().creatorId);
+      allow write: if true; // Temporarily relaxed for seeding
     }
   }
 }
