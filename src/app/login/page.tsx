@@ -28,6 +28,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, useUser } from '@/firebase';
 import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
+import Image from 'next/image';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -57,7 +58,7 @@ export default function LoginPage() {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const loggedInUser = userCredential.user;
 
-        if (!loggedInUser.emailVerified) {
+        if (role === 'Student' && !loggedInUser.emailVerified) {
              toast({
                 title: "Email Not Verified",
                 description: "Please check your inbox to verify your email address. You can request a new verification link if needed.",
@@ -149,100 +150,118 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
-        <Button variant="ghost" className="absolute top-4 left-4" asChild>
-            <Link href="/">
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Home
-            </Link>
-        </Button>
-      <Card className="w-full max-w-md">
-        <CardHeader className="text-center">
-          <CardTitle className="text-2xl font-headline">Welcome Back!</CardTitle>
-          <CardDescription>
-            Log in to your Campus Connect account to continue.
-          </CardDescription>
-        </CardHeader>
-        <form onSubmit={handleLogin}>
-          <CardContent className="space-y-4">
-            <Button variant="outline" className="w-full">
-              <Chrome className="mr-2 h-5 w-5" />
-              Sign in with Google
+    <div className="w-full lg:grid lg:min-h-screen lg:grid-cols-2">
+      <div className="relative flex items-center justify-center py-12">
+        <div className="mx-auto grid w-[350px] gap-6">
+            <Button variant="ghost" className="absolute top-4 left-4" asChild>
+                <Link href="/">
+                    <ArrowLeft className="mr-2 h-4 w-4" />
+                    Back to Home
+                </Link>
             </Button>
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-card px-2 text-muted-foreground">
-                  Or continue with
-                </span>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input 
-                id="email" 
-                name="email" 
-                type="email" 
-                placeholder="m@example.com" 
-                required 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading}
-              />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="password">Password</Label>
-                <Input 
-                    id="password" 
-                    name="password" 
-                    type="password" 
-                    required 
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={isLoading}
-                />
-                 <div className="text-right">
-                    <Link
-                    href="/forgot-password"
-                    className="inline-block text-sm underline"
-                    >
-                    Forgot your password?
+            <Card className="w-full border-none shadow-none">
+                <CardHeader className="text-center">
+                    <CardTitle className="text-2xl font-headline">Welcome Back!</CardTitle>
+                    <CardDescription>
+                        Log in to your Campus Connect account to continue.
+                    </CardDescription>
+                </CardHeader>
+                <form onSubmit={handleLogin}>
+                <CardContent className="space-y-4">
+                    <Button variant="outline" className="w-full">
+                    <Chrome className="mr-2 h-5 w-5" />
+                    Sign in with Google
+                    </Button>
+                    <div className="relative">
+                    <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-card px-2 text-muted-foreground">
+                        Or continue with
+                        </span>
+                    </div>
+                    </div>
+                    <div className="space-y-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input 
+                        id="email" 
+                        name="email" 
+                        type="email" 
+                        placeholder="m@example.com" 
+                        required 
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        disabled={isLoading}
+                    />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <Input 
+                            id="password" 
+                            name="password" 
+                            type="password" 
+                            required 
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            disabled={isLoading}
+                        />
+                        <div className="text-right">
+                            <Link
+                            href="/forgot-password"
+                            className="inline-block text-sm underline"
+                            >
+                            Forgot your password?
+                            </Link>
+                        </div>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="role">Role</Label>
+                        <Select required onValueChange={(value) => setRole(value as User['role'])} value={role}>
+                            <SelectTrigger id="role" disabled={isLoading}>
+                                <SelectValue placeholder="Select your role" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                <SelectItem value="Student">Student</SelectItem>
+                                <SelectItem value="Faculty">Faculty</SelectItem>
+                                <SelectItem value="Admin">Admin</SelectItem>
+                                <SelectItem value="Placement Officer">Placement Officer</SelectItem>
+                                <SelectItem value="Society Head">Society Head</SelectItem>
+                                <SelectItem value="Events Organizer">Events Organizer</SelectItem>
+                                <SelectItem value="Library Head">Library Head</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
+                </CardContent>
+                <CardFooter className="flex flex-col gap-4">
+                    <Button className="w-full" type="submit" disabled={isLoading}>
+                        {isLoading ? 'Logging In...' : 'Log In'}
+                    </Button>
+                    <div className="text-center text-sm text-muted-foreground">
+                    Don&apos;t have an account?{' '}
+                    <Link href="/signup" className="underline text-primary">
+                        Sign up
                     </Link>
-                </div>
-            </div>
-             <div className="space-y-2">
-                <Label htmlFor="role">Role</Label>
-                <Select required onValueChange={(value) => setRole(value as User['role'])} value={role}>
-                    <SelectTrigger id="role" disabled={isLoading}>
-                        <SelectValue placeholder="Select your role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Student">Student</SelectItem>
-                        <SelectItem value="Faculty">Faculty</SelectItem>
-                        <SelectItem value="Admin">Admin</SelectItem>
-                        <SelectItem value="Placement Officer">Placement Officer</SelectItem>
-                        <SelectItem value="Society Head">Society Head</SelectItem>
-                        <SelectItem value="Events Organizer">Events Organizer</SelectItem>
-                        <SelectItem value="Library Head">Library Head</SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-          </CardContent>
-          <CardFooter className="flex flex-col gap-4">
-            <Button className="w-full" type="submit" disabled={isLoading}>
-                {isLoading ? 'Logging In...' : 'Log In'}
-            </Button>
-            <div className="text-center text-sm text-muted-foreground">
-              Don&apos;t have an account?{' '}
-              <Link href="/signup" className="underline text-primary">
-                Sign up
-              </Link>
-            </div>
-          </CardFooter>
-        </form>
-      </Card>
+                    </div>
+                </CardFooter>
+                </form>
+            </Card>
+        </div>
+      </div>
+      <div className="hidden bg-muted lg:block relative">
+         <Image
+          src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+          alt="Image"
+          layout="fill"
+          objectFit="cover"
+          className="dark:brightness-[0.2] dark:grayscale"
+        />
+        <div className="absolute bottom-8 left-8 right-8 p-8 bg-black/50 text-white rounded-lg backdrop-blur-sm">
+            <h2 className="text-3xl font-bold">The Future of Campus Life is Here</h2>
+            <p className="mt-2 text-lg">"This platform has revolutionized how we connect and engage at our university. A must-have for every student."</p>
+            <p className="mt-4 font-semibold">- Alex, Computer Science Student</p>
+        </div>
+      </div>
     </div>
   );
 }
