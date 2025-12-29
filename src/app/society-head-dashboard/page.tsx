@@ -5,7 +5,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, Calendar, DollarSign, PlusCircle, Check, X, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
-import { events as initialEvents, societies as initialSocieties, User } from "@/lib/placeholder-data";
+import { type Event, type Society, type User } from "@/lib/placeholder-data";
 import { format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
@@ -24,37 +24,62 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ClientOnly } from "@/components/ClientOnly";
-
-const initialMembers: Partial<User>[] = [
-    { name: "Sagar Ruhil", email: "sagar.ruhil@example.com" },
-    { name: "Alex Doe", email: "alex.doe@example.com" },
-];
-
-const initialMemberRequests: Partial<User>[] = [
-    { name: "Charlie Brown", email: "charlie.brown@example.com" },
-    { name: "Diana Prince", email: "diana.prince@example.com" },
-];
-
+import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser } from "@/firebase";
+import { collection, doc, query, where, updateDoc } from "firebase/firestore";
 
 export default function SocietyHeadDashboard() {
   const { toast } = useToast();
+  const firestore = useFirestore();
+  const { user } = useUser();
+  const universityId = 'university-1';
+
   const [societyName, setSocietyName] = useState('Your Society');
-  const [society, setSociety] = useState(initialSocieties.find(s => s.name === 'Debate Society')!);
-  const [societyEvents, setSocietyEvents] = useState(initialEvents.filter(e => e.society === societyName));
-  const [members, setMembers] = useState(initialMembers);
-  const [memberRequests, setMemberRequests] = useState(initialMemberRequests);
   
+  // This logic assumes the society name is stored and unique. 
+  // A better approach would be to have a societyId on the user object.
+  const societiesQuery = useMemoFirebase(() => 
+    societyName !== 'Your Society' ? query(collection(firestore, `universities/${universityId}/societies`), where("name", "==", societyName)) : null, 
+    [firestore, universityId, societyName]
+  );
+  const { data: societies } = useCollection<Society>(societiesQuery);
+  const society = societies?.[0];
+
+  const societyEventsQuery = useMemoFirebase(() =>
+    societyName !== 'Your Society' ? query(collection(firestore, `universities/${universityId}/events`), where("society", "==", societyName)) : null,
+    [firestore, universityId, societyName]
+  );
+  const { data: societyEvents } = useCollection<Event>(societyEventsQuery);
+
+  const [members, setMembers] = useState<Partial<User>[]>([]);
+  const [memberRequests, setMemberRequests] = useState<Partial<User>[]>([]);
+
   useEffect(() => {
     const storedSociety = localStorage.getItem('userSociety');
     if (storedSociety) {
       setSocietyName(storedSociety);
-      const currentSociety = initialSocieties.find(s => s.name === storedSociety);
-      if (currentSociety) {
-        setSociety(currentSociety);
-      }
-      setSocietyEvents(initialEvents.filter(e => e.society === storedSociety));
     }
   }, []);
+
+  // Mocked member data until we have a proper user-society link
+  useEffect(() => {
+    if (society) {
+        // This is a placeholder. In a real app, you'd fetch user documents based on the society's member list.
+        const mockMembers = Object.keys(society.members || {}).map(uid => ({ id: uid, name: `Member ${uid.substring(0,4)}`, email: `member-${uid.substring(0,4)}@example.com`}));
+        setMembers(mockMembers);
+    }
+  }, [society])
+
+  if (!society) {
+    return (
+        <div className="flex min-h-screen w-full flex-col">
+            <AppHeader />
+            <main className="flex flex-1 flex-col items-center justify-center gap-4 p-4 lg:gap-6 lg:p-6 bg-background">
+                <p>Loading society data...</p>
+                <p className="text-sm text-muted-foreground">If you are a society head, ensure your society name is set correctly in your profile.</p>
+            </main>
+        </div>
+    )
+  }
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -62,7 +87,7 @@ export default function SocietyHeadDashboard() {
       <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
         <div className="flex items-center justify-between">
             <div>
-            <h1 className="text-3xl font-headline font-bold">{societyName} Dashboard</h1>
+            <h1 className="text-3xl font-headline font-bold">{society.name} Dashboard</h1>
             <p className="text-muted-foreground">Manage your society's members, events, and profile.</p>
             </div>
              <Button size="lg" asChild>
@@ -81,7 +106,7 @@ export default function SocietyHeadDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{society.memberCount}</div>
-              <p className="text-xs text-muted-foreground">+20 since last month</p>
+              <p className="text-xs text-muted-foreground">+2 since last month</p>
             </CardContent>
           </Card>
           <Card>
@@ -90,7 +115,7 @@ export default function SocietyHeadDashboard() {
               <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{societyEvents.length}</div>
+              <div className="text-2xl font-bold">{societyEvents?.length || 0}</div>
               <p className="text-xs text-muted-foreground">Manage your events</p>
             </CardContent>
           </Card>
@@ -164,15 +189,15 @@ export default function SocietyHeadDashboard() {
              <Card className="lg:col-span-2">
                 <CardHeader>
                     <CardTitle>Upcoming Society Events</CardTitle>
-                    <CardDescription>Events organized by {societyName}.</CardDescription>
+                    <CardDescription>Events organized by {society.name}.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {societyEvents.length > 0 ? societyEvents.map(event => (
+                    {societyEvents && societyEvents.length > 0 ? societyEvents.map(event => (
                         <div key={event.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border mb-4">
                             <div>
                                 <p className="font-medium">{event.title}</p>
                                 <ClientOnly>
-                                    <p className="text-sm text-muted-foreground">{format(new Date(event.date), "MMM d, yyyy 'at' p")}</p>
+                                    <p className="text-sm text-muted-foreground">{event.date ? format(event.date.toDate(), "MMM d, yyyy 'at' p") : ''}</p>
                                 </ClientOnly>
                             </div>
                              <div className="flex items-center gap-2">

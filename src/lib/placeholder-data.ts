@@ -1,8 +1,6 @@
 
-'use client';
 
-// This file is intentionally left blank. 
-// All data is now being fetched from and managed by Firebase Firestore.
+'use client';
 
 import type { User as FirebaseUser } from 'firebase/auth';
 
@@ -53,10 +51,11 @@ export type Society = {
     logoHint: string,
     description: string,
     memberCount: number,
+    members: { [key: string]: 'owner' | 'admin' | 'member' };
 }
 
-export type Job = {
-    id: string,
+export type Placement = {
+    id?: string,
     title: string,
     company: string,
     logoUrl: string,
@@ -64,7 +63,7 @@ export type Job = {
     location: string,
     type: string,
     department: string,
-    postedDate: string,
+    postedDate: any,
 }
 
 export type Event = {

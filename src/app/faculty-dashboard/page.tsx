@@ -7,13 +7,24 @@ import { BookOpen, Users, ClipboardCheck, Megaphone, LifeBuoy } from "lucide-rea
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { type Ticket } from "@/lib/placeholder-data";
+import { collection, query, where, limit } from "firebase/firestore";
+import { ClientOnly } from "@/components/ClientOnly";
 
-const supportTickets = [
-    { id: 'tkt-3', title: 'Cannot access course materials', category: 'Academic', status: 'Open' as const, submitted: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), student: "Emily White" },
-    { id: 'tkt-4', title: 'Grade discrepancy in CS101', category: 'Academic', status: 'Open' as const, submitted: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), student: "Michael Green" },
-];
 
 export default function FacultyDashboard() {
+  const firestore = useFirestore();
+  const universityId = 'university-1'; // Hardcoded for now
+
+  // In a real app, you'd probably have a "facultyId" field on tickets
+  const openTicketsQuery = useMemoFirebase(() => 
+    query(collection(firestore, `universities/${universityId}/tickets`), where('category', '==', 'Academic'), where('status', '==', 'Open'), limit(5)),
+    [firestore, universityId]
+  );
+  const { data: supportTickets } = useCollection<Ticket>(openTicketsQuery);
+
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <AppHeader />
@@ -46,11 +57,11 @@ export default function FacultyDashboard() {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Open Support Tickets</CardTitle>
+              <CardTitle className="text-sm font-medium">Open Academic Queries</CardTitle>
               <LifeBuoy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{supportTickets.length}</div>
+              <div className="text-2xl font-bold">{supportTickets?.length || 0}</div>
               <p className="text-xs text-muted-foreground">Awaiting your response</p>
             </CardContent>
           </Card>
@@ -93,18 +104,20 @@ export default function FacultyDashboard() {
                     <CardDescription>Address academic queries from your students.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                    {supportTickets.map(ticket => (
+                    {supportTickets && supportTickets.length > 0 ? supportTickets.map(ticket => (
                         <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
                             <div>
-                                <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></p>
-                                <p className="text-sm text-muted-foreground">Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}</p>
+                                <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.studentName}</span></p>
+                                <ClientOnly>
+                                    <p className="text-sm text-muted-foreground">Submitted {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : ''}</p>
+                                </ClientOnly>
                             </div>
                             <div className="flex items-center gap-2">
                                 <Badge variant="default">{ticket.status}</Badge>
                                 <Button variant="outline" size="sm">Respond</Button>
                             </div>
                         </div>
-                    ))}
+                    )) : <p className="text-sm text-muted-foreground text-center py-4">No open academic queries.</p>}
                 </CardContent>
             </Card>
         </div>

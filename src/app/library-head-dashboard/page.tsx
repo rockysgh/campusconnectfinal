@@ -5,8 +5,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { BookOpen, BookUser, BookX, PlusCircle, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { type Resource } from "@/lib/placeholder-data";
+import { collection, query } from "firebase/firestore";
 
 export default function LibraryHeadDashboard() {
+  const firestore = useFirestore();
+  const universityId = 'university-1'; // Hardcoded for now
+  
+  const resourcesQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/resources`)), [firestore, universityId]);
+  const { data: resources, isLoading } = useCollection<Resource>(resourcesQuery);
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <AppHeader />
@@ -29,8 +38,8 @@ export default function LibraryHeadDashboard() {
               <BookOpen className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">54,832</div>
-              <p className="text-xs text-muted-foreground">+200 new this month</p>
+              <div className="text-2xl font-bold">{isLoading ? '...' : resources?.length}</div>
+              <p className="text-xs text-muted-foreground">+2 new this month</p>
             </CardContent>
           </Card>
           <Card>

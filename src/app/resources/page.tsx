@@ -32,13 +32,15 @@ import {
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Edit, Trash2, Download, Eye, FileText, BookCopy } from "lucide-react";
-import { resources as initialResources, Resource } from "@/lib/placeholder-data";
+import { type Resource } from "@/lib/placeholder-data";
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import Link from "next/link";
 import { ClientOnly } from "@/components/ClientOnly";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 
 const resourceTypes: Resource['type'][] = ['Study Material', 'Official Document'];
 const studyCategories: Resource['category'][] = ['Notes', 'Past Papers'];
@@ -46,7 +48,12 @@ const docCategories: Resource['category'][] = ['Syllabus', 'Academic Calendar', 
 
 export default function ResourcesPage() {
     const { toast } = useToast();
-    const [resources, setResources] = useState<Resource[]>(initialResources);
+    const firestore = useFirestore();
+    const universityId = 'university-1'; // Hardcoded for now
+
+    const resourcesQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/resources`), orderBy("uploadDate", "desc")), [firestore, universityId]);
+    const { data: resources, isLoading } = useCollection<Resource>(resourcesQuery);
+
     const [isNewResourceDialogOpen, setIsNewResourceDialogOpen] = useState(false);
     const [editingResource, setEditingResource] = useState<Resource | null>(null);
     const [resourceToDelete, setResourceToDelete] = useState<Resource | null>(null);
@@ -64,61 +71,64 @@ export default function ResourcesPage() {
 
     const canManage = userRole === 'Faculty' || userRole === 'Library Head' || userRole === 'Admin';
 
-    const handleAddResource = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleAddResource = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
-        const newResource: Resource = {
-            id: `res-${Date.now()}`,
+        const newResourceData = {
             title: (form.elements.namedItem('title') as HTMLInputElement).value,
             type: (document.querySelector('[name="type"]') as HTMLInputElement).value as Resource['type'],
             category: (document.querySelector('[name="category"]') as HTMLInputElement).value as Resource['category'],
             description: (form.elements.namedItem('description') as HTMLTextAreaElement).value,
             uploadedBy: 'Current User', // Replace with actual user
-            uploadDate: new Date(),
+            uploadDate: serverTimestamp(),
             fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'
         };
-        setResources([newResource, ...resources]);
-        initialResources.unshift(newResource);
-
-        toast({ title: "Resource Added", description: `${newResource.title} has been uploaded.` });
-        setIsNewResourceDialogOpen(false);
-        setNewResourceType('');
-        form.reset();
+        
+        try {
+            await addDoc(collection(firestore, `universities/${universityId}/resources`), newResourceData);
+            toast({ title: "Resource Added", description: `${newResourceData.title} has been uploaded.` });
+            setIsNewResourceDialogOpen(false);
+            setNewResourceType('');
+            form.reset();
+        } catch (error: any) {
+            toast({ title: "Error Adding Resource", description: error.message, variant: 'destructive' });
+        }
     };
 
-    const handleUpdateResource = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleUpdateResource = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!editingResource) return;
+        if (!editingResource || !editingResource.id) return;
+
         const form = e.currentTarget;
-        const updatedResource: Resource = {
-            ...editingResource,
+        const updatedData = {
             title: (form.elements.namedItem('edit-title') as HTMLInputElement).value,
             description: (form.elements.namedItem('edit-description') as HTMLTextAreaElement).value,
             category: (document.querySelector('[name="edit-category"]') as HTMLInputElement).value as Resource['category'],
         };
-        setResources(resources.map(r => r.id === updatedResource.id ? updatedResource : r));
-        const index = initialResources.findIndex(r => r.id === updatedResource.id);
-        if (index !== -1) {
-            initialResources[index] = updatedResource;
-        }
 
-        toast({ title: "Resource Updated", description: `${updatedResource.title} has been updated.` });
-        setEditingResource(null);
-    }
-    
-    const handleDeleteResource = () => {
-        if (!resourceToDelete) return;
-        setResources(resources.filter(r => r.id !== resourceToDelete.id));
-        const index = initialResources.findIndex(r => r.id === resourceToDelete.id);
-        if (index !== -1) {
-            initialResources.splice(index, 1);
+        try {
+            const resourceDocRef = doc(firestore, `universities/${universityId}/resources`, editingResource.id);
+            await updateDoc(resourceDocRef, updatedData);
+            toast({ title: "Resource Updated", description: `${updatedData.title} has been updated.` });
+            setEditingResource(null);
+        } catch (error: any) {
+            toast({ title: "Error Updating Resource", description: error.message, variant: 'destructive' });
         }
-        toast({ title: "Resource Deleted", description: `${resourceToDelete.title} has been removed.`, variant: "destructive" });
-        setResourceToDelete(null);
     }
     
-    const studyMaterials = resources.filter(r => r.type === 'Study Material');
-    const officialDocs = resources.filter(r => r.type === 'Official Document');
+    const handleDeleteResource = async () => {
+        if (!resourceToDelete || !resourceToDelete.id) return;
+        try {
+            await deleteDoc(doc(firestore, `universities/${universityId}/resources`, resourceToDelete.id));
+            toast({ title: "Resource Deleted", description: `${resourceToDelete.title} has been removed.`, variant: "destructive" });
+            setResourceToDelete(null);
+        } catch (error: any) {
+            toast({ title: "Error Deleting Resource", description: error.message, variant: 'destructive' });
+        }
+    }
+    
+    const studyMaterials = resources?.filter(r => r.type === 'Study Material') || [];
+    const officialDocs = resources?.filter(r => r.type === 'Official Document') || [];
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -195,6 +205,7 @@ export default function ResourcesPage() {
                     <CardDescription>Notes, past papers, and other study aids shared by faculty and students.</CardDescription>
                 </CardHeader>
                 <CardContent>
+                    {isLoading ? <p>Loading...</p> : (
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -211,7 +222,7 @@ export default function ResourcesPage() {
                                     <TableCell className="font-medium">{resource.title}</TableCell>
                                     <TableCell><Badge variant="secondary">{resource.category}</Badge></TableCell>
                                     <TableCell>{resource.uploadedBy}</TableCell>
-                                    <TableCell><ClientOnly>{format(resource.uploadDate, "PPP")}</ClientOnly></TableCell>
+                                    <TableCell><ClientOnly>{resource.uploadDate ? format(resource.uploadDate.toDate(), "PPP") : ''}</ClientOnly></TableCell>
                                     <TableCell className="text-right space-x-1">
                                         <Button asChild variant="outline" size="icon" className="h-8 w-8"><Link href={resource.fileUrl} target="_blank"><Eye className="h-4 w-4"/></Link></Button>
                                         <Button asChild size="icon" className="h-8 w-8"><Link href={resource.fileUrl} download><Download className="h-4 w-4"/></Link></Button>
@@ -224,8 +235,10 @@ export default function ResourcesPage() {
                                     </TableCell>
                                 </TableRow>
                             ))}
+                            {studyMaterials.length === 0 && <TableRow><TableCell colSpan={5} className="text-center">No study materials found.</TableCell></TableRow>}
                         </TableBody>
                     </Table>
+                    )}
                 </CardContent>
             </Card>
 
@@ -235,6 +248,7 @@ export default function ResourcesPage() {
                     <CardDescription>Find academic calendars, syllabi, forms, and fee details.</CardDescription>
                 </CardHeader>
                 <CardContent>
+                    {isLoading ? <p>Loading...</p> : (
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -251,7 +265,7 @@ export default function ResourcesPage() {
                                     <TableCell className="font-medium">{resource.title}</TableCell>
                                     <TableCell><Badge variant="outline">{resource.category}</Badge></TableCell>
                                     <TableCell>{resource.uploadedBy}</TableCell>
-                                    <TableCell><ClientOnly>{format(resource.uploadDate, "PPP")}</ClientOnly></TableCell>
+                                    <TableCell><ClientOnly>{resource.uploadDate ? format(resource.uploadDate.toDate(), "PPP") : ''}</ClientOnly></TableCell>
                                     <TableCell className="text-right space-x-1">
                                         <Button asChild variant="outline" size="icon" className="h-8 w-8"><Link href={resource.fileUrl} target="_blank"><Eye className="h-4 w-4"/></Link></Button>
                                         <Button asChild size="icon" className="h-8 w-8"><Link href={resource.fileUrl} download><Download className="h-4 w-4"/></Link></Button>
@@ -264,8 +278,10 @@ export default function ResourcesPage() {
                                     </TableCell>
                                 </TableRow>
                             ))}
+                             {officialDocs.length === 0 && <TableRow><TableCell colSpan={5} className="text-center">No official documents found.</TableCell></TableRow>}
                         </TableBody>
                     </Table>
+                    )}
                 </CardContent>
             </Card>
         </div>

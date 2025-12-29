@@ -5,10 +5,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Calendar, Users, BarChart3, PlusCircle } from "lucide-react";
 import Link from "next/link";
-import { events } from "@/lib/placeholder-data";
+import { type Event } from "@/lib/placeholder-data";
 import { format } from "date-fns";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collectionGroup, query } from "firebase/firestore";
+import { ClientOnly } from "@/components/ClientOnly";
 
 export default function EventsOrganizerDashboard() {
+  const firestore = useFirestore();
+  
+  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events')), [firestore]);
+  const { data: events, isLoading } = useCollection<Event>(eventsQuery);
+
   return (
     <div className="flex min-h-screen w-full flex-col">
       <AppHeader />
@@ -33,7 +41,7 @@ export default function EventsOrganizerDashboard() {
               <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{events.length}</div>
+              <div className="text-2xl font-bold">{isLoading ? '...' : events?.length}</div>
               <p className="text-xs text-muted-foreground">This year</p>
             </CardContent>
           </Card>
@@ -66,11 +74,14 @@ export default function EventsOrganizerDashboard() {
             </CardHeader>
             <CardContent>
                 <div className="space-y-4">
-                {events.map(event => (
+                {isLoading && <p>Loading events...</p>}
+                {events?.map(event => (
                     <div key={event.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
                         <div>
                             <p className="font-medium">{event.title}</p>
-                            <p className="text-sm text-muted-foreground">{format(new Date(event.date), "PPP p")} • {event.society}</p>
+                            <ClientOnly>
+                              <p className="text-sm text-muted-foreground">{event.date ? format(event.date.toDate(), "PPP p") : ''} • {event.society}</p>
+                            </ClientOnly>
                         </div>
                         <div className="flex gap-2">
                             <Button variant="outline" size="sm">Edit</Button>
@@ -78,6 +89,7 @@ export default function EventsOrganizerDashboard() {
                         </div>
                     </div>
                 ))}
+                {!isLoading && !events?.length && <p className="text-center py-4 text-muted-foreground">No events found.</p>}
                 </div>
             </CardContent>
         </Card>

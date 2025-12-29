@@ -5,10 +5,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Briefcase, Building2, Users, BarChart3, PlusCircle } from "lucide-react";
 import Link from "next/link";
-import { jobs, user } from "@/lib/placeholder-data";
+import { type Placement } from "@/lib/placeholder-data";
 import { formatDistanceToNow } from "date-fns";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, query, orderBy } from "firebase/firestore";
+import { ClientOnly } from "@/components/ClientOnly";
 
 export default function PlacementDashboard() {
+  const firestore = useFirestore();
+  const universityId = 'university-1'; // Hardcoded for now
+
+  const placementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/placements`), orderBy("postedDate", "desc")), [firestore, universityId]);
+  const { data: jobs, isLoading } = useCollection<Placement>(placementsQuery);
+  
   return (
     <div className="flex min-h-screen w-full flex-col">
       <AppHeader />
@@ -33,7 +42,7 @@ export default function PlacementDashboard() {
               <Briefcase className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{jobs.length}</div>
+              <div className="text-2xl font-bold">{isLoading ? '...' : jobs?.length}</div>
               <p className="text-xs text-muted-foreground">+5 this week</p>
             </CardContent>
           </Card>
@@ -77,11 +86,14 @@ export default function PlacementDashboard() {
                 </CardHeader>
                 <CardContent>
                     <div className="space-y-4">
-                        {jobs.map(job => (
+                        {isLoading && <p>Loading jobs...</p>}
+                        {jobs?.map(job => (
                             <div key={job.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
                                 <div>
                                     <p className="font-medium">{job.title} - <span className="text-primary">{job.company}</span></p>
-                                    <p className="text-sm text-muted-foreground">{job.location} • Posted {formatDistanceToNow(new Date(job.postedDate), { addSuffix: true })}</p>
+                                    <ClientOnly>
+                                      <p className="text-sm text-muted-foreground">{job.location} • Posted {job.postedDate ? formatDistanceToNow(job.postedDate.toDate(), { addSuffix: true }) : '...'}</p>
+                                    </ClientOnly>
                                 </div>
                                 <div className="flex items-center gap-2">
                                     <p className="text-sm font-semibold">25 Applications</p>
@@ -90,6 +102,7 @@ export default function PlacementDashboard() {
                                 </div>
                             </div>
                         ))}
+                         {!isLoading && !jobs?.length && <p className="text-center py-4 text-muted-foreground">No job postings found.</p>}
                     </div>
                 </CardContent>
             </Card>
