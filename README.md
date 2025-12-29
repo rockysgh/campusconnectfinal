@@ -2,6 +2,19 @@
 
 This project is a comprehensive university management application called "Campus Connect," built within Firebase Studio. It provides a central hub for students, faculty, and administrators to manage events, societies, placements, and more.
 
+## Core Features
+
+Campus Connect is designed with a role-based architecture to serve the entire university community.
+
+*   **Event Management**: Students can discover, register for, and get digital tickets for campus events. Authorized staff (like Society Heads or Event Organizers) can create and manage events.
+*   **Societies & Clubs**: A central directory for all student-run organizations. Students can explore clubs, and Society Heads can manage their own society profiles, members, and events.
+*   **Placement Hub**: A dedicated portal for students to find job opportunities and internships. Placement Officers can post and manage listings.
+*   **Announcements**: A campus-wide broadcast system for important updates. Administrators can post announcements, which are then visible to all students.
+*   **Resource Center**: A digital library for accessing study materials, official documents like academic calendars, and other important files.
+*   **Support System**: An integrated help desk where students can raise support tickets for academic, technical, or general queries, which are then routed to the appropriate department.
+*   **Role-Based Dashboards**: Each user role (Student, Faculty, Admin, Society Head, etc.) gets a personalized dashboard tailored to their specific needs and permissions.
+*   **Secure Authentication**: Handles user sign-up, login, password reset, and email verification, ensuring secure access to the platform.
+
 ## Tech Stack
 
 This application is built with a modern, full-stack TypeScript architecture. Below is a clear breakdown of the primary languages, frameworks, and libraries used.
