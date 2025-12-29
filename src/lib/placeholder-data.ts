@@ -2,8 +2,6 @@
 
 'use client';
 
-import type { User as FirebaseUser } from 'firebase/auth';
-
 export type User = {
     id: string;
     name: string;
@@ -58,11 +56,8 @@ export type Placement = {
     id?: string,
     title: string,
     company: string,
-    logoUrl: string,
-    logoHint: string,
     location: string,
     type: string,
-    department: string,
     postedDate: any,
 }
 
