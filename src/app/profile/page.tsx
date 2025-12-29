@@ -333,5 +333,4 @@ PHY101: Physics for Computer Science"
         </main>
     </div>
   );
-
-    
+}
