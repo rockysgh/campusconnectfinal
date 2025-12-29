@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { 
     Dialog, 
     DialogContent, 
-    DialogHeader, _
+    DialogHeader, 
     DialogTitle, 
     DialogTrigger,
     DialogFooter,
@@ -31,17 +31,25 @@ import {
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Edit, Trash2, ArrowLeft } from "lucide-react";
-import { users as initialUsers, User } from "@/lib/placeholder-data";
+import { type User } from "@/lib/placeholder-data";
 import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
+import { createUserWithEmailAndPassword } from "firebase/auth";
+import { useAuth } from "@/firebase/provider";
 
 const roles = ["Student", "Faculty", "Admin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"] as const;
 
 export default function UserManagementPage() {
     const { toast } = useToast();
-    const [userList, setUserList] = useState<User[]>(initialUsers);
+    const auth = useAuth();
+    const firestore = useFirestore();
+    const usersQuery = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
+    const { data: userList, isLoading } = useCollection<User>(usersQuery);
+
     const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [userToDelete, setUserToDelete] = useState<User | null>(null);
@@ -50,68 +58,76 @@ export default function UserManagementPage() {
     const [editingUserRole, setEditingUserRole] = useState<User['role'] | ''>('');
 
 
-    const handleAddUser = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleAddUser = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
+        const name = (form.elements.namedItem('name') as HTMLInputElement).value;
+        const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+        const password = (form.elements.namedItem('password') as HTMLInputElement).value;
         const role = (document.querySelector('[name="role"]') as HTMLInputElement).value as User['role'];
-        const newUser: User = {
-            id: `usr-${Date.now()}`,
-            name: (form.elements.namedItem('name') as HTMLInputElement).value,
-            email: (form.elements.namedItem('email') as HTMLInputElement).value,
-            role: role,
-            status: "Active",
-            societyName: role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined,
-        };
+        const societyName = role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined;
         
-        const updatedUsers = [...userList, newUser];
-        setUserList(updatedUsers);
-        initialUsers.push(newUser);
+        // Note: This creates a user but doesn't handle auth for them.
+        // This is a simplified admin "add user" flow.
+        try {
+            const newUser: Omit<User, 'id'> = {
+                name,
+                email,
+                role,
+                status: "Active",
+                societyName,
+                avatar: `https://picsum.photos/seed/${email}/100/100`,
+            };
 
-        toast({ title: "User Added", description: `${newUser.name} has been added.` });
-        setIsNewUserDialogOpen(false);
-        setNewUserRole('');
-        form.reset();
+            // In a real app, you'd likely use Firebase Admin SDK to create a user.
+            // Since we're client-side, we'll just add them to the collection.
+            // This means they won't be able to log in without a separate auth setup.
+            await addDoc(collection(firestore, 'users'), newUser);
+
+            toast({ title: "User Added", description: `${name} has been added.` });
+            setIsNewUserDialogOpen(false);
+            setNewUserRole('');
+            form.reset();
+        } catch (error: any) {
+             toast({ title: "Error Adding User", description: error.message, variant: "destructive" });
+        }
     };
 
-    const handleUpdateUser = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleUpdateUser = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!editingUser) return;
+        if (!editingUser || !editingUser.id) return;
         
         const form = e.currentTarget;
         const role = (document.querySelector('[name="edit-role"]') as HTMLInputElement).value as User['role'];
-        const updatedUser: User = {
-            ...editingUser,
+        
+        const updatedData: Partial<User> = {
             name: (form.elements.namedItem('name') as HTMLInputElement).value,
             email: (form.elements.namedItem('email') as HTMLInputElement).value,
             role: role,
             societyName: role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined,
         };
-        
-        const updatedUsers = userList.map(u => u.id === updatedUser.id ? updatedUser : u);
-        setUserList(updatedUsers);
 
-        const userIndex = initialUsers.findIndex(u => u.id === updatedUser.id);
-        if (userIndex !== -1) {
-            initialUsers[userIndex] = updatedUser;
+        try {
+            const userDocRef = doc(firestore, 'users', editingUser.id);
+            await updateDoc(userDocRef, updatedData);
+            toast({ title: "User Updated", description: `${updatedData.name}'s details have been updated.` });
+            setEditingUser(null);
+            setEditingUserRole('');
+        } catch (error: any) {
+            toast({ title: "Error Updating User", description: error.message, variant: "destructive" });
         }
-
-        toast({ title: "User Updated", description: `${updatedUser.name}'s details have been updated.` });
-        setEditingUser(null);
-        setEditingUserRole('');
     }
     
-    const handleDeleteUser = () => {
-        if (!userToDelete) return;
+    const handleDeleteUser = async () => {
+        if (!userToDelete || !userToDelete.id) return;
         
-        setUserList(userList.filter(u => u.id !== userToDelete.id));
-
-        const userIndex = initialUsers.findIndex(u => u.id === userToDelete.id);
-        if (userIndex !== -1) {
-            initialUsers.splice(userIndex, 1);
+        try {
+            await deleteDoc(doc(firestore, 'users', userToDelete.id));
+            toast({ title: "User Deleted", description: `${userToDelete.name} has been removed.`, variant: "destructive" });
+            setUserToDelete(null);
+        } catch (error: any) {
+             toast({ title: "Error Deleting User", description: error.message, variant: "destructive" });
         }
-
-        toast({ title: "User Deleted", description: `${userToDelete.name} has been removed.`, variant: "destructive" });
-        setUserToDelete(null);
     }
 
   return (
@@ -196,7 +212,8 @@ export default function UserManagementPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {userList.map(user => (
+                        {isLoading && <TableRow><TableCell colSpan={5}>Loading users...</TableCell></TableRow>}
+                        {userList?.map(user => (
                             <TableRow key={user.id}>
                                 <TableCell className="font-medium">{user.name}</TableCell>
                                 <TableCell>{user.email}</TableCell>
@@ -283,6 +300,7 @@ export default function UserManagementPage() {
                         ))}
                     </TableBody>
                 </Table>
+                 {!isLoading && !userList?.length && <p className="text-center py-4">No users found.</p>}
             </CardContent>
         </Card>
       </main>

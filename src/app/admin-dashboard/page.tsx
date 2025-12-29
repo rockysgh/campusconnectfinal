@@ -5,39 +5,43 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy, Megaphone } from "lucide-react";
 import Link from "next/link";
-import { users as initialUsers, pendingUsers as initialPendingUsers, supportTickets as initialSupportTickets, User } from "@/lib/placeholder-data";
+import { type User, type Ticket } from "@/lib/placeholder-data";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, doc, updateDoc, where, query } from "firebase/firestore";
 
 export default function AdminDashboard() {
   const { toast } = useToast();
-  const [userList, setUserList] = useState(initialUsers);
-  const [pendingUsers, setPendingUsers] = useState(initialPendingUsers.filter(u => u.status === 'Pending'));
-  const [supportTickets, setSupportTickets] = useState(initialSupportTickets);
+  const firestore = useFirestore();
 
-  const handleApproval = (userId: string, isApproved: boolean) => {
-    const userToProcess = pendingUsers.find(u => u.id === userId);
-    if (!userToProcess) return;
-  
-    const updatedPendingUsers = pendingUsers.filter(u => u.id !== userId);
-    setPendingUsers(updatedPendingUsers);
+  const activeUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Active')), [firestore]);
+  const { data: activeUsers } = useCollection<User>(activeUsersQuery);
 
-    const pendingUserIndex = initialPendingUsers.findIndex(u => u.id === userId);
-    if(pendingUserIndex > -1) {
-        initialPendingUsers.splice(pendingUserIndex, 1);
-    }
+  const pendingUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Pending')), [firestore]);
+  const { data: pendingUsers } = useCollection<User>(pendingUsersQuery);
   
-    if (isApproved) {
-      const approvedUser = { ...userToProcess, status: 'Active' as const };
-      const updatedUsers = [...userList, approvedUser];
-      setUserList(updatedUsers);
-      initialUsers.push(approvedUser);
-      toast({ title: "User Approved", description: `${userToProcess.name} has been granted access.` });
-    } else {
-       toast({ title: "User Denied", description: `${userToProcess.name}'s access has been denied.`, variant: "destructive" });
+  const openTicketsQuery = useMemoFirebase(() => query(collection(firestore, 'universities/university-1/tickets'), where('status', '==', 'Open')), [firestore]);
+  const { data: openTickets } = useCollection<Ticket>(openTicketsQuery);
+
+  const recentTicketsQuery = useMemoFirebase(() => query(collection(firestore, 'universities/university-1/tickets')), [firestore]);
+  const { data: recentTickets } = useCollection<Ticket>(recentTicketsQuery);
+
+
+  const handleApproval = async (userId: string, userName: string, isApproved: boolean) => {
+    const userDocRef = doc(firestore, 'users', userId);
+    try {
+      await updateDoc(userDocRef, { status: isApproved ? 'Active' : 'Denied' });
+      if (isApproved) {
+        toast({ title: "User Approved", description: `${userName} has been granted access.` });
+      } else {
+        toast({ title: "User Denied", description: `${userName}'s access has been denied.`, variant: "destructive" });
+      }
+    } catch (error: any) {
+       toast({ title: "Error", description: `Could not update user: ${error.message}`, variant: "destructive" });
     }
   }
 
@@ -58,7 +62,7 @@ export default function AdminDashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{userList.filter(u => u.status === 'Active').length}</div>
+              <div className="text-2xl font-bold">{activeUsers?.length || 0}</div>
               <p className="text-xs text-muted-foreground">active accounts</p>
             </CardContent>
           </Card>
@@ -68,7 +72,7 @@ export default function AdminDashboard() {
               <LifeBuoy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{supportTickets.filter(t => t.status === 'Open').length}</div>
+              <div className="text-2xl font-bold">{openTickets?.length || 0}</div>
                <Link href="/admin/support" className="text-xs text-muted-foreground underline">
                 Require attention
               </Link>
@@ -80,7 +84,7 @@ export default function AdminDashboard() {
               <ShieldCheck className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{pendingUsers.length}</div>
+              <div className="text-2xl font-bold">{pendingUsers?.length || 0}</div>
               <p className="text-xs text-muted-foreground">New signup requests</p>
             </CardContent>
           </Card>
@@ -127,17 +131,17 @@ export default function AdminDashboard() {
                 <CardDescription>Review and approve new user signups.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {pendingUsers.length > 0 ? pendingUsers.map(user => (
+                {pendingUsers && pendingUsers.length > 0 ? pendingUsers.map(user => (
                     <div key={user.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
                         <div>
                             <div className="font-medium">{user.name}</div>
                             <div className="text-sm text-muted-foreground flex items-center gap-2">{user.email} <Badge variant="outline">{user.role}</Badge></div>
                         </div>
                         <div className="flex gap-2">
-                            <Button variant="outline" size="icon" className="h-8 w-8 border-green-500 text-green-500 hover:bg-green-500 hover:text-white" onClick={() => handleApproval(user.id, true)}>
+                            <Button variant="outline" size="icon" className="h-8 w-8 border-green-500 text-green-500 hover:bg-green-500 hover:text-white" onClick={() => handleApproval(user.id, user.name, true)}>
                                 <Check className="h-4 w-4" />
                             </Button>
-                             <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleApproval(user.id, false)}>
+                             <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleApproval(user.id, user.name, false)}>
                                 <X className="h-4 w-4" />
                             </Button>
                         </div>
@@ -153,12 +157,12 @@ export default function AdminDashboard() {
                 <CardDescription>Address student queries and issues.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {supportTickets.slice(0, 3).map(ticket => (
+                {recentTickets?.slice(0, 3).map(ticket => (
                     <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
                         <div>
-                            <div className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.student}</span></div>
+                            <div className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.studentName}</span></div>
                             <ClientOnly>
-                               <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {formatDistanceToNow(ticket.submitted, { addSuffix: true })}</p>
+                               <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : '...'}</p>
                             </ClientOnly>
                         </div>
                         <div className="flex items-center gap-2">
@@ -171,11 +175,12 @@ export default function AdminDashboard() {
                         </div>
                     </div>
                 ))}
-                 {supportTickets.length > 3 && (
+                 {recentTickets && recentTickets.length > 3 && (
                     <Link href="/admin/support" className="text-sm font-medium text-primary hover:underline">
                         View all tickets
                     </Link>
                 )}
+                 {!recentTickets?.length && <p className="text-center py-4 text-muted-foreground">No support tickets found.</p>}
             </CardContent>
         </Card>
 

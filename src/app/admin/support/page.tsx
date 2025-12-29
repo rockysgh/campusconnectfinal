@@ -32,7 +32,7 @@ import {
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
 import { Edit, Trash2, ArrowLeft, Eye } from "lucide-react";
-import { supportTickets as initialTickets, Ticket } from "@/lib/placeholder-data";
+import { type Ticket } from "@/lib/placeholder-data";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useSearchParams } from 'next/navigation';
@@ -40,21 +40,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
+import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { collection, updateDoc, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
+
 
 const statuses: Ticket['status'][] = ['Open', 'In Progress', 'Closed'];
-const categories = ["Academic", "Technical", "Library", "Placements", "General", "Finance"];
 
 export default function SupportManagementPage() {
     const { toast } = useToast();
     const searchParams = useSearchParams();
-    const [tickets, setTickets] = useState<Ticket[]>(initialTickets);
+    const firestore = useFirestore();
+    const universityId = 'university-1';
+
+    const ticketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`), orderBy("submitted", "desc")), [firestore, universityId]);
+    const { data: tickets, isLoading } = useCollection<Ticket>(ticketsQuery);
+
     const [editingTicket, setEditingTicket] = useState<Ticket | null>(null);
     const [viewingTicket, setViewingTicket] = useState<Ticket | null>(null);
     const [ticketToDelete, setTicketToDelete] = useState<Ticket | null>(null);
 
     useEffect(() => {
         const ticketId = searchParams.get('ticketId');
-        if (ticketId) {
+        if (ticketId && tickets) {
             const ticket = tickets.find(t => t.id === ticketId);
             if (ticket) {
                 setViewingTicket(ticket);
@@ -63,27 +70,37 @@ export default function SupportManagementPage() {
     }, [searchParams, tickets]);
 
 
-    const handleUpdateTicket = (e: React.FormEvent<HTMLFormElement>) => {
+    const handleUpdateTicket = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
-        if (!editingTicket) return;
+        if (!editingTicket || !editingTicket.id) return;
         
         const form = e.currentTarget;
-        const updatedTicket: Ticket = {
-            ...editingTicket,
+        const updatedData = {
             title: (form.elements.namedItem('title') as HTMLInputElement).value,
             description: (form.elements.namedItem('description') as HTMLTextAreaElement).value,
             status: (document.querySelector('[name="status"]') as HTMLInputElement).value as Ticket['status'],
         };
-        setTickets(tickets.map(t => t.id === updatedTicket.id ? updatedTicket : t));
-        toast({ title: "Ticket Updated", description: `Ticket #${updatedTicket.id} has been updated.` });
-        setEditingTicket(null);
+        
+        try {
+            const ticketDocRef = doc(firestore, `universities/${universityId}/tickets`, editingTicket.id);
+            await updateDoc(ticketDocRef, updatedData);
+            toast({ title: "Ticket Updated", description: `Ticket #${editingTicket.id.substring(0, 5)} has been updated.` });
+            setEditingTicket(null);
+        } catch(error: any) {
+            toast({ title: "Error Updating Ticket", description: error.message, variant: "destructive" });
+        }
     }
     
-    const handleDeleteTicket = () => {
-        if (!ticketToDelete) return;
-        setTickets(tickets.filter(t => t.id !== ticketToDelete.id));
-        toast({ title: "Ticket Deleted", description: `Ticket #${ticketToDelete.id} has been removed.`, variant: "destructive" });
-        setTicketToDelete(null);
+    const handleDeleteTicket = async () => {
+        if (!ticketToDelete || !ticketToDelete.id) return;
+        
+        try {
+            await deleteDoc(doc(firestore, `universities/${universityId}/tickets`, ticketToDelete.id));
+            toast({ title: "Ticket Deleted", description: `Ticket #${ticketToDelete.id.substring(0, 5)} has been removed.`, variant: "destructive" });
+            setTicketToDelete(null);
+        } catch (error: any) {
+            toast({ title: "Error Deleting Ticket", description: error.message, variant: "destructive" });
+        }
     }
 
   return (
@@ -118,13 +135,14 @@ export default function SupportManagementPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {tickets.map(ticket => (
+                        {isLoading && <TableRow><TableCell colSpan={7} className="text-center">Loading tickets...</TableCell></TableRow>}
+                        {tickets?.map(ticket => (
                             <TableRow key={ticket.id}>
-                                <TableCell className="font-medium">#{ticket.id.split('-')[1]}</TableCell>
+                                <TableCell className="font-medium">#{ticket.id?.substring(0,5)}</TableCell>
                                 <TableCell>{ticket.title}</TableCell>
-                                <TableCell>{ticket.student}</TableCell>
+                                <TableCell>{ticket.studentName}</TableCell>
                                 <TableCell><Badge variant="outline">{ticket.category}</Badge></TableCell>
-                                <TableCell><ClientOnly>{format(ticket.submitted, "PPP")}</ClientOnly></TableCell>
+                                <TableCell><ClientOnly>{ticket.submitted ? format(ticket.submitted.toDate(), "PPP") : '...'}</ClientOnly></TableCell>
                                 <TableCell>
                                     <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>
                                         {ticket.status}
@@ -137,14 +155,14 @@ export default function SupportManagementPage() {
                                         </DialogTrigger>
                                         <DialogContent>
                                             <DialogHeader>
-                                                <DialogTitle>Ticket Details: #{viewingTicket?.id.split('-')[1]}</DialogTitle>
+                                                <DialogTitle>Ticket Details: #{viewingTicket?.id?.substring(0,5)}</DialogTitle>
                                                 <DialogDescription>{viewingTicket?.title}</DialogDescription>
                                             </DialogHeader>
                                             <div className="space-y-4 py-4">
-                                                <p><strong>Student:</strong> {viewingTicket?.student}</p>
+                                                <p><strong>Student:</strong> {viewingTicket?.studentName}</p>
                                                 <p><strong>Category:</strong> {viewingTicket?.category}</p>
                                                 <p><strong>Status:</strong> {viewingTicket?.status}</p>
-                                                <p><strong>Submitted:</strong> <ClientOnly>{viewingTicket ? format(viewingTicket.submitted, "PPP p") : ''}</ClientOnly></p>
+                                                <p><strong>Submitted:</strong> <ClientOnly>{viewingTicket?.submitted ? format(viewingTicket.submitted.toDate(), "PPP p") : ''}</ClientOnly></p>
                                                 <div className="p-3 bg-muted rounded-md"><p className="text-sm">{viewingTicket?.description}</p></div>
                                             </div>
                                         </DialogContent>
@@ -157,7 +175,7 @@ export default function SupportManagementPage() {
                                         </DialogTrigger>
                                         <DialogContent>
                                             <DialogHeader>
-                                                <DialogTitle>Edit Ticket: #{editingTicket?.id.split('-')[1]}</DialogTitle>
+                                                <DialogTitle>Edit Ticket: #{editingTicket?.id?.substring(0,5)}</DialogTitle>
                                             </DialogHeader>
                                              <form onSubmit={handleUpdateTicket} className="space-y-4">
                                                 <div className="space-y-2">
@@ -195,7 +213,7 @@ export default function SupportManagementPage() {
                                         <DialogContent>
                                             <DialogHeader>
                                                 <DialogTitle>Are you sure?</DialogTitle>
-                                                <DialogDescription>This action cannot be undone. This will permanently delete the ticket #{ticketToDelete?.id.split('-')[1]}.</DialogDescription>
+                                                <DialogDescription>This action cannot be undone. This will permanently delete the ticket #{ticketToDelete?.id?.substring(0,5)}.</DialogDescription>
                                             </DialogHeader>
                                             <DialogFooter>
                                                 <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
@@ -208,6 +226,7 @@ export default function SupportManagementPage() {
                         ))}
                     </TableBody>
                 </Table>
+                 {!isLoading && !tickets?.length && <p className="text-center py-4">No support tickets found.</p>}
             </CardContent>
         </Card>
       </main>
