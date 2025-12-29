@@ -8,7 +8,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { user as placeholderUser } from '@/lib/placeholder-data';
 import { ArrowLeft, Edit, Mail, MapPin, Phone, Save, User, Building2, Calendar } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -29,7 +28,7 @@ export default function ProfilePage() {
     const [firstName, setFirstName] = useState('');
     const [lastName, setLastName] = useState('');
     const [email, setEmail] = useState('');
-    const [avatarUrl, setAvatarUrl] = useState(placeholderUser.avatar);
+    const [avatarUrl, setAvatarUrl] = useState('');
     const [userRole, setUserRole] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     
@@ -39,7 +38,7 @@ export default function ProfilePage() {
         
         const storedName = localStorage.getItem('userName') || '';
         const storedEmail = localStorage.getItem('userEmail') || '';
-        const storedAvatar = localStorage.getItem('userAvatar') || placeholderUser.avatar;
+        const storedAvatar = localStorage.getItem('userAvatar') || `https://picsum.photos/seed/${storedEmail}/100/100`;
 
         setFirstName(storedName.split(' ')[0] || '');
         setLastName(storedName.split(' ').slice(1).join(' ') || '');
@@ -334,4 +333,5 @@ PHY101: Physics for Computer Science"
         </main>
     </div>
   );
-}
+
+    
