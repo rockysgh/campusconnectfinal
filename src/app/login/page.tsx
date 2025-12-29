@@ -43,21 +43,33 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
 
    useEffect(() => {
-    if (!isUserLoading && firebaseUser) {
-        // User is already logged in, redirect them.
-        handleSuccessfulLogin(firebaseUser.uid);
-    }
-  }, [firebaseUser, isUserLoading]);
-
+    // This effect is tricky with the new 2FA flow.
+    // If a user is logged in but hasn't passed 2FA, they should be redirected to /verify-login.
+    // However, a simple check like this will create a redirect loop if they are already on /login.
+    // For now, we clear any pending 2FA if the user navigates back to login.
+    sessionStorage.removeItem('pending-2fa-userId');
+    sessionStorage.removeItem('pending-2fa-role');
+  }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
+    if (!role) {
+      toast({
+        title: "Role Not Selected",
+        description: "Please select your role to continue.",
+        variant: "destructive"
+      });
+      setIsLoading(false);
+      return;
+    }
+
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const loggedInUser = userCredential.user;
 
+        // Student Email Verification Check
         if (role === 'Student' && !loggedInUser.emailVerified) {
              toast({
                 title: "Email Not Verified",
@@ -70,82 +82,75 @@ export default function LoginPage() {
             return;
         }
 
-        await handleSuccessfulLogin(loggedInUser.uid);
+        // Check user document for role and status
+        const userDocRef = doc(firestore, 'users', loggedInUser.uid);
+        const userDoc = await getDoc(userDocRef);
+
+        if (!userDoc.exists()) {
+            throw new Error("User profile not found.");
+        }
+
+        const userData = userDoc.data() as User;
+
+        if (userData.role !== role) {
+            throw new Error("Role mismatch. Please select the correct role.");
+        }
+
+        if (userData.status !== 'Active') {
+            const statusMessage = userData.status === 'Pending' 
+                ? "Your account is awaiting admin approval."
+                : "Your account access has been denied.";
+            throw new Error(statusMessage);
+        }
+
+        // Store user data in localStorage for app-wide access
+        localStorage.setItem('userName', userData.name);
+        localStorage.setItem('userEmail', userData.email || '');
+        localStorage.setItem('userRole', userData.role);
+        if (userData.avatar) localStorage.setItem('userAvatar', userData.avatar);
+        if (userData.role === 'Society Head' && userData.societyName) {
+            localStorage.setItem('userSociety', userData.societyName);
+        } else {
+            localStorage.removeItem('userSociety');
+        }
+        window.dispatchEvent(new Event('storage'));
+
+        // If user is Admin, bypass 2FA and redirect to dashboard directly.
+        if (role === 'Admin') {
+            router.push('/admin-dashboard');
+        } else {
+            // For all other roles, start the 2FA process.
+            sessionStorage.setItem('pending-2fa-userId', loggedInUser.uid);
+            sessionStorage.setItem('pending-2fa-role', role);
+            
+            // In a real app, you would trigger a backend function here to send the code.
+            console.log("Simulating sending 2FA code for user:", loggedInUser.uid);
+            toast({
+                title: "Verification Required",
+                description: "A verification code has been sent to your email. (Hint: use 123456)"
+            });
+
+            router.push('/verify-login');
+        }
+
     } catch (error: any) {
         console.error("Login error:", error);
         toast({
             title: "Login Failed",
-            description: "Invalid credentials or role. Please check your details and try again.",
+            description: error.message || "Invalid credentials or role. Please check your details and try again.",
             variant: "destructive"
         });
+        // Ensure user is signed out on failure
+        if (auth.currentUser) {
+           await auth.signOut();
+        }
     } finally {
         setIsLoading(false);
     }
   };
 
-  const handleSuccessfulLogin = async (userId: string) => {
-      if (!role) {
-           toast({
-              title: "Role Not Selected",
-              description: "Please select your role to continue.",
-              variant: "destructive"
-          });
-          if(auth.currentUser) await auth.signOut();
-          return;
-      }
 
-      const userDocRef = doc(firestore, 'users', userId);
-      const userDoc = await getDoc(userDocRef);
-
-      if (userDoc.exists()) {
-          const user = userDoc.data() as User;
-          if (user.role !== role) {
-              toast({
-                  title: "Role Mismatch",
-                  description: "Please select the correct role for this account.",
-                  variant: "destructive"
-              });
-              // Log out the user if role doesn't match
-              await auth.signOut();
-              return;
-          }
-
-          if (user.status === 'Active') {
-              localStorage.setItem('userName', user.name);
-              localStorage.setItem('userEmail', user.email);
-              localStorage.setItem('userRole', user.role);
-              if (user.avatar) localStorage.setItem('userAvatar', user.avatar);
-              if (user.role === 'Society Head' && user.societyName) {
-                  localStorage.setItem('userSociety', user.societyName);
-              } else {
-                  localStorage.removeItem('userSociety');
-              }
-              window.dispatchEvent(new Event('storage'));
-
-              switch (user.role) {
-                  case 'Student': router.push('/dashboard'); break;
-                  case 'Faculty': router.push('/faculty-dashboard'); break;
-                  case 'Admin': router.push('/admin-dashboard'); break;
-                  case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
-                  case 'Society Head': router.push('/society-head-dashboard'); break;
-                  case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
-                  case 'Library Head': router.push('/library-head-dashboard'); break;
-                  default: router.push('/dashboard'); break;
-              }
-          } else if (user.status === 'Pending') {
-              toast({ title: "Account Pending", description: "Your account is awaiting admin approval." });
-              await auth.signOut();
-          } else if (user.status === 'Denied') {
-              toast({ title: "Access Denied", description: "Your registration was not approved.", variant: "destructive" });
-              await auth.signOut();
-          }
-      } else {
-          toast({ title: "Login Failed", description: "User profile not found.", variant: "destructive" });
-          await auth.signOut();
-      }
-  }
-
-  if (isUserLoading || firebaseUser) {
+  if (isUserLoading) {
       return <div className="flex min-h-screen items-center justify-center bg-background p-4">Loading...</div>;
   }
 
@@ -252,9 +257,8 @@ export default function LoginPage() {
          <Image
           src="https://images.unsplash.com/photo-1523050854058-8df90110c9f1?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
           alt="Image"
-          layout="fill"
-          objectFit="cover"
-          className="dark:brightness-[0.2] dark:grayscale"
+          fill
+          className="object-cover"
         />
         <div className="absolute bottom-8 left-8 right-8 p-8 bg-black/50 text-white rounded-lg backdrop-blur-sm">
             <h2 className="text-3xl font-bold">The Future of Campus Life is Here</h2>
@@ -265,3 +269,5 @@ export default function LoginPage() {
     </div>
   );
 }
+
+    
