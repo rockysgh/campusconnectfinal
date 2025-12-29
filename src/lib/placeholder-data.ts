@@ -27,11 +27,14 @@ export type Resource = {
     id?: string;
     title: string;
     type: 'Study Material' | 'Official Document';
-    category: 'Notes' | 'Past Papers' | 'Syllabus' | 'Academic Calendar' | 'Forms' | 'Fee Structure';
+    category: 'Notes' | 'Past Papers' | 'Presentation' | 'Lab Manual' | 'Syllabus' | 'Academic Calendar' | 'Timetable' | 'Forms' | 'Fee Structure';
     uploadedBy: string;
     uploadDate: any; // Allow for server timestamp
     fileUrl: string;
     description: string;
+    subject?: string;
+    course?: string;
+    rating?: number;
 }
 
 export type Announcement = {
@@ -74,3 +77,5 @@ export type Event = {
     imageHint: string,
     description: string,
 }
+
+    
