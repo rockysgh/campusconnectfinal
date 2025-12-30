@@ -36,7 +36,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { useAuth } from "@/firebase/provider";
@@ -47,8 +47,16 @@ export default function UserManagementPage() {
     const { toast } = useToast();
     const auth = useAuth();
     const firestore = useFirestore();
-    const usersQuery = useMemoFirebase(() => collection(firestore, 'users'), [firestore]);
-    const { data: userList, isLoading } = useCollection<User>(usersQuery);
+    const { user, isUserLoading: isAuthLoading } = useUser();
+
+    const usersQuery = useMemoFirebase(() => {
+        // Only create the query if the user is authenticated (and is presumably an admin)
+        if (!user) return null;
+        return collection(firestore, 'users');
+    }, [firestore, user]);
+    
+    const { data: userList, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
+    const isLoading = isAuthLoading || isUsersLoading;
 
     const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -212,8 +220,8 @@ export default function UserManagementPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {isLoading && <TableRow><TableCell colSpan={5}>Loading users...</TableCell></TableRow>}
-                        {userList?.map(user => (
+                        {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Authenticating and loading users...</TableCell></TableRow>}
+                        {!isLoading && userList?.map(user => (
                             <TableRow key={user.id}>
                                 <TableCell className="font-medium">{user.name}</TableCell>
                                 <TableCell>{user.email}</TableCell>
