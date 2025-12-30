@@ -17,10 +17,10 @@ const facultyNavItems = [
   { href: '/faculty-dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/faculty/courses', icon: BookOpen, label: 'My Courses' },
   { href: '/faculty/students', icon: Users, label: 'My Students' },
-  { href: '/announcements', icon: Megaphone, label: 'Announcements' },
-  { href: '/events', icon: CalendarDays, label: 'Events' },
-  { href: '/support', icon: LifeBuoy, label: 'Student Queries' },
-  { href: '/resources', icon: BookOpen, label: 'Resources' },
+  { href: '/faculty/announcements', icon: Megaphone, label: 'Announcements' },
+  { href: '/faculty/events', icon: CalendarDays, label: 'Events' },
+  { href: '/faculty/support', icon: LifeBuoy, label: 'Student Queries' },
+  { href: '/faculty/resources', icon: BookOpen, label: 'Resources' },
 ];
 
 export function FacultyNav() {
