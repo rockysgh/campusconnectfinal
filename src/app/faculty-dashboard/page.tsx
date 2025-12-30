@@ -3,13 +3,13 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Users, ClipboardCheck, Megaphone, LifeBuoy } from "lucide-react";
+import { BookOpen, Users, LifeBuoy, Calendar } from "lucide-react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { type Ticket } from "@/lib/placeholder-data";
-import { collection, query, where, limit } from "firebase/firestore";
+import { type Ticket, type Event } from "@/lib/placeholder-data";
+import { collection, query, where, limit, collectionGroup } from "firebase/firestore";
 import { ClientOnly } from "@/components/ClientOnly";
 
 
@@ -17,12 +17,17 @@ export default function FacultyDashboard() {
   const firestore = useFirestore();
   const universityId = 'university-1'; // Hardcoded for now
 
-  // In a real app, you'd probably have a "facultyId" field on tickets
   const openTicketsQuery = useMemoFirebase(() => 
-    query(collection(firestore, `universities/${universityId}/tickets`), where('category', '==', 'Academic'), where('status', '==', 'Open'), limit(5)),
+    query(collection(firestore, `universities/${universityId}/tickets`), where('category', '==', 'Academic'), where('status', '==', 'Open'), limit(3)),
     [firestore, universityId]
   );
   const { data: supportTickets } = useCollection<Ticket>(openTicketsQuery);
+
+  const upcomingEventsQuery = useMemoFirebase(() => 
+    query(collectionGroup(firestore, 'events'), limit(3)),
+    [firestore]
+  );
+  const { data: upcomingEvents } = useCollection<Event>(upcomingEventsQuery);
 
 
   return (
@@ -31,23 +36,23 @@ export default function FacultyDashboard() {
       <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
         <div>
           <h1 className="text-3xl font-headline font-bold">Faculty Dashboard</h1>
-          <p className="text-muted-foreground">Manage your courses, students, and announcements.</p>
+          <p className="text-muted-foreground">Manage your courses, students, and academic responsibilities.</p>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Courses</CardTitle>
+              <CardTitle className="text-sm font-medium">My Courses</CardTitle>
               <BookOpen className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">4</div>
-              <p className="text-xs text-muted-foreground">This semester</p>
+              <p className="text-xs text-muted-foreground">Active this semester</p>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+              <CardTitle className="text-sm font-medium">My Students</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -57,7 +62,7 @@ export default function FacultyDashboard() {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Open Academic Queries</CardTitle>
+              <CardTitle className="text-sm font-medium">Student Queries</CardTitle>
               <LifeBuoy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
@@ -67,18 +72,20 @@ export default function FacultyDashboard() {
           </Card>
            <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Announcements</CardTitle>
-              <Megaphone className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">Upcoming Events</CardTitle>
+              <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">3</div>
-              <p className="text-xs text-muted-foreground">Sent this week</p>
+              <div className="text-2xl font-bold">{upcomingEvents?.length || 0}</div>
+              <Link href="/events" className="text-xs text-muted-foreground underline">
+                View all campus events
+              </Link>
             </CardContent>
           </Card>
         </div>
         
-        <div className="grid gap-6 md:grid-cols-2">
-            <Card>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
                 <CardHeader>
                     <CardTitle>My Courses</CardTitle>
                     <CardDescription>An overview of your courses for the current semester.</CardDescription>
@@ -92,7 +99,7 @@ export default function FacultyDashboard() {
                             </div>
                             <div className="flex gap-2">
                                 <Button variant="outline" size="sm">View Roster</Button>
-                                <Button variant="default" size="sm">Open Gradebook</Button>
+                                <Button variant="default" size="sm">Gradebook</Button>
                             </div>
                         </div>
                     ))}
@@ -113,14 +120,43 @@ export default function FacultyDashboard() {
                                 </ClientOnly>
                             </div>
                             <div className="flex items-center gap-2">
-                                <Badge variant="default">{ticket.status}</Badge>
-                                <Button variant="outline" size="sm">Respond</Button>
+                                <Button variant="outline" size="sm" asChild>
+                                  <Link href="/admin/support">Respond</Link>
+                                </Button>
                             </div>
                         </div>
                     )) : <p className="text-sm text-muted-foreground text-center py-4">No open academic queries.</p>}
                 </CardContent>
             </Card>
         </div>
+         <Card>
+            <CardHeader>
+                <CardTitle>Upcoming Campus Events</CardTitle>
+                <CardDescription>Stay informed about what's happening around campus.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+                {upcomingEvents && upcomingEvents.length > 0 ? upcomingEvents.map(event => (
+                    <div key={event.id} className="flex items-center justify-between p-3 rounded-lg border">
+                        <div>
+                            <p className="font-medium">{event.title} <span className="text-muted-foreground font-normal">by {event.society}</span></p>
+                            <ClientOnly>
+                                <p className="text-sm text-muted-foreground">{event.date ? formatDistanceToNow(event.date.toDate(), { addSuffix: true }) : ''}</p>
+                            </ClientOnly>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <Button variant="outline" size="sm" asChild>
+                                <Link href={`/events/${event.id}`}>View Details</Link>
+                            </Button>
+                        </div>
+                    </div>
+                )) : <p className="text-sm text-muted-foreground text-center py-4">No upcoming events.</p>}
+                 {upcomingEvents && upcomingEvents.length > 0 && (
+                    <Link href="/events" className="text-sm font-medium text-primary hover:underline">
+                        View all events
+                    </Link>
+                )}
+            </CardContent>
+        </Card>
       </main>
     </div>
   );
