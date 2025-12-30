@@ -17,7 +17,7 @@
  *
  * Key Security Decisions:
  * - User Enumeration Disabled: Listing the entire `/users` collection is explicitly disallowed
- *   to protect user privacy.
+ *   to protect user privacy, except for administrators.
  * - Public Read, Secure Writes: University-related content is publicly readable, but write
  *   operations are disabled by default until an ownership field (e.g., `creatorId`) or an
  *   admin role system is defined in the data model. This prevents unauthorized content creation.
@@ -67,6 +67,15 @@ service cloud.firestore {
     function isExistingOwner(userId) { return isOwner(userId) && isExistingDoc(); }
 
     /**
+     * Checks if the requesting user has an 'Admin' or 'SuperAdmin' role.
+     * This performs a document read, so it should be used on rules that are not frequently evaluated.
+     */
+    function isAdmin() {
+      let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return isSignedIn() && (userRole == 'Admin' || userRole == 'SuperAdmin');
+    }
+
+    /**
      * Checks if the requesting user has an 'admin' or 'owner' role in a society's members map.
      * Assumes a society document has a map like: `members: { 'uid1': 'owner', 'uid2': 'member' }`
      */
@@ -82,14 +91,14 @@ service cloud.firestore {
      * @path /users/{userId}
      * @allow (create) A new user signing up: `auth.uid == userId`.
      * @deny (get) Another user trying to read this profile: `auth.uid != userId`.
-     * @principle Restricts access to a user's own data tree.
+     * @principle Restricts access to a user's own data tree, but allows admins to list users.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId);
-      allow list: if false;
-      allow create: if isOwner(userId);
-      allow update: if isOwner(userId);
-      allow delete: if false;
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(userId) || isAdmin();
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
     }
     
     match /jobs/{jobId} {
@@ -206,3 +215,5 @@ service cloud.firestore {
     }
   }
 }
+
+    
