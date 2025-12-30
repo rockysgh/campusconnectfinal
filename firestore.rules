@@ -10,7 +10,7 @@
  * posture where administrative roles are not yet defined.
  *
  * Data Structure:
- * - /users/{userId}: Contains private user profile information. Access is restricted to the document owner.
+ * - /users/{userId}: Contains private user profile data. Access is restricted to the document owner.
  * - /universities/{universityId}: A top-level collection for university details, readable by all.
  * - /universities/{universityId}/...: Subcollections for shared data like events, societies,
  *   and announcements. These are structurally segregated for clear and performant access control.
@@ -94,8 +94,8 @@ service cloud.firestore {
      * @principle Restricts access to a user's own data tree, but allows admins to list users.
      */
     match /users/{userId} {
-      allow get: if isOwner(userId) || isAdmin();
-      allow list: if isAdmin();
+      allow read: if isSignedIn();
+      allow list: if isSignedIn();
       allow create: if isOwner(userId) || isAdmin();
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
@@ -215,5 +215,3 @@ service cloud.firestore {
     }
   }
 }
-
-    

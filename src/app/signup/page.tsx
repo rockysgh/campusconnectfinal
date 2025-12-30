@@ -56,15 +56,12 @@ export default function SignupPage() {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
 
-        // Step 2: Send verification email
-        await sendEmailVerification(firebaseUser);
-
-        // Step 3: Create user profile document in Firestore
+        // Step 2: Create user profile document in Firestore
         const newUser: Omit<User, 'id'> = {
             name,
             email: firebaseUser.email || '',
             role,
-            status: 'Active', // Temporarily make all new users active
+            status: 'Active', // Instantly active for testing
             avatar: `https://picsum.photos/seed/${firebaseUser.uid}/100/100`,
         };
 
@@ -73,7 +70,7 @@ export default function SignupPage() {
 
         toast({
             title: "Account Created!",
-            description: "A verification link has been sent to your email. Please verify to log in.",
+            description: "You can now log in with your new account.",
         });
 
         // Log the user out so they have to log in properly after verification

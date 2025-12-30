@@ -68,19 +68,6 @@ export default function LoginPage() {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const loggedInUser = userCredential.user;
 
-        // Student Email Verification Check
-        if (role === 'Student' && !loggedInUser.emailVerified) {
-             toast({
-                title: "Email Not Verified",
-                description: "Please check your inbox to verify your email address. You can request a new verification link if needed.",
-                variant: "destructive",
-                action: <Button onClick={() => sendEmailVerification(loggedInUser)}>Resend Email</Button>
-            });
-            await auth.signOut();
-            setIsLoading(false);
-            return;
-        }
-
         // Check user document for role and status
         const userDocRef = doc(firestore, 'users', loggedInUser.uid);
         const userDoc = await getDoc(userDocRef);
@@ -95,13 +82,6 @@ export default function LoginPage() {
             throw new Error("Role mismatch. Please select the correct role.");
         }
 
-        if (userData.status !== 'Active') {
-            const statusMessage = userData.status === 'Pending' 
-                ? "Your account is awaiting admin approval."
-                : "Your account access has been denied.";
-            throw new Error(statusMessage);
-        }
-
         // Store user data in localStorage for app-wide access
         localStorage.setItem('userName', userData.name);
         localStorage.setItem('userEmail', userData.email || '');
@@ -114,22 +94,16 @@ export default function LoginPage() {
         }
         window.dispatchEvent(new Event('storage'));
 
-        // If user is Admin, bypass 2FA and redirect to dashboard directly.
-        if (role === 'Admin') {
-            router.push('/admin-dashboard');
-        } else {
-            // For all other roles, start the 2FA process.
-            sessionStorage.setItem('pending-2fa-userId', loggedInUser.uid);
-            sessionStorage.setItem('pending-2fa-role', role);
-            
-            // In a real app, you would trigger a backend function here to send the code.
-            console.log("Simulating sending 2FA code for user:", loggedInUser.uid);
-            toast({
-                title: "Verification Required",
-                description: "A verification code has been sent to your email. (Hint: use 123456)"
-            });
-
-            router.push('/verify-login');
+        // Redirect to the appropriate dashboard based on the role
+        switch (role) {
+            case 'Student': router.push('/dashboard'); break;
+            case 'Faculty': router.push('/faculty-dashboard'); break;
+            case 'Admin': router.push('/admin-dashboard'); break;
+            case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
+            case 'Society Head': router.push('/society-head-dashboard'); break;
+            case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
+            case 'Library Head': router.push('/library-head-dashboard'); break;
+            default: router.push('/login'); break; // Fallback to login
         }
 
     } catch (error: any) {
