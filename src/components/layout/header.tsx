@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { ThemeToggle } from '../theme-toggle';
 import { Nav, MobileNav } from '@/app/dashboard/components/nav';
 import { AdminNav, AdminMobileNav } from '@/app/admin-dashboard/components/admin-nav';
+import { FacultyNav, FacultyMobileNav } from '@/app/faculty-dashboard/components/faculty-nav';
 
 export function AppHeader() {
   const router = useRouter();
@@ -78,9 +79,21 @@ export function AppHeader() {
     }
   }
 
-  const isAdminPage = pathname.startsWith('/admin') && userRole === 'Admin';
-  const CurrentNav = isAdminPage ? AdminNav : Nav;
-  const CurrentMobileNav = isAdminPage ? AdminMobileNav : MobileNav;
+  const isRolePage = (role: string) => {
+    switch(role) {
+        case 'Admin': return pathname.startsWith('/admin');
+        case 'Faculty': return pathname.startsWith('/faculty');
+        default: return false;
+    }
+  }
+
+  const getNav = () => {
+    if (userRole === 'Admin') return { Nav: AdminNav, MobileNav: AdminMobileNav };
+    if (userRole === 'Faculty') return { Nav: FacultyNav, MobileNav: FacultyMobileNav };
+    return { Nav: Nav, MobileNav: MobileNav };
+  }
+
+  const { Nav: CurrentNav, MobileNav: CurrentMobileNav } = getNav();
 
   return (
     <header className="flex h-16 items-center gap-4 border-b bg-card px-4 lg:px-6 sticky top-0 z-30">

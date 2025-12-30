@@ -3,9 +3,8 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Users, LifeBuoy, Calendar } from "lucide-react";
+import { BookOpen, Users, LifeBuoy, Calendar, Megaphone } from "lucide-react";
 import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { type Ticket, type Event } from "@/lib/placeholder-data";
@@ -47,7 +46,9 @@ export default function FacultyDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">4</div>
-              <p className="text-xs text-muted-foreground">Active this semester</p>
+               <Link href="#" className="text-xs text-muted-foreground underline">
+                Active this semester
+              </Link>
             </CardContent>
           </Card>
           <Card>
@@ -57,7 +58,9 @@ export default function FacultyDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">128</div>
-              <p className="text-xs text-muted-foreground">Across all courses</p>
+              <Link href="#" className="text-xs text-muted-foreground underline">
+                Across all courses
+              </Link>
             </CardContent>
           </Card>
           <Card>
@@ -67,7 +70,9 @@ export default function FacultyDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{supportTickets?.length || 0}</div>
-              <p className="text-xs text-muted-foreground">Awaiting your response</p>
+              <Link href="/support" className="text-xs text-muted-foreground underline">
+                Awaiting your response
+              </Link>
             </CardContent>
           </Card>
            <Card>
@@ -87,22 +92,26 @@ export default function FacultyDashboard() {
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             <Card className="lg:col-span-2">
                 <CardHeader>
-                    <CardTitle>My Courses</CardTitle>
-                    <CardDescription>An overview of your courses for the current semester.</CardDescription>
+                    <CardTitle>Quick Actions</CardTitle>
+                    <CardDescription>Quick access to your primary academic management tools.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                    {['Data Structures & Algorithms', 'Operating Systems', 'Database Management', 'Intro to AI'].map(course => (
-                         <div key={course} className="flex items-center justify-between p-3 rounded-lg border">
-                            <div>
-                                <p className="font-medium">{course}</p>
-                                <p className="text-sm text-muted-foreground">CS-301 • Mon/Wed 10:00 AM</p>
-                            </div>
-                            <div className="flex gap-2">
-                                <Button variant="outline" size="sm">View Roster</Button>
-                                <Button variant="default" size="sm">Gradebook</Button>
-                            </div>
-                        </div>
-                    ))}
+                <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                     <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                        <BookOpen className="h-8 w-8" />
+                        <span className="font-medium">My Courses</span>
+                    </Link>
+                     <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                        <Users className="h-8 w-8" />
+                        <span className="font-medium">My Students</span>
+                    </Link>
+                     <Link href="/support" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                        <LifeBuoy className="h-8 w-8" />
+                        <span className="font-medium">Student Queries</span>
+                    </Link>
+                     <Link href="/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                        <Megaphone className="h-8 w-8" />
+                        <span className="font-medium">Announcements</span>
+                    </Link>
                 </CardContent>
             </Card>
              <Card>
@@ -126,6 +135,11 @@ export default function FacultyDashboard() {
                             </div>
                         </div>
                     )) : <p className="text-sm text-muted-foreground text-center py-4">No open academic queries.</p>}
+                     {supportTickets && supportTickets.length > 0 && (
+                        <Link href="/support" className="text-sm font-medium text-primary hover:underline">
+                            View all queries
+                        </Link>
+                    )}
                 </CardContent>
             </Card>
         </div>
