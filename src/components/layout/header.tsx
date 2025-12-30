@@ -19,6 +19,8 @@ export function AppHeader() {
   const [userName, setUserName] = useState('User');
   const [userAvatar, setUserAvatar] = useState('https://picsum.photos/seed/user1/100/100');
   const [userRole, setUserRole] = useState<string | null>(null);
+  const [userDepartment, setUserDepartment] = useState<string | null>(null);
+  const [userTeacherId, setUserTeacherId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadUserData = () => {
@@ -33,6 +35,13 @@ export function AppHeader() {
       const storedRole = localStorage.getItem('userRole');
       if (storedRole) {
         setUserRole(storedRole);
+        if (storedRole === 'Faculty') {
+            // Mock data for faculty - in a real app this would come from user profile
+            const dept = localStorage.getItem('userDepartment') || 'Computer Science';
+            const id = localStorage.getItem('userTeacherId') || 'T-CS-101';
+            setUserDepartment(dept);
+            setUserTeacherId(id);
+        }
       }
     };
 
@@ -50,11 +59,7 @@ export function AppHeader() {
   }, []);
 
   const handleLogout = () => {
-    localStorage.removeItem('userName');
-    localStorage.removeItem('userEmail');
-    localStorage.removeItem('userAvatar');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('userSociety');
+    localStorage.clear();
     window.dispatchEvent(new Event('storage'));
     router.push('/');
   };
@@ -76,14 +81,6 @@ export function AppHeader() {
         case 'Student':
         default:
             return '/dashboard';
-    }
-  }
-
-  const isRolePage = (role: string) => {
-    switch(role) {
-        case 'Admin': return pathname.startsWith('/admin');
-        case 'Faculty': return pathname.startsWith('/faculty');
-        default: return false;
     }
   }
 
@@ -134,7 +131,17 @@ export function AppHeader() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>{userName}</DropdownMenuLabel>
+            {userRole === 'Faculty' ? (
+                <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                        <p className="text-sm font-medium leading-none">{userName}</p>
+                        <p className="text-xs leading-none text-muted-foreground">{userDepartment}</p>
+                        <p className="text-xs leading-none text-muted-foreground">{userTeacherId}</p>
+                    </div>
+                </DropdownMenuLabel>
+            ) : (
+                <DropdownMenuLabel>{userName}</DropdownMenuLabel>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
             <DropdownMenuItem>Settings</DropdownMenuItem>

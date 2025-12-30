@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { ArrowLeft, Edit, Mail, MapPin, Phone, Save, User, Building2, Calendar } from 'lucide-react';
+import { ArrowLeft, Edit, Mail, MapPin, Phone, Save, User, Building2, Calendar, Fingerprint } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Textarea } from '@/components/ui/textarea';
@@ -107,6 +107,7 @@ export default function ProfilePage() {
     }
 
     const isSocietyHead = userRole === 'Society Head';
+    const isFaculty = userRole === 'Faculty';
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -213,54 +214,89 @@ export default function ProfilePage() {
                 <CardHeader>
                   <CardTitle>Academic Information</CardTitle>
                   <CardDescription>
-                    Update your academic details and course information
+                    {isFaculty ? "Update your academic details and course information" : "View your academic information"}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                        <div className="space-y-2">
-                            <Label htmlFor="department">Department</Label>
-                            <div className="relative">
-                                <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input id="department" defaultValue="Computer Science" className="pl-9" />
+                    { isFaculty ? (
+                        <>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <Label htmlFor="department">Department</Label>
+                                    <div className="relative">
+                                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input id="department" defaultValue="Computer Science" className="pl-9" />
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="teacher-id">Teacher ID</Label>
+                                    <div className="relative">
+                                        <Fingerprint className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input id="teacher-id" defaultValue="T-CS-101" className="pl-9" />
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="year-of-study">Year of Study</Label>
-                            <div className="relative">
-                                <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                                <Input id="year-of-study" type="number" defaultValue="1" className="pl-9" />
+                            <div className="space-y-2">
+                                <Label htmlFor="teaching-courses">Current Courses Taught</Label>
+                                <Textarea 
+                                    id="teaching-courses"
+                                    defaultValue="CS301: Advanced Algorithms
+CS402: Compilers
+CS501: Operating Systems"
+                                    rows={4}
+                                    className="resize-none"
+                                />
                             </div>
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="student-id">Student ID</Label>
-                             <Input id="student-id" defaultValue="CS2025001" />
-                        </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="batch">Batch</Label>
-                            <Input id="batch" defaultValue="2025-2029" />
-                        </div>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="current-courses">Current Courses</Label>
-                        <Textarea 
-                            id="current-courses"
-                            defaultValue="CS101: Introduction to Programming
+                        </>
+                    ) : (
+                         <>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div className="space-y-2">
+                                    <Label htmlFor="department">Department</Label>
+                                    <div className="relative">
+                                        <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input id="department" defaultValue="Computer Science" className="pl-9" readOnly />
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="year-of-study">Year of Study</Label>
+                                    <div className="relative">
+                                        <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                                        <Input id="year-of-study" type="number" defaultValue="1" className="pl-9" readOnly />
+                                    </div>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="student-id">Student ID</Label>
+                                    <Input id="student-id" defaultValue="CS2025001" readOnly/>
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="batch">Batch</Label>
+                                    <Input id="batch" defaultValue="2025-2029" readOnly/>
+                                </div>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="current-courses">Current Courses</Label>
+                                <Textarea 
+                                    id="current-courses"
+                                    defaultValue="CS101: Introduction to Programming
 CS102: Data Structures
 MATH101: Calculus I
 PHY101: Physics for Computer Science"
-                            rows={4}
-                            className="resize-none"
-                        />
-                    </div>
+                                    rows={4}
+                                    className="resize-none"
+                                    readOnly
+                                />
+                            </div>
+                        </>
+                    )}
                 </CardContent>
               </Card>
-              <div className="flex justify-end mt-6">
+               {isFaculty && <div className="flex justify-end mt-6">
                     <Button>
                         <Save className="mr-2 h-4 w-4"/>
-                        Save Changes
+                        Save Academic Info
                     </Button>
-                </div>
+                </div>}
             </TabsContent>
             )}
             {!isSocietyHead && (
