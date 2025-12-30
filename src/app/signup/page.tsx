@@ -136,7 +136,7 @@ export default function SignupPage() {
               <Input 
                 id="email" 
                 name="email" 
-                type="email" _
+                type="email"
                 placeholder="m@example.com" 
                 required 
                 value={email}
