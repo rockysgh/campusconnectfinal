@@ -1,3 +1,3 @@
-import AnnouncementsPage from "@/app/announcements/page";
+import AnnouncementsPage from "@/app/common/announcements/page";
 
 export default AnnouncementsPage;
