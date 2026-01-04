@@ -3,7 +3,7 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Users, LifeBuoy, Calendar, Megaphone } from "lucide-react";
+import { BookOpen, Users, LifeBuoy, Calendar, Megaphone, FileUp, UserCheck } from "lucide-react";
 import Link from "next/link";
 import { formatDistanceToNow } from "date-fns";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
@@ -27,6 +27,13 @@ export default function FacultyDashboard() {
     [firestore]
   );
   const { data: upcomingEvents } = useCollection<Event>(upcomingEventsQuery);
+  
+  // Mock data for courses
+  const myCourses = [
+      { id: "CS301", name: "Advanced Algorithms", studentCount: 45},
+      { id: "CS402", name: "Compilers", studentCount: 30},
+      { id: "CS501", name: "Operating Systems", studentCount: 53},
+  ];
 
 
   return (
@@ -46,7 +53,7 @@ export default function FacultyDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">4</div>
-               <Link href="#" className="text-xs text-muted-foreground underline">
+               <Link href="/faculty/courses" className="text-xs text-muted-foreground underline">
                 Active this semester
               </Link>
             </CardContent>
@@ -58,7 +65,7 @@ export default function FacultyDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">128</div>
-              <Link href="#" className="text-xs text-muted-foreground underline">
+              <Link href="/faculty/students" className="text-xs text-muted-foreground underline">
                 Across all courses
               </Link>
             </CardContent>
@@ -89,84 +96,68 @@ export default function FacultyDashboard() {
           </Card>
         </div>
         
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
+        <div className="grid gap-6 md:grid-cols-2">
+            <Card>
                 <CardHeader>
-                    <CardTitle>Quick Actions</CardTitle>
-                    <CardDescription>Quick access to your primary academic management tools.</CardDescription>
+                    <CardTitle>My Courses</CardTitle>
+                    <CardDescription>Quickly manage your courses, students, and attendance.</CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                     <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                        <BookOpen className="h-8 w-8" />
-                        <span className="font-medium">My Courses</span>
-                    </Link>
-                     <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                        <Users className="h-8 w-8" />
-                        <span className="font-medium">My Students</span>
-                    </Link>
-                     <Link href="/support" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                        <LifeBuoy className="h-8 w-8" />
-                        <span className="font-medium">Student Queries</span>
-                    </Link>
-                     <Link href="/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                        <Megaphone className="h-8 w-8" />
-                        <span className="font-medium">Announcements</span>
-                    </Link>
+                <CardContent className="space-y-4">
+                    {myCourses.map(course => (
+                        <div key={course.id} className="flex flex-wrap items-center justify-between gap-4 p-3 rounded-lg border">
+                            <div>
+                                <p className="font-medium">{course.name} <span className="text-muted-foreground">({course.id})</span></p>
+                                <p className="text-sm text-muted-foreground">{course.studentCount} Students</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <Button variant="outline" size="sm" asChild><Link href="/faculty/students"><Users className="mr-2 h-4 w-4" />Manage Roster</Link></Button>
+                                <Button variant="default" size="sm"><UserCheck className="mr-2 h-4 w-4" />Take Attendance</Button>
+                            </div>
+                        </div>
+                    ))}
                 </CardContent>
             </Card>
              <Card>
                 <CardHeader>
-                    <CardTitle>Student Queries</CardTitle>
-                    <CardDescription>Address academic queries from your students.</CardDescription>
+                    <CardTitle>Quick Actions</CardTitle>
+                    <CardDescription>Post announcements or upload materials.</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                    {supportTickets && supportTickets.length > 0 ? supportTickets.map(ticket => (
-                        <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
-                            <div>
-                                <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.studentName}</span></p>
-                                <ClientOnly>
-                                    <p className="text-sm text-muted-foreground">Submitted {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : ''}</p>
-                                </ClientOnly>
-                            </div>
-                            <div className="flex items-center gap-2">
-                                <Button variant="outline" size="sm" asChild>
-                                  <Link href="/admin/support">Respond</Link>
-                                </Button>
-                            </div>
-                        </div>
-                    )) : <p className="text-sm text-muted-foreground text-center py-4">No open academic queries.</p>}
-                     {supportTickets && supportTickets.length > 0 && (
-                        <Link href="/support" className="text-sm font-medium text-primary hover:underline">
-                            View all queries
-                        </Link>
-                    )}
+                <CardContent className="grid grid-cols-2 gap-4">
+                     <Link href="/admin/announcements" className="flex flex-col items-center justify-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors h-32">
+                        <Megaphone className="h-8 w-8" />
+                        <span className="font-medium">Post Announcement</span>
+                    </Link>
+                     <Link href="/resources" className="flex flex-col items-center justify-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors h-32">
+                        <FileUp className="h-8 w-8" />
+                        <span className="font-medium">Upload Resources</span>
+                    </Link>
                 </CardContent>
             </Card>
         </div>
          <Card>
             <CardHeader>
-                <CardTitle>Upcoming Campus Events</CardTitle>
-                <CardDescription>Stay informed about what's happening around campus.</CardDescription>
+                <CardTitle>Student Academic Queries</CardTitle>
+                <CardDescription>Address academic queries from your students.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {upcomingEvents && upcomingEvents.length > 0 ? upcomingEvents.map(event => (
-                    <div key={event.id} className="flex items-center justify-between p-3 rounded-lg border">
+                {supportTickets && supportTickets.length > 0 ? supportTickets.map(ticket => (
+                    <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
                         <div>
-                            <p className="font-medium">{event.title} <span className="text-muted-foreground font-normal">by {event.society}</span></p>
+                            <p className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.studentName}</span></p>
                             <ClientOnly>
-                                <p className="text-sm text-muted-foreground">{event.date ? formatDistanceToNow(event.date.toDate(), { addSuffix: true }) : ''}</p>
+                                <p className="text-sm text-muted-foreground">Submitted {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : ''}</p>
                             </ClientOnly>
                         </div>
                         <div className="flex items-center gap-2">
                             <Button variant="outline" size="sm" asChild>
-                                <Link href={`/events/${event.id}`}>View Details</Link>
+                              <Link href="/admin/support">Respond</Link>
                             </Button>
                         </div>
                     </div>
-                )) : <p className="text-sm text-muted-foreground text-center py-4">No upcoming events.</p>}
-                 {upcomingEvents && upcomingEvents.length > 0 && (
-                    <Link href="/events" className="text-sm font-medium text-primary hover:underline">
-                        View all events
+                )) : <p className="text-sm text-muted-foreground text-center py-4">No open academic queries.</p>}
+                 {supportTickets && supportTickets.length > 0 && (
+                    <Link href="/support" className="text-sm font-medium text-primary hover:underline">
+                        View all queries
                     </Link>
                 )}
             </CardContent>

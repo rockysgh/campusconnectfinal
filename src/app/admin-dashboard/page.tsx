@@ -3,7 +3,7 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy, Megaphone } from "lucide-react";
+import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy, Megaphone, Siren } from "lucide-react";
 import Link from "next/link";
 import { type User, type Ticket } from "@/lib/placeholder-data";
 import { useState } from "react";
@@ -12,11 +12,13 @@ import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, doc, updateDoc, where, query } from "firebase/firestore";
+import { collection, doc, updateDoc, where, query, addDoc, serverTimestamp } from "firebase/firestore";
+import { Textarea } from "@/components/ui/textarea";
 
 export default function AdminDashboard() {
   const { toast } = useToast();
   const firestore = useFirestore();
+  const universityId = 'university-1'; // Hardcoded for now
 
   const activeUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Active')), [firestore]);
   const { data: activeUsers } = useCollection<User>(activeUsersQuery);
@@ -24,12 +26,13 @@ export default function AdminDashboard() {
   const pendingUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Pending')), [firestore]);
   const { data: pendingUsers } = useCollection<User>(pendingUsersQuery);
   
-  const openTicketsQuery = useMemoFirebase(() => query(collection(firestore, 'universities/university-1/tickets'), where('status', '==', 'Open')), [firestore]);
+  const openTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`), where('status', '==', 'Open')), [firestore]);
   const { data: openTickets } = useCollection<Ticket>(openTicketsQuery);
 
-  const recentTicketsQuery = useMemoFirebase(() => query(collection(firestore, 'universities/university-1/tickets')), [firestore]);
+  const recentTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`)), [firestore]);
   const { data: recentTickets } = useCollection<Ticket>(recentTicketsQuery);
 
+  const [alertContent, setAlertContent] = useState('');
 
   const handleApproval = async (userId: string, userName: string, isApproved: boolean) => {
     const userDocRef = doc(firestore, 'users', userId);
@@ -42,6 +45,26 @@ export default function AdminDashboard() {
       }
     } catch (error: any) {
        toast({ title: "Error", description: `Could not update user: ${error.message}`, variant: "destructive" });
+    }
+  }
+
+  const handleSendAlert = async () => {
+    if (!alertContent.trim()) {
+        toast({ title: "Alert is empty", description: "Please write a message for the alert.", variant: "destructive"});
+        return;
+    }
+     const newAnnouncementData = {
+        title: "EMERGENCY ALERT",
+        content: alertContent,
+        category: "Urgent",
+        date: serverTimestamp(),
+    };
+    try {
+        await addDoc(collection(firestore, `universities/${universityId}/announcements`), newAnnouncementData);
+        toast({ title: "Emergency Alert Sent", description: "The alert has been broadcast to all users." });
+        setAlertContent('');
+    } catch (error: any) {
+        toast({ title: "Error", description: error.message, variant: 'destructive' });
     }
   }
 
@@ -101,30 +124,30 @@ export default function AdminDashboard() {
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-          <Card className="md:col-span-2">
-            <CardHeader>
-              <CardTitle>Management Tools</CardTitle>
-              <CardDescription>Access various parts of the system to manage content and users.</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <Link href="/admin/users" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                <Users className="h-8 w-8" />
-                <span className="font-medium">User Management</span>
-              </Link>
-               <Link href="/admin/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                <Megaphone className="h-8 w-8" />
-                <span className="font-medium">Announcements</span>
-              </Link>
-              <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                <University className="h-8 w-8" />
-                <span className="font-medium">University Details</span>
-              </Link>
-               <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                <BarChart3 className="h-8 w-8" />
-                <span className="font-medium">Analytics</span>
-              </Link>
-            </CardContent>
-          </Card>
+            <Card className="md:col-span-2">
+              <CardHeader>
+                  <CardTitle>Management Tools</CardTitle>
+                  <CardDescription>Access various parts of the system to manage content and users.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <Link href="/admin/users" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                      <Users className="h-8 w-8" />
+                      <span className="font-medium">User Management</span>
+                  </Link>
+                  <Link href="/admin/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                      <Megaphone className="h-8 w-8" />
+                      <span className="font-medium">Announcements</span>
+                  </Link>
+                  <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                      <University className="h-8 w-8" />
+                      <span className="font-medium">University Details</span>
+                  </Link>
+                  <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                      <BarChart3 className="h-8 w-8" />
+                      <span className="font-medium">Analytics</span>
+                  </Link>
+              </CardContent>
+            </Card>
           <Card>
             <CardHeader>
                 <CardTitle>Pending Requests</CardTitle>
@@ -151,38 +174,57 @@ export default function AdminDashboard() {
           </Card>
         </div>
         
-        <Card>
+        <div className="grid gap-6 md:grid-cols-2">
+          <Card>
+              <CardHeader>
+                  <CardTitle>Recent Support Tickets</CardTitle>
+                  <CardDescription>Address student queries and issues.</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                  {recentTickets?.slice(0, 3).map(ticket => (
+                      <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
+                          <div>
+                              <div className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.studentName}</span></div>
+                              <ClientOnly>
+                                <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : '...'}</p>
+                              </ClientOnly>
+                          </div>
+                          <div className="flex items-center gap-2">
+                              <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>
+                                  {ticket.status}
+                              </Badge>
+                              <Button variant="outline" size="sm" asChild>
+                                  <Link href={`/admin/support?ticketId=${ticket.id}`}>View Details</Link>
+                              </Button>
+                          </div>
+                      </div>
+                  ))}
+                  {recentTickets && recentTickets.length > 3 && (
+                      <Link href="/admin/support" className="text-sm font-medium text-primary hover:underline">
+                          View all tickets
+                      </Link>
+                  )}
+                  {!recentTickets?.length && <p className="text-center py-4 text-muted-foreground">No support tickets found.</p>}
+              </CardContent>
+          </Card>
+          <Card>
             <CardHeader>
-                <CardTitle>Recent Support Tickets</CardTitle>
-                <CardDescription>Address student queries and issues.</CardDescription>
+                <CardTitle className="flex items-center gap-2"><Siren className="text-destructive"/> System Status & Alerts</CardTitle>
+                <CardDescription>Broadcast emergency alerts or system maintenance notices.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-                {recentTickets?.slice(0, 3).map(ticket => (
-                    <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
-                        <div>
-                            <div className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.studentName}</span></div>
-                            <ClientOnly>
-                               <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : '...'}</p>
-                            </ClientOnly>
-                        </div>
-                        <div className="flex items-center gap-2">
-                             <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>
-                                {ticket.status}
-                            </Badge>
-                            <Button variant="outline" size="sm" asChild>
-                                <Link href={`/admin/support?ticketId=${ticket.id}`}>View Details</Link>
-                            </Button>
-                        </div>
-                    </div>
-                ))}
-                 {recentTickets && recentTickets.length > 3 && (
-                    <Link href="/admin/support" className="text-sm font-medium text-primary hover:underline">
-                        View all tickets
-                    </Link>
-                )}
-                 {!recentTickets?.length && <p className="text-center py-4 text-muted-foreground">No support tickets found.</p>}
+                <div className="space-y-2">
+                    <Textarea 
+                        placeholder="Type your emergency alert message here..." 
+                        value={alertContent}
+                        onChange={(e) => setAlertContent(e.target.value)}
+                        className="min-h-[100px]"
+                    />
+                </div>
+                <Button variant="destructive" className="w-full" onClick={handleSendAlert}>Send Emergency Alert</Button>
             </CardContent>
-        </Card>
+          </Card>
+        </div>
 
       </main>
     </div>

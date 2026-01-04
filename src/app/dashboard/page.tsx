@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import {
   ArrowRight,
+  BookOpen,
   Briefcase,
   CalendarCheck,
   Megaphone,
@@ -25,7 +26,7 @@ import {
     DialogTrigger,
     DialogDescription
 } from "@/components/ui/dialog";
-import { type Event, type Announcement, type Job, type Society } from '@/lib/placeholder-data';
+import { type Event, type Announcement, type Job, type Society, type Resource } from '@/lib/placeholder-data';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
@@ -35,22 +36,24 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ClientOnly } from '@/components/ClientOnly';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, limit, query, where, collectionGroup } from 'firebase/firestore';
+import { Progress } from '@/components/ui/progress';
 
 export default function Dashboard() {
   const [userName, setUserName] = useState('User');
   const firestore = useFirestore();
+  const universityId = 'university-1';
 
   const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(3)), [firestore]);
   const { data: events } = useCollection<Event>(eventsQuery);
   
-  const announcementsQuery = useMemoFirebase(() => query(collection(firestore, 'universities/university-1/announcements'), limit(3)), [firestore]);
+  const announcementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/announcements`), limit(3)), [firestore, universityId]);
   const { data: announcements } = useCollection<Announcement>(announcementsQuery);
   
   const jobsQuery = useMemoFirebase(() => query(collection(firestore, 'jobs'), limit(2)), [firestore]);
   const { data: jobs } = useCollection<Job>(jobsQuery);
 
-  const societiesQuery = useMemoFirebase(() => query(collection(firestore, 'universities/university-1/societies'), limit(2)), [firestore]);
-  const { data: societies } = useCollection<Society>(societiesQuery);
+  const resourcesQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/resources`), limit(2)), [firestore, universityId]);
+  const { data: resources } = useCollection<Resource>(resourcesQuery);
 
   useEffect(() => {
     const storedName = localStorage.getItem('userName');
@@ -98,16 +101,14 @@ export default function Dashboard() {
             </Card>
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Society Applications</CardTitle>
+                <CardTitle className="text-sm font-medium">Attendance</CardTitle>
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">3</div>
-                <p className="text-xs text-muted-foreground">
-                  Pending responses
-                </p>
-                <Link href="#" className="text-sm font-medium text-primary hover:underline mt-2 inline-block">
-                    View applications
+                <div className="text-2xl font-bold">85%</div>
+                <Progress value={85} className="h-2 mt-1"/>
+                <Link href="#" className="text-xs text-muted-foreground underline mt-2 inline-block">
+                    View detailed report
                 </Link>
               </CardContent>
             </Card>
@@ -226,6 +227,31 @@ export default function Dashboard() {
               </CardContent>
             </Card>
           </div>
+            <Card>
+              <CardHeader>
+                <CardTitle>Recently Added Resources</CardTitle>
+                <CardDescription>
+                    New study materials and documents.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="grid gap-6">
+                {resources?.map(resource => (
+                    <div key={resource.id} className="flex items-center justify-between">
+                         <div className="grid gap-1">
+                            <Link href="/resources" className="text-sm font-medium leading-none hover:underline">{resource.title}</Link>
+                            <p className="text-sm text-muted-foreground">{resource.category} • by {resource.uploadedBy}</p>
+                         </div>
+                          <Button asChild variant="outline" size="sm">
+                            <Link href={resource.fileUrl} target='_blank'>Download</Link>
+                          </Button>
+                    </div>
+                ))}
+                 {!resources?.length && <p className="text-muted-foreground text-center">No new resources.</p>}
+                  <Link href="/resources" className="text-sm font-medium text-primary hover:underline flex items-center gap-1 mt-4">
+                    View all resources <ArrowRight className="h-4 w-4" />
+                  </Link>
+              </CardContent>
+            </Card>
         </main>
       </div>
   );
