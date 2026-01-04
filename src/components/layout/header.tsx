@@ -68,6 +68,8 @@ export function AppHeader() {
     switch(userRole) {
         case 'Admin':
             return '/admin-dashboard';
+        case 'SuperAdmin':
+            return '/super-admin-dashboard';
         case 'Faculty':
             return '/faculty-dashboard';
         case 'Placement Officer':
@@ -85,7 +87,7 @@ export function AppHeader() {
   }
 
   const getNav = () => {
-    if (userRole === 'Admin') return { Nav: AdminNav, MobileNav: AdminMobileNav };
+    if (userRole === 'Admin' || userRole === 'SuperAdmin') return { Nav: AdminNav, MobileNav: AdminMobileNav };
     if (userRole === 'Faculty') return { Nav: FacultyNav, MobileNav: FacultyMobileNav };
     return { Nav: Nav, MobileNav: MobileNav };
   }

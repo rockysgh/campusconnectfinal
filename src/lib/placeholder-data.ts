@@ -6,7 +6,7 @@ export type User = {
     id: string;
     name: string;
     email: string;
-    role: "Student" | "Faculty" | "Admin" | "Placement Officer" | "Society Head" | "Events Organizer" | "Library Head";
+    role: "Student" | "Faculty" | "Admin" | "SuperAdmin" | "Placement Officer" | "Society Head" | "Events Organizer" | "Library Head";
     status: "Active" | "Pending" | "Denied";
     societyName?: string;
     avatar?: string;

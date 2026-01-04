@@ -99,6 +99,7 @@ export default function LoginPage() {
             case 'Student': router.push('/dashboard'); break;
             case 'Faculty': router.push('/faculty-dashboard'); break;
             case 'Admin': router.push('/admin-dashboard'); break;
+            case 'SuperAdmin': router.push('/super-admin-dashboard'); break;
             case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
             case 'Society Head': router.push('/society-head-dashboard'); break;
             case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
@@ -201,6 +202,7 @@ export default function LoginPage() {
                             <SelectItem value="Student">Student</SelectItem>
                             <SelectItem value="Faculty">Faculty</SelectItem>
                             <SelectItem value="Admin">Admin</SelectItem>
+                            <SelectItem value="SuperAdmin">Super Admin</SelectItem>
                             <SelectItem value="Placement Officer">Placement Officer</SelectItem>
                             <SelectItem value="Society Head">Society Head</SelectItem>
                             <SelectItem value="Events Organizer">Events Organizer</SelectItem>

@@ -166,6 +166,7 @@ export default function SignupPage() {
                         <SelectItem value="Student">Student</SelectItem>
                         <SelectItem value="Faculty">Faculty</SelectItem>
                         <SelectItem value="Admin">Admin</SelectItem>
+                        <SelectItem value="SuperAdmin">Super Admin</SelectItem>
                         <SelectItem value="Placement Officer">Placement Officer</SelectItem>
                         <SelectItem value="Society Head">Society Head</SelectItem>
                         <SelectItem value="Events Organizer">Events Organizer</SelectItem>

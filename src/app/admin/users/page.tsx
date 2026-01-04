@@ -41,7 +41,7 @@ import { collection, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestor
 import { createUserWithEmailAndPassword } from "firebase/auth";
 import { useAuth } from "@/firebase/provider";
 
-const roles = ["Student", "Faculty", "Admin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"] as const;
+const roles = ["Student", "Faculty", "Admin", "SuperAdmin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"] as const;
 
 export default function UserManagementPage() {
     const { toast } = useToast();
