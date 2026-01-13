@@ -17,7 +17,7 @@ import { cn } from '@/lib/utils';
 const adminNavItems = [
   { href: '/admin-dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { href: '/admin/users', icon: Users, label: 'Users' },
-  { href: '/admin/announcements', icon: Megaphone, label: 'Announcements' },
+  { href: '/announcements', icon: Megaphone, label: 'Announcements' },
   { href: '/admin/support', icon: LifeBuoy, label: 'Support' },
   { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/admin/settings', icon: Settings, label: 'Settings' },
