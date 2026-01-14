@@ -6,7 +6,7 @@ import { type Event } from '@/lib/placeholder-data';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag, UserPlus } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
 
@@ -93,7 +93,21 @@ export default function EventDetailsPage() {
     form.reset();
   }
 
+  function onWaitlist(values: z.infer<typeof registrationSchema>) {
+    console.log(values);
+    toast({
+      title: 'You are on the waitlist!',
+      description: `You'll be notified if a spot opens up for "${event?.title}".`,
+    });
+    form.reset();
+  }
+  
   const isPastEvent = event.date.toDate() < new Date();
+  
+  // Mock registration count
+  const registrationCount = 85;
+  const isFull = event.capacity ? registrationCount >= event.capacity : false;
+
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -185,20 +199,34 @@ export default function EventDetailsPage() {
                                     <p className="text-muted-foreground">Organizing Club</p>
                                 </div>
                             </div>
+                             {event.capacity && (
+                                <div className="flex items-start gap-3">
+                                    <UserPlus className="h-5 w-5 text-muted-foreground mt-0.5" />
+                                    <div>
+                                        <p className="font-semibold">{registrationCount} / {event.capacity} registered</p>
+                                        <p className="text-muted-foreground">Capacity</p>
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
 
                     {!isPastEvent && (
                     <Card>
                         <CardHeader>
-                            <CardTitle>Register Now</CardTitle>
+                            <CardTitle>{isFull ? "Event Full" : "Register Now"}</CardTitle>
                             <CardDescription>
-                                {event.price > 0 ? `Secure your spot for $${event.price.toFixed(2)}.` : "This is a free event. Register to confirm your attendance."}
+                                { isFull 
+                                    ? "This event has reached capacity. Join the waitlist to be notified if a spot opens up." 
+                                    : event.price > 0 
+                                        ? `Secure your spot for $${event.price.toFixed(2)}.` 
+                                        : "This is a free event. Register to confirm your attendance."
+                                }
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
                         <Form {...form}>
-                            <form onSubmit={form.handleSubmit(onRegister)} className="space-y-4">
+                            <form onSubmit={form.handleSubmit(isFull ? onWaitlist : onRegister)} className="space-y-4">
                                 <FormField
                                 control={form.control}
                                 name="name"
@@ -226,8 +254,7 @@ export default function EventDetailsPage() {
                                 )}
                                 />
                                 <Button type="submit" className="w-full">
-                                <Ticket className="mr-2 h-4 w-4" />
-                                {event.price > 0 ? 'Proceed to Payment' : 'Register for Free'}
+                                    {isFull ? <><UserPlus className="mr-2 h-4 w-4" /> Join Waitlist</> : <><Ticket className="mr-2 h-4 w-4" />{event.price > 0 ? 'Proceed to Payment' : 'Register for Free'}</>}
                                 </Button>
                             </form>
                         </Form>
@@ -247,3 +274,5 @@ export default function EventDetailsPage() {
     </div>
   );
 }
+
+    

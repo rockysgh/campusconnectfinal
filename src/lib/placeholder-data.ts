@@ -79,6 +79,9 @@ export type Event = {
     category: "Academic" | "Cultural" | "Sports" | "Social" | "Workshop" | "Other",
     tags: string[],
     status: "Draft" | "Published" | "Archived",
+    capacity?: number,
 }
+
+    
 
     

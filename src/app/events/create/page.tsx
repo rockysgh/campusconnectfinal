@@ -53,6 +53,10 @@ const eventFormSchema = z.object({
     (a) => parseFloat(z.string().parse(a)),
     z.number().min(0, { message: 'Price must be a positive number.' })
   ),
+  capacity: z.preprocess(
+    (a) => parseInt(z.string().parse(a), 10),
+    z.number().min(0, { message: 'Capacity must be a positive number.' })
+  ).optional(),
   description: z.string().min(10, { message: 'Description must be at least 10 characters long.' }),
   category: z.enum(eventCategories),
   tags: z.string().transform(val => val.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)),
@@ -373,6 +377,22 @@ export default function CreateEventPage() {
                       </FormItem>
                     )}
                   />
+                  <FormField
+                    control={form.control}
+                    name="capacity"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Capacity</FormLabel>
+                        <FormControl>
+                          <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} />
+                        </FormControl>
+                         <FormDescription>
+                            Leave blank for unlimited capacity.
+                          </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
                 </div>
 
                   <FormField
@@ -404,3 +424,5 @@ export default function CreateEventPage() {
     </div>
   );
 }
+
+    

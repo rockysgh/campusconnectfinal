@@ -90,7 +90,8 @@
         "description": { "type": "string" },
         "category": { "type": "string", "enum": ["Academic", "Cultural", "Sports", "Social", "Workshop", "Other"] },
         "tags": { "type": "array", "items": { "type": "string" } },
-        "status": { "type": "string", "enum": ["Draft", "Published", "Archived"] }
+        "status": { "type": "string", "enum": ["Draft", "Published", "Archived"] },
+        "capacity": { "type": "number" }
       },
       "required": ["title", "society", "date", "description", "category", "status"]
     },
@@ -278,3 +279,5 @@
     "reasoning": "This Firestore data structure is designed to support the 'Campus Connect' application, focusing on event management, society/club directories, placement services, news announcements, and a resource center. It emphasizes Authorization Independence, DBAC (Database-Based Access Control), and efficient querying. User data and University data are separated into their own collections. All other data will follow a pattern that promotes ease of use and clarity of intent.\n\n**Authorization Independence:**\n*   Denormalization is used to ensure that access control can be determined at each level of the hierarchy without needing to query parent documents. For instance, event documents will contain a `universityId` property, allowing security rules to validate if the user belongs to the same university as the event without performing additional `get()` calls.\n*   Societies/Clubs will have a `members` map denormalized in their documents to list admins and members.\n\n**QAPs (Rules are not Filters):**\n*   Structural Segregation is employed to separate data with different security requirements. For example, college announcements intended for all students are stored separately from society-specific events.\n*   The Membership Map model (`members: {uid1: \"role\", uid2: \"role\"}`) is used for collaborative data like Societies/Clubs, allowing secure `list` operations based on membership."
   }
 }
+
+    
