@@ -144,7 +144,7 @@ service cloud.firestore {
     match /universities/{universityId}/events/{eventId} {
       allow get: if true;
       allow create: if isSignedIn();
-      allow update, delete: if false;
+      allow update, delete: if isOwner(resource.data.creatorId) || isAdmin();
     }
 
     /**
