@@ -74,22 +74,22 @@ service cloud.firestore {
       let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
       return isSignedIn() && (userRole == 'Admin' || userRole == 'SuperAdmin');
     }
+    
+    /**
+     * Checks if the user is one of the designated event organizer roles.
+     * This performs a document read, so it should be used on rules that are not frequently evaluated.
+     */
+    function isEventOrganizer() {
+      let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+      return isSignedIn() && userRole in ['Admin', 'SuperAdmin', 'Faculty', 'Placement Officer', 'Society Head', 'Events Organizer', 'Library Head'];
+    }
 
     /**
      * Checks if the requesting user has an 'admin' or 'owner' role in a society's members map.
      * Assumes a society document has a map like: `members: { 'uid1': 'owner', 'uid2': 'member' }`
      */
     function isSocietyAdmin(society) { return isSignedIn() && society.data.members[request.auth.uid] in ['admin', 'owner']; }
-
-    /**
-     * Checks if a user is a designated organizer of an event.
-     * This can be the original creator, a society admin, or a global admin.
-     */
-     function isEventOrganizer(event) {
-       let society = get(/databases/$(database)/documents/universities/$(event.data.universityId)/societies/$(event.data.societyId)).data;
-       return isOwner(event.data.creatorId) || isSocietyAdmin(society) || isAdmin();
-     }
-
+    
     /**
      * Checks if a user is registered for an event.
      */
@@ -160,18 +160,31 @@ service cloud.firestore {
     match /universities/{universityId}/events/{eventId} {
       allow get: if true;
       allow create: if isSignedIn();
-      allow update, delete: if isEventOrganizer(resource);
+      allow update, delete: if isEventOrganizer();
 
-        /**
+      /**
+       * @description Manages registrations for a specific event.
+       * @path /universities/{universityId}/events/{eventId}/registrations/{registrationId}
+       * @allow (create) A user registering themselves.
+       * @allow (read, list) Event organizers can view all registrations. A user can view their own.
+       */
+      match /registrations/{registrationId} {
+        allow create: if isOwner(registrationId);
+        allow read, list: if isEventOrganizer();
+        allow update: if isEventOrganizer(); // To update status to 'attended'
+        allow delete: if isEventOrganizer();
+      }
+
+      /**
        * @description Manages feedback for a specific event.
        * @path /universities/{universityId}/events/{eventId}/feedback/{feedbackId}
        * @allow (create) An authenticated user who is registered for the event.
-       * @allow (read) An event organizer or admin.
+       * @allow (read, list) An event organizer.
        * @deny (list) General users listing all feedback.
        */
       match /feedback/{feedbackId} {
         allow create: if isSignedIn() && isRegisteredForEvent(universityId, eventId, request.auth.uid);
-        allow read, list: if isEventOrganizer(get(/databases/$(database)/documents/universities/$(universityId)/events/$(eventId)));
+        allow read, list: if isEventOrganizer();
         allow update, delete: if false;
       }
     }

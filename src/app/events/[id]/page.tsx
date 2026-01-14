@@ -91,7 +91,7 @@ function FeedbackManager({ eventId, universityId }: { eventId: string, universit
                     </div>
                     <p className="text-muted-foreground mt-2 text-sm">{feedback.comment}</p>
                     <ClientOnly>
-                      <p className="text-xs text-muted-foreground mt-2 text-right">{format(feedback.date.toDate(), "PPP")}</p>
+                      <p className="text-xs text-muted-foreground mt-2 text-right">{feedback.date ? format(feedback.date.toDate(), "PPP") : ''}</p>
                     </ClientOnly>
                 </div>
             ))}
@@ -110,6 +110,7 @@ function AttendeeManager({ eventId, universityId }: { eventId: string, universit
     const { toast } = useToast();
 
     const handleMarkAttended = async (registration: Registration) => {
+        if (!registration.id) return;
         const regDocRef = doc(firestore, `universities/${universityId}/events/${eventId}/registrations`, registration.id);
         try {
             await updateDoc(regDocRef, { status: 'attended' });
@@ -171,7 +172,8 @@ export default function EventDetailsPage() {
   const [userEmail, setUserEmail] = useState('');
   const [userRole, setUserRole] = useState<string | null>(null);
 
-  const isOrganizer = userRole === 'Admin' || userRole === 'Faculty' || userRole === 'Society Head' || userRole === 'Events Organizer';
+  const organizerRoles: User['role'][] = ['Admin', 'SuperAdmin', 'Faculty', 'Placement Officer', 'Society Head', 'Events Organizer', 'Library Head'];
+  const isOrganizer = userRole ? organizerRoles.includes(userRole as User['role']) : false;
 
    useEffect(() => {
     const storedName = localStorage.getItem('userName');
@@ -265,7 +267,7 @@ export default function EventDetailsPage() {
             </div>
             
             <Tabs defaultValue={defaultTab} className="w-full">
-                <TabsList className="grid w-full max-w-md grid-cols-2">
+                <TabsList className="grid w-full max-w-lg grid-cols-3">
                     <TabsTrigger value="details">Event Details</TabsTrigger>
                     {isOrganizer && <TabsTrigger value="attendees">Attendees</TabsTrigger>}
                     {isOrganizer && isPastEvent && <TabsTrigger value="feedback">Feedback</TabsTrigger>}
@@ -315,8 +317,8 @@ export default function EventDetailsPage() {
                                         <div className="flex items-start gap-3">
                                             <CalendarIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
                                             <div>
-                                                <p className="font-semibold">{format(event.date.toDate(), 'EEEE, MMMM d, yyyy')}</p>
-                                                <p className="text-muted-foreground">{format(event.date.toDate(), 'p')}</p>
+                                                <p className="font-semibold">{event.date ? format(event.date.toDate(), 'EEEE, MMMM d, yyyy') : 'TBA'}</p>
+                                                <p className="text-muted-foreground">{event.date ? format(event.date.toDate(), 'p') : ''}</p>
                                             </div>
                                         </div>
                                     </ClientOnly>
