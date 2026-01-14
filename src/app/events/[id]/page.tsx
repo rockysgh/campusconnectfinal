@@ -6,7 +6,7 @@ import { type Event } from '@/lib/placeholder-data';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
 
@@ -28,6 +28,7 @@ import { useEffect, useState } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
 import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
 import { doc } from 'firebase/firestore';
+import { Badge } from '@/components/ui/badge';
 
 const registrationSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -105,7 +106,10 @@ export default function EventDetailsPage() {
                         <span className="sr-only">Back to events</span>
                     </Link>
                 </Button>
-                <h1 className="text-2xl md:text-3xl font-headline font-bold truncate">{event.title}</h1>
+                <div className="flex flex-col">
+                    <h1 className="text-2xl md:text-3xl font-headline font-bold truncate">{event.title}</h1>
+                    <Badge variant="secondary" className="w-fit">{event.category}</Badge>
+                </div>
             </div>
             
             <div className="grid md:grid-cols-3 gap-8">
@@ -128,6 +132,17 @@ export default function EventDetailsPage() {
                         <CardContent className="p-6">
                             <CardTitle className="mb-4">About this event</CardTitle>
                             <p className="text-muted-foreground whitespace-pre-wrap">{event.description}</p>
+
+                            {event.tags && event.tags.length > 0 && (
+                                <div className="mt-6">
+                                    <h3 className="font-semibold flex items-center gap-2 mb-2"><Tag className="h-4 w-4"/> Tags</h3>
+                                    <div className="flex flex-wrap gap-2">
+                                        {event.tags.map(tag => (
+                                            <Badge key={tag} variant="outline">{tag}</Badge>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </CardContent>
                     </Card>
                 </div>

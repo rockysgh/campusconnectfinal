@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { type Event } from '@/lib/placeholder-data';
-import { PlusCircle, Ticket, Calendar as CalendarIcon, MapPin, Users, DollarSign } from 'lucide-react';
+import { PlusCircle, Ticket, Calendar as CalendarIcon, MapPin, Users, DollarSign, Tag } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
@@ -30,9 +30,12 @@ function EventCard({ event }: { event: Event }) {
                 className="w-full h-48 object-cover"
                 data-ai-hint={event.imageHint}
             />
-            <Badge className="absolute top-2 right-2" variant={event.isVirtual ? 'secondary' : 'default'}>
-                {event.isVirtual ? 'Virtual' : 'In-Person'}
-            </Badge>
+            <div className="absolute top-2 right-2 flex gap-2">
+              <Badge variant="secondary">{event.category}</Badge>
+              <Badge variant={event.isVirtual ? 'secondary' : 'default'}>
+                  {event.isVirtual ? 'Virtual' : 'In-Person'}
+              </Badge>
+            </div>
             </div>
         </Link>
       </CardHeader>

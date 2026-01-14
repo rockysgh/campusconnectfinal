@@ -37,6 +37,9 @@ import { useEffect, useState } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
 import { useFirestore } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
+const eventCategories = ["Academic", "Cultural", "Sports", "Social", "Workshop", "Other"] as const;
 
 const eventFormSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -50,6 +53,8 @@ const eventFormSchema = z.object({
     z.number().min(0, { message: 'Price must be a positive number.' })
   ),
   description: z.string().min(10, { message: 'Description must be at least 10 characters long.' }),
+  category: z.enum(eventCategories),
+  tags: z.string().transform(val => val.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)),
 }).refine(data => {
     if (!data.isVirtual && !data.location) {
       return false;
@@ -83,6 +88,7 @@ export default function CreateEventPage() {
       location: '',
       virtualLink: '',
       date: new Date(),
+      tags: [],
     },
     values: {
         title: '',
@@ -92,7 +98,9 @@ export default function CreateEventPage() {
         isVirtual: false,
         virtualLink: '',
         price: 0,
-        description: ''
+        description: '',
+        category: 'Other',
+        tags: [],
     }
   });
 
@@ -139,32 +147,58 @@ export default function CreateEventPage() {
             <CardContent className="pt-6">
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <FormField
+                      control={form.control}
+                      name="title"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Event Title</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Annual Tech Summit" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    <FormField
+                      control={form.control}
+                      name="society"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Organizing Society/Club</FormLabel>
+                          <FormControl>
+                            <Input placeholder="e.g. Tech Club" {...field} disabled={!!societyName} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+
                   <FormField
-                    control={form.control}
-                    name="title"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Event Title</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Annual Tech Summit" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="society"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Organizing Society/Club</FormLabel>
-                        <FormControl>
-                          <Input placeholder="e.g. Tech Club" {...field} disabled={!!societyName} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                      control={form.control}
+                      name="category"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Category</FormLabel>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select an event category" />
+                              </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                              {eventCategories.map(category => (
+                                <SelectItem key={category} value={category}>{category}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
                   <FormField
                     control={form.control}
                     name="date"
@@ -274,6 +308,7 @@ export default function CreateEventPage() {
                     />
                 )}
                   
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <FormField
                     control={form.control}
                     name="price"
@@ -281,7 +316,7 @@ export default function CreateEventPage() {
                       <FormItem>
                         <FormLabel>Ticket Price ($)</FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.01" {...field} onChange={e => field.onChange(parseFloat(e.target.value))} />
+                          <Input type="number" step="0.01" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
                         </FormControl>
                          <FormDescription>
                             Enter 0 for free events.
@@ -290,6 +325,23 @@ export default function CreateEventPage() {
                       </FormItem>
                     )}
                   />
+                  <FormField
+                    control={form.control}
+                    name="tags"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Tags</FormLabel>
+                        <FormControl>
+                          <Input placeholder="tech, music, art" {...field} onChange={e => field.onChange(e.target.value)} />
+                        </FormControl>
+                         <FormDescription>
+                            Comma-separated list of tags.
+                          </FormDescription>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
 
                   <FormField
                     control={form.control}

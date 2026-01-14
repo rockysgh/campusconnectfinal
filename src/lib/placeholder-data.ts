@@ -76,6 +76,8 @@ export type Event = {
     imageUrl: string,
     imageHint: string,
     description: string,
+    category: "Academic" | "Cultural" | "Sports" | "Social" | "Workshop" | "Other",
+    tags: string[],
 }
 
     
