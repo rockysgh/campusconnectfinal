@@ -2,11 +2,11 @@
 'use client';
 
 import { useParams, notFound, useRouter } from 'next/navigation';
-import { type Event, type User } from '@/lib/placeholder-data';
+import { type Event, type User, type Feedback } from '@/lib/placeholder-data';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag, UserPlus, CheckCircle } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag, UserPlus, CheckCircle, Star } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
 
@@ -27,10 +27,11 @@ import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser as useAuthUser } from '@/firebase';
-import { collection, doc, query, where } from 'firebase/firestore';
+import { collection, doc, query, where, addDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Textarea } from '@/components/ui/textarea';
 
 // Define a type for registrations
 type Registration = {
@@ -46,6 +47,59 @@ const registrationSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email address.' }),
 });
 
+const feedbackSchema = z.object({
+    rating: z.number().min(1).max(5),
+    comment: z.string().min(10, { message: 'Feedback must be at least 10 characters long.'}).max(500, { message: 'Feedback cannot exceed 500 characters.' }),
+})
+
+function FeedbackManager({ eventId, universityId }: { eventId: string, universityId: string }) {
+    const firestore = useFirestore();
+    const feedbackQuery = useMemoFirebase(
+        () => query(collection(firestore, `universities/${universityId}/events/${eventId}/feedback`)),
+        [firestore, universityId, eventId]
+    );
+    const { data: feedbacks, isLoading } = useCollection<Feedback>(feedbackQuery);
+
+    if (isLoading) return <p>Loading feedback...</p>;
+    if (!feedbacks || feedbacks.length === 0) return <p className="text-muted-foreground text-center py-4">No feedback has been submitted yet.</p>;
+
+    const averageRating = feedbacks.reduce((acc, f) => acc + f.rating, 0) / feedbacks.length;
+
+    return (
+        <div className="space-y-4">
+            <div className="text-center p-4 border rounded-lg bg-muted">
+                <p className="text-lg font-semibold">Average Rating</p>
+                <div className="flex items-center justify-center gap-1 text-2xl font-bold text-primary">
+                    <Star />
+                    <span>{averageRating.toFixed(1)} / 5</span>
+                </div>
+                 <p className="text-sm text-muted-foreground">from {feedbacks.length} reviews</p>
+            </div>
+            {feedbacks.map(feedback => (
+                <div key={feedback.id} className="p-4 border rounded-lg">
+                    <div className="flex items-center justify-between">
+                         <div className="flex items-center gap-2">
+                             <Avatar className="h-8 w-8">
+                                <AvatarImage src={`https://picsum.photos/seed/${feedback.userId}/40/40`} alt={feedback.userName} />
+                                <AvatarFallback>{feedback.userName.charAt(0)}</AvatarFallback>
+                            </Avatar>
+                            <p className="font-semibold">{feedback.userName}</p>
+                         </div>
+                        <div className="flex items-center gap-1 text-yellow-500">
+                           {[...Array(5)].map((_, i) => <Star key={i} className={i < feedback.rating ? "fill-current" : ""} />)}
+                        </div>
+                    </div>
+                    <p className="text-muted-foreground mt-2 text-sm">{feedback.comment}</p>
+                    <ClientOnly>
+                      <p className="text-xs text-muted-foreground mt-2 text-right">{format(feedback.date.toDate(), "PPP")}</p>
+                    </ClientOnly>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+
 function AttendeeManager({ eventId, universityId }: { eventId: string, universityId: string }) {
     const firestore = useFirestore();
     const registrationsQuery = useMemoFirebase(
@@ -55,13 +109,17 @@ function AttendeeManager({ eventId, universityId }: { eventId: string, universit
     const { data: registrations, isLoading } = useCollection<Registration>(registrationsQuery);
     const { toast } = useToast();
 
-    const handleMarkAttended = (registration: Registration) => {
-        // This would update the document in a real scenario
-        console.log(`Marking ${registration.userName} as attended.`);
-        toast({
-            title: "Attendance Updated",
-            description: `${registration.userName} has been marked as attended.`
-        });
+    const handleMarkAttended = async (registration: Registration) => {
+        const regDocRef = doc(firestore, `universities/${universityId}/events/${eventId}/registrations`, registration.id);
+        try {
+            await updateDoc(regDocRef, { status: 'attended' });
+            toast({
+                title: "Attendance Updated",
+                description: `${registration.userName} has been marked as attended.`
+            });
+        } catch (error: any) {
+            toast({ title: "Error", description: error.message, variant: "destructive" });
+        }
     };
 
     if (isLoading) return <p>Loading attendees...</p>;
@@ -124,7 +182,7 @@ export default function EventDetailsPage() {
     if (storedRole) setUserRole(storedRole);
   }, []);
 
-  const form = useForm<z.infer<typeof registrationSchema>>({
+  const regForm = useForm<z.infer<typeof registrationSchema>>({
     resolver: zodResolver(registrationSchema),
     values: {
       name: userName,
@@ -132,9 +190,15 @@ export default function EventDetailsPage() {
     },
   });
 
+  const feedbackForm = useForm<z.infer<typeof feedbackSchema>>({
+    resolver: zodResolver(feedbackSchema),
+    defaultValues: { rating: 0, comment: "" }
+  })
+  const [rating, setRating] = useState(0);
+
   useEffect(() => {
-    form.reset({ name: userName, email: userEmail });
-  }, [userName, userEmail, form]);
+    regForm.reset({ name: userName, email: userEmail });
+  }, [userName, userEmail, regForm]);
 
   if (isLoading) {
     return <div className="flex min-h-screen items-center justify-center">Loading...</div>;
@@ -150,16 +214,28 @@ export default function EventDetailsPage() {
       title: 'Registration Successful!',
       description: `You have successfully registered for "${event?.title}". A confirmation has been sent to your email.`,
     });
-    form.reset();
+    regForm.reset();
   }
 
-  function onWaitlist(values: z.infer<typeof registrationSchema>) {
-    console.log(values);
-    toast({
-      title: 'You are on the waitlist!',
-      description: `You'll be notified if a spot opens up for "${event?.title}".`,
-    });
-    form.reset();
+  async function onFeedbackSubmit(values: z.infer<typeof feedbackSchema>) {
+    if (!authUser) {
+        toast({ title: "Not Authenticated", variant: "destructive" });
+        return;
+    }
+    const feedbackCollectionRef = collection(firestore, `universities/${universityId}/events/${eventId}/feedback`);
+    try {
+        await addDoc(feedbackCollectionRef, {
+            ...values,
+            userId: authUser.uid,
+            userName: authUser.displayName || "Anonymous",
+            date: serverTimestamp(),
+        });
+        toast({ title: "Feedback submitted!", description: "Thank you for your valuable feedback." });
+        feedbackForm.reset();
+        setRating(0);
+    } catch (error: any) {
+        toast({ title: "Error submitting feedback", description: error.message, variant: "destructive" });
+    }
   }
   
   const isPastEvent = event.date.toDate() < new Date();
@@ -167,6 +243,8 @@ export default function EventDetailsPage() {
   // Mock registration count
   const registrationCount = 85;
   const isFull = event.capacity ? registrationCount >= event.capacity : false;
+
+  const defaultTab = isOrganizer && isPastEvent ? "feedback" : "details";
 
 
   return (
@@ -186,10 +264,11 @@ export default function EventDetailsPage() {
                 </div>
             </div>
             
-            <Tabs defaultValue="details" className="w-full">
+            <Tabs defaultValue={defaultTab} className="w-full">
                 <TabsList className="grid w-full max-w-md grid-cols-2">
                     <TabsTrigger value="details">Event Details</TabsTrigger>
                     {isOrganizer && <TabsTrigger value="attendees">Attendees</TabsTrigger>}
+                    {isOrganizer && isPastEvent && <TabsTrigger value="feedback">Feedback</TabsTrigger>}
                 </TabsList>
                 <TabsContent value="details" className="mt-6">
                     <div className="grid md:grid-cols-3 gap-8">
@@ -291,10 +370,10 @@ export default function EventDetailsPage() {
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent>
-                                <Form {...form}>
-                                    <form onSubmit={form.handleSubmit(isFull ? onWaitlist : onRegister)} className="space-y-4">
+                                <Form {...regForm}>
+                                    <form onSubmit={regForm.handleSubmit(onRegister)} className="space-y-4">
                                         <FormField
-                                        control={form.control}
+                                        control={regForm.control}
                                         name="name"
                                         render={({ field }) => (
                                             <FormItem>
@@ -307,7 +386,7 @@ export default function EventDetailsPage() {
                                         )}
                                         />
                                         <FormField
-                                        control={form.control}
+                                        control={regForm.control}
                                         name="email"
                                         render={({ field }) => (
                                             <FormItem>
@@ -327,10 +406,55 @@ export default function EventDetailsPage() {
                                 </CardContent>
                             </Card>
                             )}
-                            {isPastEvent && (
-                                <Card className="bg-muted">
-                                    <CardContent className="p-6">
-                                        <p className="text-center text-muted-foreground font-medium">This event has already passed.</p>
+                            {isPastEvent && !isOrganizer && (
+                                <Card>
+                                    <CardHeader>
+                                        <CardTitle>Leave Feedback</CardTitle>
+                                        <CardDescription>Let the organizers know what you thought of the event.</CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <Form {...feedbackForm}>
+                                            <form onSubmit={feedbackForm.handleSubmit(onFeedbackSubmit)} className="space-y-4">
+                                                <FormField
+                                                    control={feedbackForm.control}
+                                                    name="rating"
+                                                    render={({ field }) => (
+                                                        <FormItem>
+                                                            <FormLabel>Your Rating</FormLabel>
+                                                            <FormControl>
+                                                                <div className="flex items-center gap-2">
+                                                                    {[...Array(5)].map((_, i) => (
+                                                                        <Star 
+                                                                            key={i} 
+                                                                            className={`h-8 w-8 cursor-pointer transition-colors ${i < rating ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground'}`}
+                                                                            onClick={() => {
+                                                                                setRating(i + 1);
+                                                                                field.onChange(i + 1);
+                                                                            }}
+                                                                        />
+                                                                    ))}
+                                                                </div>
+                                                            </FormControl>
+                                                            <FormMessage />
+                                                        </FormItem>
+                                                    )}
+                                                />
+                                                <FormField
+                                                    control={feedbackForm.control}
+                                                    name="comment"
+                                                    render={({ field }) => (
+                                                        <FormItem>
+                                                            <FormLabel>Your Comments</FormLabel>
+                                                            <FormControl>
+                                                                <Textarea placeholder="What did you like or dislike?" {...field} />
+                                                            </FormControl>
+                                                            <FormMessage />
+                                                        </FormItem>
+                                                    )}
+                                                />
+                                                <Button type="submit" className="w-full">Submit Feedback</Button>
+                                            </form>
+                                        </Form>
                                     </CardContent>
                                 </Card>
                             )}
@@ -346,6 +470,19 @@ export default function EventDetailsPage() {
                             </CardHeader>
                             <CardContent>
                                 <AttendeeManager eventId={eventId} universityId={universityId} />
+                            </CardContent>
+                        </Card>
+                    </TabsContent>
+                )}
+                 {isOrganizer && isPastEvent && (
+                    <TabsContent value="feedback" className="mt-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Event Feedback</CardTitle>
+                                <CardDescription>See what attendees thought about your event.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <FeedbackManager eventId={eventId} universityId={universityId} />
                             </CardContent>
                         </Card>
                     </TabsContent>

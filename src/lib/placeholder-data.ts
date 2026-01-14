@@ -80,8 +80,17 @@ export type Event = {
     tags: string[],
     status: "Draft" | "Published" | "Archived",
     capacity?: number,
+    creatorId?: string,
 }
 
+export type Feedback = {
+    id?: string;
+    userId: string;
+    userName: string;
+    rating: number;
+    comment: string;
+    date: any; // Allow for server timestamp
+}
     
 
     

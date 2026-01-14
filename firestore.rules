@@ -81,6 +81,22 @@ service cloud.firestore {
      */
     function isSocietyAdmin(society) { return isSignedIn() && society.data.members[request.auth.uid] in ['admin', 'owner']; }
 
+    /**
+     * Checks if a user is a designated organizer of an event.
+     * This can be the original creator, a society admin, or a global admin.
+     */
+     function isEventOrganizer(event) {
+       let society = get(/databases/$(database)/documents/universities/$(event.data.universityId)/societies/$(event.data.societyId)).data;
+       return isOwner(event.data.creatorId) || isSocietyAdmin(society) || isAdmin();
+     }
+
+    /**
+     * Checks if a user is registered for an event.
+     */
+    function isRegisteredForEvent(universityId, eventId, userId) {
+      return exists(/databases/$(database)/documents/universities/$(universityId)/events/$(eventId)/registrations/$(userId));
+    }
+
 
     // --------------------------------
     // Collection Rules
@@ -144,7 +160,20 @@ service cloud.firestore {
     match /universities/{universityId}/events/{eventId} {
       allow get: if true;
       allow create: if isSignedIn();
-      allow update, delete: if isOwner(resource.data.creatorId) || isAdmin();
+      allow update, delete: if isEventOrganizer(resource);
+
+        /**
+       * @description Manages feedback for a specific event.
+       * @path /universities/{universityId}/events/{eventId}/feedback/{feedbackId}
+       * @allow (create) An authenticated user who is registered for the event.
+       * @allow (read) An event organizer or admin.
+       * @deny (list) General users listing all feedback.
+       */
+      match /feedback/{feedbackId} {
+        allow create: if isSignedIn() && isRegisteredForEvent(universityId, eventId, request.auth.uid);
+        allow read, list: if isEventOrganizer(get(/databases/$(database)/documents/universities/$(universityId)/events/$(eventId)));
+        allow update, delete: if false;
+      }
     }
 
     /**

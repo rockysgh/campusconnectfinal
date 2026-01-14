@@ -126,6 +126,20 @@
         "status": { "type": "string", "enum": ["registered", "attended"] }
       },
       "required": ["userId", "userName", "userEmail", "status"]
+    },
+    "Feedback": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Event Feedback",
+      "type": "object",
+      "description": "Represents feedback submitted by a user for an event.",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "rating": { "type": "number", "minimum": 1, "maximum": 5 },
+        "comment": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "userName", "rating", "date"]
     }
   },
   "auth": {
@@ -208,6 +222,30 @@
             {
               "name": "registrationId",
               "description": "The unique identifier of the registration (often the user's ID)."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/events/{eventId}/feedback/{feedbackId}",
+        "definition": {
+          "entityName": "Feedback",
+          "schema": {
+            "$ref": "#/backend/entities/Feedback"
+          },
+          "description": "Stores user feedback for a specific event. Only authenticated users can write, and only event organizers can read.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "eventId",
+              "description": "The unique identifier of the event."
+            },
+            {
+              "name": "feedbackId",
+              "description": "The unique identifier of the feedback."
             }
           ]
         }
