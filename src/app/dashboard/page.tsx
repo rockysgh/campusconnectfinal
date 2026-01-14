@@ -37,11 +37,13 @@ import { ClientOnly } from '@/components/ClientOnly';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, limit, query, where, collectionGroup } from 'firebase/firestore';
 import { Progress } from '@/components/ui/progress';
+import { useToast } from '@/hooks/use-toast';
 
 export default function Dashboard() {
   const [userName, setUserName] = useState('User');
   const firestore = useFirestore();
   const universityId = 'university-1';
+  const { toast } = useToast();
 
   const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(3)), [firestore]);
   const { data: events } = useCollection<Event>(eventsQuery);
@@ -70,6 +72,13 @@ export default function Dashboard() {
     
     if (eventDate.getMonth() === now.getMonth()) return { text: "Registration Open", variant: "secondary" as const, action: "Register", actionVariant: "default" as const };
     return { text: "Coming Soon", variant: "outline" as const, action: "Remind Me", actionVariant: "secondary" as const };
+  }
+  
+  const handleReminderClick = (eventName: string) => {
+    toast({
+        title: "Reminder Set!",
+        description: `We'll notify you about "${eventName}" closer to the date.`
+    })
   }
 
 
@@ -174,7 +183,14 @@ export default function Dashboard() {
                              </div>
                               <div className="flex items-center gap-4">
                                 <Badge variant={status.variant}>{status.text}</Badge>
-                                <Button variant={status.actionVariant} size="sm">{status.action}</Button>
+                                 <Button 
+                                    variant={status.actionVariant} 
+                                    size="sm"
+                                    onClick={status.action === 'Remind Me' ? () => handleReminderClick(event.title) : undefined}
+                                    asChild={status.action !== 'Remind Me'}
+                                >
+                                    {status.action !== 'Remind Me' ? <Link href={`/events/${event.id}`}>{status.action}</Link> : status.action}
+                                </Button>
                             </div>
                         </div>
                     )
@@ -256,3 +272,4 @@ export default function Dashboard() {
       </div>
   );
 }
+

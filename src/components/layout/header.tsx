@@ -1,6 +1,6 @@
 
 'use client';
-import { Bell, Menu, Package2 } from 'lucide-react';
+import { Bell, Menu, Package2, CalendarCheck, CircleUser } from 'lucide-react';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -118,10 +118,35 @@ export function AppHeader() {
 
       <div className="flex items-center gap-2 md:gap-4">
         <ThemeToggle />
-        <Button variant="ghost" size="icon" className="rounded-full">
-          <Bell className="h-5 w-5" />
-          <span className="sr-only">Toggle notifications</span>
-        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" className="rounded-full">
+              <Bell className="h-5 w-5" />
+              <span className="sr-only">Toggle notifications</span>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-[320px]">
+            <DropdownMenuLabel>Notifications</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="flex items-start gap-3">
+                <CalendarCheck className="h-5 w-5 mt-1 text-blue-500" />
+                <div>
+                    <p className="font-medium">Registration Open</p>
+                    <p className="text-xs text-muted-foreground">Registration for "Annual Tech Summit" is now open.</p>
+                </div>
+            </DropdownMenuItem>
+             <DropdownMenuItem className="flex items-start gap-3">
+                <CircleUser className="h-5 w-5 mt-1 text-green-500" />
+                <div>
+                    <p className="font-medium">New Society Member</p>
+                    <p className="text-xs text-muted-foreground">"Tech Club" has a new member request waiting for approval.</p>
+                </div>
+            </DropdownMenuItem>
+             <DropdownMenuItem className="flex items-center justify-center p-2">
+                <p className="text-sm text-muted-foreground">No new notifications</p>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="icon" className="rounded-full">
