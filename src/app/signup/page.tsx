@@ -12,13 +12,6 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -39,16 +32,11 @@ export default function SignupPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<User['role'] | ''>('');
   const [isLoading, setIsLoading] = useState(false);
 
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!role) {
-        toast({ title: "Error", description: "Please select a role.", variant: "destructive" });
-        return;
-    }
     setIsLoading(true);
 
     try {
@@ -60,7 +48,7 @@ export default function SignupPage() {
         const newUser: Omit<User, 'id'> = {
             name,
             email: firebaseUser.email || '',
-            role,
+            role: 'Student', // Role is now hardcoded to Student
             status: 'Active', // Instantly active for testing
             avatar: `https://picsum.photos/seed/${firebaseUser.uid}/100/100`,
         };
@@ -155,24 +143,6 @@ export default function SignupPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={isLoading}
                />
-            </div>
-            <div className="space-y-2">
-                <Label htmlFor="role">I am a...</Label>
-                <Select required onValueChange={(value) => setRole(value as User['role'])} value={role} disabled={isLoading}>
-                    <SelectTrigger id="role">
-                        <SelectValue placeholder="Select your role" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="Student">Student</SelectItem>
-                        <SelectItem value="Faculty">Faculty</SelectItem>
-                        <SelectItem value="Admin">Admin</SelectItem>
-                        <SelectItem value="SuperAdmin">Super Admin</SelectItem>
-                        <SelectItem value="Placement Officer">Placement Officer</SelectItem>
-                        <SelectItem value="Society Head">Society Head</SelectItem>
-                        <SelectItem value="Events Organizer">Events Organizer</SelectItem>
-                        <SelectItem value="Library Head">Library Head</SelectItem>
-                    </SelectContent>
-                </Select>
             </div>
           </CardContent>
           <CardFooter className="flex flex-col gap-4">
