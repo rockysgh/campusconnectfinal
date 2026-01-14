@@ -89,9 +89,10 @@
         "imageHint": { "type": "string" },
         "description": { "type": "string" },
         "category": { "type": "string", "enum": ["Academic", "Cultural", "Sports", "Social", "Workshop", "Other"] },
-        "tags": { "type": "array", "items": { "type": "string" } }
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "status": { "type": "string", "enum": ["Draft", "Published", "Archived"] }
       },
-      "required": ["title", "society", "date", "description", "category"]
+      "required": ["title", "society", "date", "description", "category", "status"]
     },
     "Resource": {
       "$schema": "http://json-schema.org/draft-07/schema#",

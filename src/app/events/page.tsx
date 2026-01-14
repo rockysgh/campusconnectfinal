@@ -14,7 +14,7 @@ import { useState, useEffect } from 'react';
 import { AppHeader } from '@/components/layout/header';
 import { ClientOnly } from '@/components/ClientOnly';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query, orderBy, collectionGroup } from 'firebase/firestore';
+import { collection, query, orderBy, collectionGroup, where } from 'firebase/firestore';
 
 function EventCard({ event }: { event: Event }) {
   return (
@@ -81,7 +81,8 @@ function EventCard({ event }: { event: Event }) {
 
 export default function EventsPage() {
   const firestore = useFirestore();
-  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), orderBy('date', 'desc')), [firestore]);
+  // Public users should only see published events
+  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), where('status', '==', 'Published'), orderBy('date', 'desc')), [firestore]);
   const { data: events, isLoading } = useCollection<Event>(eventsQuery);
   
   const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);

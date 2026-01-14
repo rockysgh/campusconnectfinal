@@ -40,6 +40,7 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const eventCategories = ["Academic", "Cultural", "Sports", "Social", "Workshop", "Other"] as const;
+const eventStatuses = ["Draft", "Published"] as const;
 
 const eventFormSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
@@ -55,6 +56,7 @@ const eventFormSchema = z.object({
   description: z.string().min(10, { message: 'Description must be at least 10 characters long.' }),
   category: z.enum(eventCategories),
   tags: z.string().transform(val => val.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)),
+  status: z.enum(eventStatuses),
 }).refine(data => {
     if (!data.isVirtual && !data.location) {
       return false;
@@ -89,6 +91,7 @@ export default function CreateEventPage() {
       virtualLink: '',
       date: new Date(),
       tags: [],
+      status: 'Published',
     },
     values: {
         title: '',
@@ -101,6 +104,7 @@ export default function CreateEventPage() {
         description: '',
         category: 'Other',
         tags: [],
+        status: 'Published',
     }
   });
 
@@ -176,28 +180,56 @@ export default function CreateEventPage() {
                     />
                   </div>
 
-                  <FormField
-                      control={form.control}
-                      name="category"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Category</FormLabel>
-                          <Select onValueChange={field.onChange} defaultValue={field.value}>
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select an event category" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              {eventCategories.map(category => (
-                                <SelectItem key={category} value={category}>{category}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <FormField
+                        control={form.control}
+                        name="category"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Category</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Select an event category" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {eventCategories.map(category => (
+                                  <SelectItem key={category} value={category}>{category}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="status"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Status</FormLabel>
+                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder="Set event status" />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                {eventStatuses.map(status => (
+                                  <SelectItem key={status} value={status}>{status}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                             <FormDescription>
+                                Drafts are hidden from the public list.
+                            </FormDescription>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                  </div>
+                  
 
                   <FormField
                     control={form.control}

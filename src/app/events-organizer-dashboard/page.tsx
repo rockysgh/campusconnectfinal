@@ -10,6 +10,7 @@ import { format } from "date-fns";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collectionGroup, query } from "firebase/firestore";
 import { ClientOnly } from "@/components/ClientOnly";
+import { Badge } from "@/components/ui/badge";
 
 export default function EventsOrganizerDashboard() {
   const firestore = useFirestore();
@@ -78,7 +79,17 @@ export default function EventsOrganizerDashboard() {
                 {events?.map(event => (
                     <div key={event.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
                         <div>
-                            <p className="font-medium">{event.title}</p>
+                            <p className="font-medium flex items-center gap-2">
+                                {event.title}
+                                <Badge 
+                                    variant={
+                                        event.status === 'Published' ? 'default' : 
+                                        event.status === 'Archived' ? 'outline' : 'secondary'
+                                    }
+                                >
+                                    {event.status}
+                                </Badge>
+                            </p>
                             <ClientOnly>
                               <p className="text-sm text-muted-foreground">{event.date ? format(event.date.toDate(), "PPP p") : ''} • {event.society}</p>
                             </ClientOnly>
