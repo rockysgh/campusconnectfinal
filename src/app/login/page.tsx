@@ -12,21 +12,14 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { type User } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth, useFirestore, useUser } from '@/firebase';
-import { signInWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { useAuth, useFirestore } from '@/firebase';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { doc, getDoc } from 'firebase/firestore';
 
 export default function LoginPage() {
@@ -34,52 +27,42 @@ export default function LoginPage() {
   const { toast } = useToast();
   const auth = useAuth();
   const firestore = useFirestore();
-  const { user: firebaseUser, isUserLoading } = useUser();
 
-  const [role, setRole] = useState<User['role'] | ''>('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-   useEffect(() => {
-    // This effect is tricky with the new 2FA flow.
-    // If a user is logged in but hasn't passed 2FA, they should be redirected to /verify-login.
-    // However, a simple check like this will create a redirect loop if they are already on /login.
-    // For now, we clear any pending 2FA if the user navigates back to login.
-    sessionStorage.removeItem('pending-2fa-userId');
-    sessionStorage.removeItem('pending-2fa-role');
+  useEffect(() => {
+    // Clear any previous session data on login page load
+    localStorage.clear();
+    sessionStorage.clear();
+    window.dispatchEvent(new Event('storage'));
   }, []);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
-    if (!role) {
-      toast({
-        title: "Role Not Selected",
-        description: "Please select your role to continue.",
-        variant: "destructive"
-      });
-      setIsLoading(false);
-      return;
-    }
-
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const loggedInUser = userCredential.user;
 
-        // Check user document for role and status
+        // Fetch user profile from Firestore
         const userDocRef = doc(firestore, 'users', loggedInUser.uid);
         const userDoc = await getDoc(userDocRef);
 
         if (!userDoc.exists()) {
-            throw new Error("User profile not found.");
+            throw new Error("Your user profile was not found. Please contact an administrator.");
         }
 
         const userData = userDoc.data() as User;
 
-        if (userData.role !== role) {
-            throw new Error("Role mismatch. Please select the correct role.");
+        if (userData.status !== 'Active') {
+            throw new Error(`Your account status is "${userData.status}". Access is denied.`);
+        }
+        
+        if (!userData.role) {
+             throw new Error("Your user profile does not have a role assigned. Access is denied.");
         }
 
         // Store user data in localStorage for app-wide access
@@ -89,13 +72,13 @@ export default function LoginPage() {
         if (userData.avatar) localStorage.setItem('userAvatar', userData.avatar);
         if (userData.role === 'Society Head' && userData.societyName) {
             localStorage.setItem('userSociety', userData.societyName);
-        } else {
-            localStorage.removeItem('userSociety');
         }
+        
+        // This event tells other open tabs to update their state
         window.dispatchEvent(new Event('storage'));
 
-        // Redirect to the appropriate dashboard based on the role
-        switch (role) {
+        // Redirect to the appropriate dashboard based on the role from Firestore
+        switch (userData.role) {
             case 'Student': router.push('/dashboard'); break;
             case 'Faculty': router.push('/faculty-dashboard'); break;
             case 'Admin': router.push('/admin-dashboard'); break;
@@ -104,29 +87,28 @@ export default function LoginPage() {
             case 'Society Head': router.push('/society-head-dashboard'); break;
             case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
             case 'Library Head': router.push('/library-head-dashboard'); break;
-            default: router.push('/login'); break; // Fallback to login
+            default: 
+                // If role is unknown, sign out and show error
+                throw new Error(`Invalid role "${userData.role}" found for your account.`);
         }
 
     } catch (error: any) {
         console.error("Login error:", error);
         toast({
             title: "Login Failed",
-            description: error.message || "Invalid credentials or role. Please check your details and try again.",
+            description: error.message || "Invalid credentials or profile issue. Please check your details and try again.",
             variant: "destructive"
         });
-        // Ensure user is signed out on failure
+        // Ensure user is signed out on any failure in this block
         if (auth.currentUser) {
            await auth.signOut();
+           localStorage.clear();
+           window.dispatchEvent(new Event('storage'));
         }
     } finally {
         setIsLoading(false);
     }
   };
-
-
-  if (isUserLoading) {
-      return <div className="flex min-h-screen items-center justify-center bg-background p-4">Loading...</div>;
-  }
 
   return (
     <div className="relative flex min-h-screen items-center justify-center bg-background p-4">
@@ -191,24 +173,6 @@ export default function LoginPage() {
                         Forgot your password?
                         </Link>
                     </div>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="role">Role</Label>
-                    <Select required onValueChange={(value) => setRole(value as User['role'])} value={role}>
-                        <SelectTrigger id="role" disabled={isLoading}>
-                            <SelectValue placeholder="Select your role" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="Student">Student</SelectItem>
-                            <SelectItem value="Faculty">Faculty</SelectItem>
-                            <SelectItem value="Admin">Admin</SelectItem>
-                            <SelectItem value="SuperAdmin">Super Admin</SelectItem>
-                            <SelectItem value="Placement Officer">Placement Officer</SelectItem>
-                            <SelectItem value="Society Head">Society Head</SelectItem>
-                            <SelectItem value="Events Organizer">Events Organizer</SelectItem>
-                            <SelectItem value="Library Head">Library Head</SelectItem>
-                        </SelectContent>
-                    </Select>
                 </div>
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
