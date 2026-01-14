@@ -2,11 +2,11 @@
 'use client';
 
 import { useParams, notFound, useRouter } from 'next/navigation';
-import { type Event } from '@/lib/placeholder-data';
+import { type Event, type User } from '@/lib/placeholder-data';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag, UserPlus } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag, UserPlus, CheckCircle } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
 
@@ -26,14 +26,76 @@ import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
-import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
-import { doc } from 'firebase/firestore';
+import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser as useAuthUser } from '@/firebase';
+import { collection, doc, query, where } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+
+// Define a type for registrations
+type Registration = {
+    id: string;
+    userId: string;
+    userName: string;
+    userEmail: string;
+    status: 'registered' | 'attended';
+}
 
 const registrationSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
   email: z.string().email({ message: 'Please enter a valid email address.' }),
 });
+
+function AttendeeManager({ eventId, universityId }: { eventId: string, universityId: string }) {
+    const firestore = useFirestore();
+    const registrationsQuery = useMemoFirebase(
+        () => query(collection(firestore, `universities/${universityId}/events/${eventId}/registrations`)),
+        [firestore, universityId, eventId]
+    );
+    const { data: registrations, isLoading } = useCollection<Registration>(registrationsQuery);
+    const { toast } = useToast();
+
+    const handleMarkAttended = (registration: Registration) => {
+        // This would update the document in a real scenario
+        console.log(`Marking ${registration.userName} as attended.`);
+        toast({
+            title: "Attendance Updated",
+            description: `${registration.userName} has been marked as attended.`
+        });
+    };
+
+    if (isLoading) return <p>Loading attendees...</p>;
+    if (!registrations || registrations.length === 0) return <p className="text-muted-foreground text-center py-4">No registrations yet.</p>;
+
+    return (
+        <div className="space-y-4">
+            {registrations.map(reg => (
+                <div key={reg.id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                        <Avatar>
+                            <AvatarImage src={`https://picsum.photos/seed/${reg.userId}/40/40`} alt={reg.userName} />
+                            <AvatarFallback>{reg.userName.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <div>
+                            <p className="font-medium">{reg.userName}</p>
+                            <p className="text-sm text-muted-foreground">{reg.userEmail}</p>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        {reg.status === 'attended' ? (
+                            <Badge variant="default"><CheckCircle className="mr-2 h-4 w-4" />Attended</Badge>
+                        ) : (
+                            <Button size="sm" variant="outline" onClick={() => handleMarkAttended(reg)}>
+                                Mark as Attended
+                            </Button>
+                        )}
+                    </div>
+                </div>
+            ))}
+        </div>
+    );
+}
+
 
 export default function EventDetailsPage() {
   const params = useParams();
@@ -41,26 +103,25 @@ export default function EventDetailsPage() {
   const { toast } = useToast();
   const eventId = params.id as string;
   const firestore = useFirestore();
+  const { user: authUser } = useAuthUser();
 
-  // Assumption: We need a universityId to fetch an event.
-  // This would ideally come from the user's context or the URL.
-  // For now, we'll hardcode it to match where we're creating events.
   const universityId = 'university-1';
   const eventDocRef = useMemoFirebase(() => doc(firestore, `universities/${universityId}/events`, eventId), [firestore, eventId, universityId]);
   const { data: event, isLoading } = useDoc<Event>(eventDocRef);
   
   const [userName, setUserName] = useState('User');
   const [userEmail, setUserEmail] = useState('');
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  const isOrganizer = userRole === 'Admin' || userRole === 'Faculty' || userRole === 'Society Head' || userRole === 'Events Organizer';
 
    useEffect(() => {
     const storedName = localStorage.getItem('userName');
-    if (storedName) {
-      setUserName(storedName);
-    }
+    if (storedName) setUserName(storedName);
     const storedEmail = localStorage.getItem('userEmail');
-    if (storedEmail) {
-        setUserEmail(storedEmail);
-    }
+    if (storedEmail) setUserEmail(storedEmail);
+    const storedRole = localStorage.getItem('userRole');
+    if (storedRole) setUserRole(storedRole);
   }, []);
 
   const form = useForm<z.infer<typeof registrationSchema>>({
@@ -80,7 +141,6 @@ export default function EventDetailsPage() {
   }
 
   if (!event) {
-    // This will trigger the not-found.tsx page if it exists
     return notFound();
   }
 
@@ -126,153 +186,172 @@ export default function EventDetailsPage() {
                 </div>
             </div>
             
-            <div className="grid md:grid-cols-3 gap-8">
-                <div className="md:col-span-2">
-                    <Card className="overflow-hidden">
-                        <div className="relative w-full h-64 md:h-96">
-                            <Image
-                            src={event.imageUrl}
-                            alt={event.title}
-                            fill
-                            className="object-cover"
-                            data-ai-hint={event.imageHint}
-                            />
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                            <div className="absolute bottom-4 left-4 text-white">
-                                <h2 className="text-3xl font-bold">{event.title}</h2>
-                                <p className="text-lg">{event.society}</p>
-                            </div>
-                        </div>
-                        <CardContent className="p-6">
-                            <CardTitle className="mb-4">About this event</CardTitle>
-                            <p className="text-muted-foreground whitespace-pre-wrap">{event.description}</p>
+            <Tabs defaultValue="details" className="w-full">
+                <TabsList className="grid w-full max-w-md grid-cols-2">
+                    <TabsTrigger value="details">Event Details</TabsTrigger>
+                    {isOrganizer && <TabsTrigger value="attendees">Attendees</TabsTrigger>}
+                </TabsList>
+                <TabsContent value="details" className="mt-6">
+                    <div className="grid md:grid-cols-3 gap-8">
+                        <div className="md:col-span-2">
+                            <Card className="overflow-hidden">
+                                <div className="relative w-full h-64 md:h-96">
+                                    <Image
+                                    src={event.imageUrl}
+                                    alt={event.title}
+                                    fill
+                                    className="object-cover"
+                                    data-ai-hint={event.imageHint}
+                                    />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                                    <div className="absolute bottom-4 left-4 text-white">
+                                        <h2 className="text-3xl font-bold">{event.title}</h2>
+                                        <p className="text-lg">{event.society}</p>
+                                    </div>
+                                </div>
+                                <CardContent className="p-6">
+                                    <CardTitle className="mb-4">About this event</CardTitle>
+                                    <p className="text-muted-foreground whitespace-pre-wrap">{event.description}</p>
 
-                            {event.tags && event.tags.length > 0 && (
-                                <div className="mt-6">
-                                    <h3 className="font-semibold flex items-center gap-2 mb-2"><Tag className="h-4 w-4"/> Tags</h3>
-                                    <div className="flex flex-wrap gap-2">
-                                        {event.tags.map(tag => (
-                                            <Badge key={tag} variant="outline">{tag}</Badge>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
-                </div>
-                <div className="space-y-6">
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>Event Details</CardTitle>
-                        </CardHeader>
-                        <CardContent className="space-y-4 text-sm">
-                             <ClientOnly>
-                                <div className="flex items-start gap-3">
-                                    <CalendarIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                    <div>
-                                        <p className="font-semibold">{format(event.date.toDate(), 'EEEE, MMMM d, yyyy')}</p>
-                                        <p className="text-muted-foreground">{format(event.date.toDate(), 'p')}</p>
-                                    </div>
-                                </div>
-                             </ClientOnly>
-                            <div className="flex items-start gap-3">
-                                <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                <div>
-                                    <p className="font-semibold">{event.isVirtual ? 'Virtual Event' : event.location}</p>
-                                    {event.isVirtual && event.virtualLink && (
-                                        <a href={event.virtualLink} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
-                                            Join Here <LinkIcon className="h-4 w-4" />
-                                        </a>
+                                    {event.tags && event.tags.length > 0 && (
+                                        <div className="mt-6">
+                                            <h3 className="font-semibold flex items-center gap-2 mb-2"><Tag className="h-4 w-4"/> Tags</h3>
+                                            <div className="flex flex-wrap gap-2">
+                                                {event.tags.map(tag => (
+                                                    <Badge key={tag} variant="outline">{tag}</Badge>
+                                                ))}
+                                            </div>
+                                        </div>
                                     )}
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-3">
-                                <DollarSign className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                <div>
-                                    <p className="font-semibold">{event.price > 0 ? `$${event.price.toFixed(2)}` : 'Free'}</p>
-                                </div>
-                            </div>
-                            <div className="flex items-start gap-3">
-                                <Users className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                <div>
-                                    <p className="font-semibold">{event.society}</p>
-                                    <p className="text-muted-foreground">Organizing Club</p>
-                                </div>
-                            </div>
-                             {event.capacity && (
-                                <div className="flex items-start gap-3">
-                                    <UserPlus className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                    <div>
-                                        <p className="font-semibold">{registrationCount} / {event.capacity} registered</p>
-                                        <p className="text-muted-foreground">Capacity</p>
+                                </CardContent>
+                            </Card>
+                        </div>
+                        <div className="space-y-6">
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>Event Details</CardTitle>
+                                </CardHeader>
+                                <CardContent className="space-y-4 text-sm">
+                                    <ClientOnly>
+                                        <div className="flex items-start gap-3">
+                                            <CalendarIcon className="h-5 w-5 text-muted-foreground mt-0.5" />
+                                            <div>
+                                                <p className="font-semibold">{format(event.date.toDate(), 'EEEE, MMMM d, yyyy')}</p>
+                                                <p className="text-muted-foreground">{format(event.date.toDate(), 'p')}</p>
+                                            </div>
+                                        </div>
+                                    </ClientOnly>
+                                    <div className="flex items-start gap-3">
+                                        <MapPin className="h-5 w-5 text-muted-foreground mt-0.5" />
+                                        <div>
+                                            <p className="font-semibold">{event.isVirtual ? 'Virtual Event' : event.location}</p>
+                                            {event.isVirtual && event.virtualLink && (
+                                                <a href={event.virtualLink} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline flex items-center gap-1">
+                                                    Join Here <LinkIcon className="h-4 w-4" />
+                                                </a>
+                                            )}
+                                        </div>
                                     </div>
-                                </div>
-                            )}
-                        </CardContent>
-                    </Card>
+                                    <div className="flex items-start gap-3">
+                                        <DollarSign className="h-5 w-5 text-muted-foreground mt-0.5" />
+                                        <div>
+                                            <p className="font-semibold">{event.price > 0 ? `$${event.price.toFixed(2)}` : 'Free'}</p>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-start gap-3">
+                                        <Users className="h-5 w-5 text-muted-foreground mt-0.5" />
+                                        <div>
+                                            <p className="font-semibold">{event.society}</p>
+                                            <p className="text-muted-foreground">Organizing Club</p>
+                                        </div>
+                                    </div>
+                                    {event.capacity && (
+                                        <div className="flex items-start gap-3">
+                                            <UserPlus className="h-5 w-5 text-muted-foreground mt-0.5" />
+                                            <div>
+                                                <p className="font-semibold">{registrationCount} / {event.capacity} registered</p>
+                                                <p className="text-muted-foreground">Capacity</p>
+                                            </div>
+                                        </div>
+                                    )}
+                                </CardContent>
+                            </Card>
 
-                    {!isPastEvent && (
-                    <Card>
-                        <CardHeader>
-                            <CardTitle>{isFull ? "Event Full" : "Register Now"}</CardTitle>
-                            <CardDescription>
-                                { isFull 
-                                    ? "This event has reached capacity. Join the waitlist to be notified if a spot opens up." 
-                                    : event.price > 0 
-                                        ? `Secure your spot for $${event.price.toFixed(2)}.` 
-                                        : "This is a free event. Register to confirm your attendance."
-                                }
-                            </CardDescription>
-                        </CardHeader>
-                        <CardContent>
-                        <Form {...form}>
-                            <form onSubmit={form.handleSubmit(isFull ? onWaitlist : onRegister)} className="space-y-4">
-                                <FormField
-                                control={form.control}
-                                name="name"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Full Name</FormLabel>
-                                    <FormControl>
-                                        <Input {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
-                                <FormField
-                                control={form.control}
-                                name="email"
-                                render={({ field }) => (
-                                    <FormItem>
-                                    <FormLabel>Email Address</FormLabel>
-                                    <FormControl>
-                                        <Input type="email" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                    </FormItem>
-                                )}
-                                />
-                                <Button type="submit" className="w-full">
-                                    {isFull ? <><UserPlus className="mr-2 h-4 w-4" /> Join Waitlist</> : <><Ticket className="mr-2 h-4 w-4" />{event.price > 0 ? 'Proceed to Payment' : 'Register for Free'}</>}
-                                </Button>
-                            </form>
-                        </Form>
-                        </CardContent>
-                    </Card>
-                    )}
-                    {isPastEvent && (
-                        <Card className="bg-muted">
-                            <CardContent className="p-6">
-                                <p className="text-center text-muted-foreground font-medium">This event has already passed.</p>
+                            {!isPastEvent && (
+                            <Card>
+                                <CardHeader>
+                                    <CardTitle>{isFull ? "Event Full" : "Register Now"}</CardTitle>
+                                    <CardDescription>
+                                        { isFull 
+                                            ? "This event has reached capacity. Join the waitlist to be notified if a spot opens up." 
+                                            : event.price > 0 
+                                                ? `Secure your spot for $${event.price.toFixed(2)}.` 
+                                                : "This is a free event. Register to confirm your attendance."
+                                        }
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent>
+                                <Form {...form}>
+                                    <form onSubmit={form.handleSubmit(isFull ? onWaitlist : onRegister)} className="space-y-4">
+                                        <FormField
+                                        control={form.control}
+                                        name="name"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                            <FormLabel>Full Name</FormLabel>
+                                            <FormControl>
+                                                <Input {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                            </FormItem>
+                                        )}
+                                        />
+                                        <FormField
+                                        control={form.control}
+                                        name="email"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                            <FormLabel>Email Address</FormLabel>
+                                            <FormControl>
+                                                <Input type="email" {...field} />
+                                            </FormControl>
+                                            <FormMessage />
+                                            </FormItem>
+                                        )}
+                                        />
+                                        <Button type="submit" className="w-full">
+                                            {isFull ? <><UserPlus className="mr-2 h-4 w-4" /> Join Waitlist</> : <><Ticket className="mr-2 h-4 w-4" />{event.price > 0 ? 'Proceed to Payment' : 'Register for Free'}</>}
+                                        </Button>
+                                    </form>
+                                </Form>
+                                </CardContent>
+                            </Card>
+                            )}
+                            {isPastEvent && (
+                                <Card className="bg-muted">
+                                    <CardContent className="p-6">
+                                        <p className="text-center text-muted-foreground font-medium">This event has already passed.</p>
+                                    </CardContent>
+                                </Card>
+                            )}
+                        </div>
+                    </div>
+                </TabsContent>
+                {isOrganizer && (
+                    <TabsContent value="attendees" className="mt-6">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Attendee Management</CardTitle>
+                                <CardDescription>Track attendance for your event.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <AttendeeManager eventId={eventId} universityId={universityId} />
                             </CardContent>
                         </Card>
-                    )}
-                </div>
-            </div>
+                    </TabsContent>
+                )}
+            </Tabs>
         </main>
     </div>
   );
 }
-
-    

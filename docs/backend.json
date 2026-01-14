@@ -113,6 +113,19 @@
         "rating": { "type": "number" }
       },
       "required": ["title", "type", "category", "fileUrl", "uploadedBy", "uploadDate"]
+    },
+    "Registration": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Event Registration",
+      "type": "object",
+      "description": "Represents a user's registration for an event, tracking their attendance.",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string", "format": "email" },
+        "status": { "type": "string", "enum": ["registered", "attended"] }
+      },
+      "required": ["userId", "userName", "userEmail", "status"]
     }
   },
   "auth": {
@@ -171,6 +184,30 @@
             {
               "name": "eventId",
               "description": "The unique identifier of the event."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/events/{eventId}/registrations/{registrationId}",
+        "definition": {
+          "entityName": "Registration",
+          "schema": {
+            "$ref": "#/backend/entities/Registration"
+          },
+          "description": "Stores user registrations for a specific event. Only event organizers can read the full list, while users can read their own.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "eventId",
+              "description": "The unique identifier of the event."
+            },
+            {
+              "name": "registrationId",
+              "description": "The unique identifier of the registration (often the user's ID)."
             }
           ]
         }
@@ -279,5 +316,3 @@
     "reasoning": "This Firestore data structure is designed to support the 'Campus Connect' application, focusing on event management, society/club directories, placement services, news announcements, and a resource center. It emphasizes Authorization Independence, DBAC (Database-Based Access Control), and efficient querying. User data and University data are separated into their own collections. All other data will follow a pattern that promotes ease of use and clarity of intent.\n\n**Authorization Independence:**\n*   Denormalization is used to ensure that access control can be determined at each level of the hierarchy without needing to query parent documents. For instance, event documents will contain a `universityId` property, allowing security rules to validate if the user belongs to the same university as the event without performing additional `get()` calls.\n*   Societies/Clubs will have a `members` map denormalized in their documents to list admins and members.\n\n**QAPs (Rules are not Filters):**\n*   Structural Segregation is employed to separate data with different security requirements. For example, college announcements intended for all students are stored separately from society-specific events.\n*   The Membership Map model (`members: {uid1: \"role\", uid2: \"role\"}`) is used for collaborative data like Societies/Clubs, allowing secure `list` operations based on membership."
   }
 }
-
-    
