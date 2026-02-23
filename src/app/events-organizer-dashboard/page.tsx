@@ -3,186 +3,150 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, BarChart3, PlusCircle, TrendingUp } from "lucide-react";
+import { Calendar, Users, BarChart3, PlusCircle, TrendingUp, CheckCircle, Clock } from "lucide-react";
 import Link from "next/link";
 import { type Event } from "@/lib/placeholder-data";
 import { format } from "date-fns";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collectionGroup, query } from "firebase/firestore";
+import { collectionGroup, query, limit } from "firebase/firestore";
 import { ClientOnly } from "@/components/ClientOnly";
 import { Badge } from "@/components/ui/badge";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
-import { Bar, BarChart, CartesianGrid, XAxis, ResponsiveContainer } from "recharts";
-
-const chartData = [
-  { month: "Jan", registrations: 450 },
-  { month: "Feb", registrations: 620 },
-  { month: "Mar", registrations: 890 },
-  { month: "Apr", registrations: 1200 },
-  { month: "May", registrations: 1100 },
-  { month: "Jun", registrations: 950 },
-];
-
-const chartConfig = {
-  registrations: {
-    label: "Registrations",
-    color: "hsl(var(--primary))",
-  },
-};
 
 export default function EventsOrganizerDashboard() {
   const firestore = useFirestore();
   
-  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events')), [firestore]);
+  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(10)), [firestore]);
   const { data: events, isLoading } = useCollection<Event>(eventsQuery);
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
+    <div className="flex min-h-screen w-full flex-col bg-background">
       <AppHeader />
-      <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
+      <main className="flex-1 space-y-6 p-4 md:p-8 pt-6 overflow-auto">
         <div className="flex items-center justify-between">
             <div>
                 <h1 className="text-3xl font-headline font-bold">Events Dashboard</h1>
-                <p className="text-muted-foreground">Manage all campus-wide events and track engagement.</p>
+                <p className="text-muted-foreground">Central hub for university event planning and analytics.</p>
             </div>
              <Button size="lg" asChild>
                 <Link href="/events/create">
                     <PlusCircle className="mr-2 h-5 w-5" />
-                    Create New Event
+                    Create Global Event
                 </Link>
             </Button>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle className="text-sm font-medium">Total Events</CardTitle>
               <Calendar className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{isLoading ? '...' : events?.length}</div>
-              <p className="text-xs text-muted-foreground">Active and upcoming</p>
+              <div className="text-2xl font-bold">{events?.length || 0}</div>
+              <p className="text-xs text-muted-foreground">Active across campus</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Global Registrations</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">Total Registrations</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">5,432</div>
-              <p className="text-xs text-muted-foreground">Across all categories</p>
+              <p className="text-xs text-muted-foreground">Global student sign-ups</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Avg. Engagement</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">Attendance Rate</CardTitle>
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">78%</div>
-              <p className="text-xs text-muted-foreground">Attendance rate</p>
+              <p className="text-xs text-muted-foreground">Average per event</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Feedback Score</CardTitle>
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">Community Rating</CardTitle>
               <BarChart3 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">4.8/5.0</div>
-              <p className="text-xs text-muted-foreground">Community rating</p>
+              <p className="text-xs text-muted-foreground">Based on 1.2k reviews</p>
             </CardContent>
           </Card>
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
-            <Card className="md:col-span-2">
-                <CardHeader>
-                    <CardTitle>Registration Trends</CardTitle>
-                    <CardDescription>Monthly student sign-ups for campus events.</CardDescription>
-                </CardHeader>
-                <CardContent className="h-[300px]">
-                    <ChartContainer config={chartConfig} className="h-full w-full">
-                        <BarChart accessibilityLayer data={chartData}>
-                            <CartesianGrid vertical={false} />
-                            <XAxis
-                                dataKey="month"
-                                tickLine={false}
-                                tickMargin={10}
-                                axisLine={false}
-                                tickFormatter={(value) => value.slice(0, 3)}
-                            />
-                            <ChartTooltip content={<ChartTooltipContent />} />
-                            <Bar dataKey="registrations" fill="var(--color-registrations)" radius={4} />
-                        </BarChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Category Distribution</CardTitle>
-                    <CardDescription>Popular event types this semester.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {[
-                        { label: "Academic", value: "40%", color: "bg-blue-500" },
-                        { label: "Cultural", value: "25%", color: "bg-purple-500" },
-                        { label: "Sports", value: "20%", color: "bg-green-500" },
-                        { label: "Other", value: "15%", color: "bg-gray-500" },
-                    ].map((item) => (
-                        <div key={item.label} className="space-y-1">
-                            <div className="flex items-center justify-between text-sm">
-                                <span className="font-medium">{item.label}</span>
-                                <span>{item.value}</span>
-                            </div>
-                            <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                                <div className={`h-full ${item.color}`} style={{ width: item.value }} />
-                            </div>
-                        </div>
-                    ))}
-                </CardContent>
-            </Card>
-        </div>
-
-        <Card>
+          <Card className="md:col-span-2">
             <CardHeader>
-                <CardTitle>Global Event Management</CardTitle>
-                <CardDescription>Comprehensive list of all university events.</CardDescription>
+              <CardTitle>Active & Draft Events</CardTitle>
+              <CardDescription>Manage the lifecycle of university-wide activities.</CardDescription>
             </CardHeader>
-            <CardContent>
-                <div className="space-y-4">
-                {isLoading && <p>Loading events...</p>}
-                {events?.map(event => (
-                    <div key={event.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
-                        <div>
-                            <p className="font-medium flex items-center gap-2">
-                                {event.title}
-                                <Badge 
-                                    variant={
-                                        event.status === 'Published' ? 'default' : 
-                                        event.status === 'Archived' ? 'outline' : 'secondary'
-                                    }
-                                >
-                                    {event.status}
-                                </Badge>
-                            </p>
-                            <ClientOnly>
-                              <p className="text-sm text-muted-foreground">{event.date ? format(event.date.toDate(), "PPP p") : ''} • {event.society}</p>
-                            </ClientOnly>
-                        </div>
-                        <div className="flex gap-2">
-                            <Button variant="outline" size="sm" asChild>
-                                <Link href={`/events/${event.id}`}>Manage</Link>
-                            </Button>
-                            <Button variant="destructive" size="sm">Archive</Button>
-                        </div>
+            <CardContent className="space-y-4">
+              {isLoading ? <p className="text-center py-4">Loading...</p> : events?.map(event => (
+                <div key={event.id} className="flex flex-wrap items-center justify-between p-3 border rounded-lg">
+                  <div className="flex-1 min-w-[200px]">
+                    <div className="flex items-center gap-2 mb-1">
+                      <p className="font-medium text-sm">{event.title}</p>
+                      <Badge variant={event.status === 'Published' ? 'default' : 'outline'} className="text-[10px]">{event.status}</Badge>
                     </div>
-                ))}
-                {!isLoading && !events?.length && <p className="text-center py-4 text-muted-foreground">No events found.</p>}
+                    <p className="text-[10px] text-muted-foreground truncate">{event.description}</p>
+                  </div>
+                  <div className="flex items-center gap-6 mt-2 md:mt-0">
+                    <div className="text-center">
+                      <p className="text-xs font-bold">142</p>
+                      <p className="text-[10px] text-muted-foreground">Signed up</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button variant="outline" size="sm" asChild><Link href={`/events/${event.id}`}>Mark Attendance</Link></Button>
+                      <Button variant="ghost" size="sm" asChild><Link href={`/events/${event.id}`}>Feedback</Link></Button>
+                    </div>
+                  </div>
                 </div>
+              ))}
+              {!events?.length && <p className="text-center py-10 text-xs text-muted-foreground">No campus-wide events found.</p>}
             </CardContent>
-        </Card>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Analytics Preview</CardTitle>
+              <CardDescription>Event engagement trends.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Academic Events</span>
+                  <span className="font-bold">45%</span>
+                </div>
+                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-blue-500" style={{ width: '45%' }} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Cultural Fests</span>
+                  <span className="font-bold">30%</span>
+                </div>
+                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-purple-500" style={{ width: '30%' }} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Workshops</span>
+                  <span className="font-bold">25%</span>
+                </div>
+                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                  <div className="h-full bg-green-500" style={{ width: '25%' }} />
+                </div>
+              </div>
+              <p className="text-[10px] text-center text-muted-foreground italic mt-4">Static mock data for demonstration purposes.</p>
+            </CardContent>
+          </Card>
+        </div>
       </main>
     </div>
   );

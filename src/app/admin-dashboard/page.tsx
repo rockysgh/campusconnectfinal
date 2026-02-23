@@ -3,229 +3,176 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, University, BarChart3, Settings, ShieldCheck, Check, X, LifeBuoy, Megaphone, Siren } from "lucide-react";
+import { Users, ShieldCheck, LifeBuoy, Megaphone, Activity, Check, X, ArrowRight, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { type User, type Ticket } from "@/lib/placeholder-data";
-import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, doc, updateDoc, where, query, addDoc, serverTimestamp } from "firebase/firestore";
-import { Textarea } from "@/components/ui/textarea";
+import { collection, doc, updateDoc, where, query, limit } from "firebase/firestore";
 
 export default function AdminDashboard() {
   const { toast } = useToast();
   const firestore = useFirestore();
-  const universityId = 'university-1'; // Hardcoded for now
+  const universityId = 'university-1';
 
-  const activeUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Active')), [firestore]);
-  const { data: activeUsers } = useCollection<User>(activeUsersQuery);
+  const allUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const { data: allUsers } = useCollection<User>(allUsersQuery);
 
-  const pendingUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Pending')), [firestore]);
+  const pendingUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Pending'), limit(5)), [firestore]);
   const { data: pendingUsers } = useCollection<User>(pendingUsersQuery);
   
-  const openTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`), where('status', '==', 'Open')), [firestore]);
+  const openTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`), where('status', '==', 'Open'), limit(5)), [firestore, universityId]);
   const { data: openTickets } = useCollection<Ticket>(openTicketsQuery);
-
-  const recentTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`)), [firestore]);
-  const { data: recentTickets } = useCollection<Ticket>(recentTicketsQuery);
-
-  const [alertContent, setAlertContent] = useState('');
 
   const handleApproval = async (userId: string, userName: string, isApproved: boolean) => {
     const userDocRef = doc(firestore, 'users', userId);
     try {
       await updateDoc(userDocRef, { status: isApproved ? 'Active' : 'Denied' });
-      if (isApproved) {
-        toast({ title: "User Approved", description: `${userName} has been granted access.` });
-      } else {
-        toast({ title: "User Denied", description: `${userName}'s access has been denied.`, variant: "destructive" });
-      }
+      toast({ title: isApproved ? "User Approved" : "User Denied", description: `${userName} status updated.` });
     } catch (error: any) {
-       toast({ title: "Error", description: `Could not update user: ${error.message}`, variant: "destructive" });
+       toast({ title: "Error", description: error.message, variant: "destructive" });
     }
   }
-
-  const handleSendAlert = async () => {
-    if (!alertContent.trim()) {
-        toast({ title: "Alert is empty", description: "Please write a message for the alert.", variant: "destructive"});
-        return;
-    }
-     const newAnnouncementData = {
-        title: "EMERGENCY ALERT",
-        content: alertContent,
-        category: "Urgent",
-        date: serverTimestamp(),
-    };
-    try {
-        await addDoc(collection(firestore, `universities/${universityId}/announcements`), newAnnouncementData);
-        toast({ title: "Emergency Alert Sent", description: "The alert has been broadcast to all users." });
-        setAlertContent('');
-    } catch (error: any) {
-        toast({ title: "Error", description: error.message, variant: 'destructive' });
-    }
-  }
-
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
+    <div className="flex min-h-screen w-full flex-col bg-background">
       <AppHeader />
-      <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
-        <div>
-          <h1 className="text-3xl font-headline font-bold">Admin Dashboard</h1>
-          <p className="text-muted-foreground">System-wide management and overview.</p>
+      <main className="flex-1 space-y-6 p-4 md:p-8 pt-6 overflow-auto">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-headline font-bold">Admin Dashboard</h1>
+            <p className="text-muted-foreground">University-wide system management and monitoring.</p>
+          </div>
+          <Button size="lg" asChild>
+            <Link href="/admin/users">
+              <UserPlus className="mr-2 h-5 w-5" />
+              Manage Roles
+            </Link>
+          </Button>
         </div>
 
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle className="text-sm font-medium">Total Users</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{activeUsers?.length || 0}</div>
-              <p className="text-xs text-muted-foreground">active accounts</p>
-            </CardContent>
-          </Card>
-           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Open Support Tickets</CardTitle>
-              <LifeBuoy className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{openTickets?.length || 0}</div>
-               <Link href="/admin/support" className="text-xs text-muted-foreground underline">
-                Require attention
-              </Link>
+              <div className="text-2xl font-bold">{allUsers?.length || 0}</div>
+              <p className="text-xs text-muted-foreground">Registered accounts</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
               <CardTitle className="text-sm font-medium">Pending Approvals</CardTitle>
               <ShieldCheck className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{pendingUsers?.length || 0}</div>
-              <p className="text-xs text-muted-foreground">New signup requests</p>
+              <p className="text-xs text-muted-foreground">Awaiting review</p>
             </CardContent>
           </Card>
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">System Status</CardTitle>
-              <Settings className="h-4 w-4 text-muted-foreground" />
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">Open Support</CardTitle>
+              <LifeBuoy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-500">Operational</div>
+              <div className="text-2xl font-bold">{openTickets?.length || 0}</div>
+              <p className="text-xs text-muted-foreground">Tickets needing attention</p>
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
+              <CardTitle className="text-sm font-medium">System Status</CardTitle>
+              <Activity className="h-4 w-4 text-green-500" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-500">Active</div>
               <p className="text-xs text-muted-foreground">All systems normal</p>
             </CardContent>
           </Card>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-            <Card className="md:col-span-2">
-              <CardHeader>
-                  <CardTitle>Management Tools</CardTitle>
-                  <CardDescription>Access various parts of the system to manage content and users.</CardDescription>
-              </CardHeader>
-              <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <Link href="/admin/users" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                      <Users className="h-8 w-8" />
-                      <span className="font-medium">User Management</span>
-                  </Link>
-                  <Link href="/admin/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                      <Megaphone className="h-8 w-8" />
-                      <span className="font-medium">Announcements</span>
-                  </Link>
-                  <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                      <University className="h-8 w-8" />
-                      <span className="font-medium">University Details</span>
-                  </Link>
-                  <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
-                      <BarChart3 className="h-8 w-8" />
-                      <span className="font-medium">Analytics</span>
-                  </Link>
-              </CardContent>
-            </Card>
-          <Card>
-            <CardHeader>
-                <CardTitle>Pending Requests</CardTitle>
-                <CardDescription>Review and approve new user signups.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-                {pendingUsers && pendingUsers.length > 0 ? pendingUsers.map(user => (
-                    <div key={user.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border">
-                        <div>
-                            <div className="font-medium">{user.name}</div>
-                            <div className="text-sm text-muted-foreground flex items-center gap-2">{user.email} <Badge variant="outline">{user.role}</Badge></div>
-                        </div>
-                        <div className="flex gap-2">
-                            <Button variant="outline" size="icon" className="h-8 w-8 border-green-500 text-green-500 hover:bg-green-500 hover:text-white" onClick={() => handleApproval(user.id, user.name, true)}>
-                                <Check className="h-4 w-4" />
-                            </Button>
-                             <Button variant="destructive" size="icon" className="h-8 w-8" onClick={() => handleApproval(user.id, user.name, false)}>
-                                <X className="h-4 w-4" />
-                            </Button>
-                        </div>
-                    </div>
-                )) : <p className="text-sm text-muted-foreground text-center py-4">No pending requests.</p>}
-            </CardContent>
-          </Card>
-        </div>
-        
         <div className="grid gap-6 md:grid-cols-2">
           <Card>
-              <CardHeader>
-                  <CardTitle>Recent Support Tickets</CardTitle>
-                  <CardDescription>Address student queries and issues.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                  {recentTickets?.slice(0, 3).map(ticket => (
-                      <div key={ticket.id} className="flex items-center justify-between p-3 rounded-lg border">
-                          <div>
-                              <div className="font-medium">{ticket.title} <span className="text-muted-foreground font-normal">by {ticket.studentName}</span></div>
-                              <ClientOnly>
-                                <p className="text-sm text-muted-foreground">{ticket.category} • Submitted {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : '...'}</p>
-                              </ClientOnly>
-                          </div>
-                          <div className="flex items-center gap-2">
-                              <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'}>
-                                  {ticket.status}
-                              </Badge>
-                              <Button variant="outline" size="sm" asChild>
-                                  <Link href={`/admin/support?ticketId=${ticket.id}`}>View Details</Link>
-                              </Button>
-                          </div>
-                      </div>
-                  ))}
-                  {recentTickets && recentTickets.length > 3 && (
-                      <Link href="/admin/support" className="text-sm font-medium text-primary hover:underline">
-                          View all tickets
-                      </Link>
-                  )}
-                  {!recentTickets?.length && <p className="text-center py-4 text-muted-foreground">No support tickets found.</p>}
-              </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Siren className="text-destructive"/> System Status & Alerts</CardTitle>
-                <CardDescription>Broadcast emergency alerts or system maintenance notices.</CardDescription>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>User Approval Queue</CardTitle>
+                <CardDescription>Review new signup requests.</CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" asChild><Link href="/admin/users">View All <ArrowRight className="h-3 w-3 ml-1"/></Link></Button>
             </CardHeader>
             <CardContent className="space-y-4">
-                <div className="space-y-2">
-                    <Textarea 
-                        placeholder="Type your emergency alert message here..." 
-                        value={alertContent}
-                        onChange={(e) => setAlertContent(e.target.value)}
-                        className="min-h-[100px]"
-                    />
+              {pendingUsers?.map(user => (
+                <div key={user.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <p className="font-medium text-sm">{user.name}</p>
+                    <p className="text-[10px] text-muted-foreground">{user.email} • {user.role}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button size="icon" variant="outline" className="h-8 w-8 text-green-500" onClick={() => handleApproval(user.id, user.name, true)}><Check className="h-4 w-4"/></Button>
+                    <Button size="icon" variant="outline" className="h-8 w-8 text-destructive" onClick={() => handleApproval(user.id, user.name, false)}><X className="h-4 w-4"/></Button>
+                  </div>
                 </div>
-                <Button variant="destructive" className="w-full" onClick={handleSendAlert}>Send Emergency Alert</Button>
+              ))}
+              {!pendingUsers?.length && <p className="text-center py-4 text-xs text-muted-foreground italic">No pending requests in the queue.</p>}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle>Global Support Tickets</CardTitle>
+                <CardDescription>System-wide student queries.</CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" asChild><Link href="/admin/support">View All <ArrowRight className="h-3 w-3 ml-1"/></Link></Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {openTickets?.map(ticket => (
+                <div key={ticket.id} className="flex items-center justify-between p-3 border rounded-lg">
+                  <div>
+                    <p className="font-medium text-sm line-clamp-1">{ticket.title}</p>
+                    <ClientOnly>
+                      <p className="text-[10px] text-muted-foreground">{ticket.category} • {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : ''}</p>
+                    </ClientOnly>
+                  </div>
+                  <Badge variant="outline" className="text-[10px]">{ticket.status}</Badge>
+                </div>
+              ))}
+              {!openTickets?.length && <p className="text-center py-4 text-xs text-muted-foreground italic">No open tickets at the moment.</p>}
+            </CardContent>
+          </Card>
+
+          <Card className="md:col-span-2">
+            <CardHeader>
+              <CardTitle>System Activity Snapshot</CardTitle>
+              <CardDescription>Recent actions across the platform.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="flex items-center gap-4 text-sm">
+                  <div className="h-2 w-2 rounded-full bg-blue-500" />
+                  <p className="flex-1"><span className="font-medium">Announcement Broadcasted</span>: "Semester 2 Calendar Updated" by Office of Registrar</p>
+                  <span className="text-xs text-muted-foreground">2h ago</span>
+                </div>
+                <div className="flex items-center gap-4 text-sm">
+                  <div className="h-2 w-2 rounded-full bg-green-500" />
+                  <p className="flex-1"><span className="font-medium">New Event Created</span>: "GDG Flutter Workshop" by Society Head</p>
+                  <span className="text-xs text-muted-foreground">5h ago</span>
+                </div>
+                <div className="flex items-center gap-4 text-sm">
+                  <div className="h-2 w-2 rounded-full bg-orange-500" />
+                  <p className="flex-1"><span className="font-medium">Job Posting Live</span>: "Junior Web Developer" at Google by Placement Officer</p>
+                  <span className="text-xs text-muted-foreground">8h ago</span>
+                </div>
+              </div>
             </CardContent>
           </Card>
         </div>
-
       </main>
     </div>
   );

@@ -1,26 +1,23 @@
+
 'use client';
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  BookOpen,
-  Users,
   LayoutDashboard,
-  Package2,
   Megaphone,
-  CalendarDays,
-  LifeBuoy
+  BookOpen,
+  LifeBuoy,
+  UserCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const facultyNavItems = [
+const navItems = [
   { href: '/faculty-dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/faculty/courses', icon: BookOpen, label: 'My Courses' },
-  { href: '/faculty/students', icon: Users, label: 'My Students' },
-  { href: '/faculty/announcements', icon: Megaphone, label: 'Announcements' },
-  { href: '/faculty/events', icon: CalendarDays, label: 'Events' },
-  { href: '/faculty/support', icon: LifeBuoy, label: 'Student Queries' },
+  { href: '/faculty/announcements', icon: Megaphone, label: 'News' },
   { href: '/faculty/resources', icon: BookOpen, label: 'Resources' },
+  { href: '/faculty/support', icon: LifeBuoy, label: 'Queries' },
+  { href: '/profile', icon: UserCircle, label: 'Profile' },
 ];
 
 export function FacultyNav() {
@@ -28,17 +25,18 @@ export function FacultyNav() {
   
   return (
     <nav className="flex items-center space-x-2 lg:space-x-4 text-sm font-medium">
-      {facultyNavItems.map((item) => (
+      {navItems.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           className={cn(
-            'transition-colors hover:text-primary px-2 py-1 rounded-md',
+            'transition-colors hover:text-primary px-2 py-1 rounded-md flex items-center gap-2',
             pathname === item.href || (item.href !== '/faculty-dashboard' && pathname.startsWith(item.href))
               ? 'text-primary bg-muted'
               : 'text-muted-foreground'
           )}
         >
+          <item.icon className="h-4 w-4" />
           {item.label}
         </Link>
       ))}
@@ -50,14 +48,10 @@ export function FacultyMobileNav() {
     const pathname = usePathname();
     return (
         <nav className="grid gap-2 text-lg font-medium">
-            <Link
-                href="/faculty-dashboard"
-                className="flex items-center gap-2 text-lg font-semibold mb-4"
-            >
-                <Package2 className="h-6 w-6 text-primary" />
-                <span className="">Campus Connect</span>
-            </Link>
-            {facultyNavItems.map((item) => (
+            <div className="flex items-center gap-2 text-lg font-semibold mb-4 px-3">
+                <span className="text-primary">Faculty Hub</span>
+            </div>
+            {navItems.map((item) => (
                 <Link
                     key={item.href}
                     href={item.href}

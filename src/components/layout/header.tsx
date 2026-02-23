@@ -9,53 +9,33 @@ import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ThemeToggle } from '../theme-toggle';
-import { Nav, MobileNav } from '@/app/dashboard/components/nav';
+import { Nav as StudentNav, MobileNav as StudentMobileNav } from '@/app/dashboard/components/nav';
 import { AdminNav, AdminMobileNav } from '@/app/admin-dashboard/components/admin-nav';
 import { FacultyNav, FacultyMobileNav } from '@/app/faculty-dashboard/components/faculty-nav';
+import { PlacementNav, PlacementMobileNav } from '@/app/placement-officer-dashboard/components/placement-nav';
+import { SocietyNav, SocietyMobileNav } from '@/app/society-head-dashboard/components/society-nav';
+import { OrganizerNav, OrganizerMobileNav } from '@/app/events-organizer-dashboard/components/organizer-nav';
+import { LibraryNav, LibraryMobileNav } from '@/app/library-head-dashboard/components/library-nav';
 
 export function AppHeader() {
   const router = useRouter();
-  const pathname = usePathname();
   const [userName, setUserName] = useState('User');
   const [userAvatar, setUserAvatar] = useState('https://picsum.photos/seed/user1/100/100');
   const [userRole, setUserRole] = useState<string | null>(null);
-  const [userDepartment, setUserDepartment] = useState<string | null>(null);
-  const [userTeacherId, setUserTeacherId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadUserData = () => {
       const storedName = localStorage.getItem('userName');
-      if (storedName) {
-        setUserName(storedName);
-      }
+      if (storedName) setUserName(storedName);
       const storedAvatar = localStorage.getItem('userAvatar');
-      if (storedAvatar) {
-        setUserAvatar(storedAvatar);
-      }
+      if (storedAvatar) setUserAvatar(storedAvatar);
       const storedRole = localStorage.getItem('userRole');
-      if (storedRole) {
-        setUserRole(storedRole);
-        if (storedRole === 'Faculty') {
-            // Mock data for faculty - in a real app this would come from user profile
-            const dept = localStorage.getItem('userDepartment') || 'Computer Science';
-            const id = localStorage.getItem('userTeacherId') || 'T-CS-101';
-            setUserDepartment(dept);
-            setUserTeacherId(id);
-        }
-      }
+      if (storedRole) setUserRole(storedRole);
     };
 
     loadUserData();
-
-    const handleStorageChange = () => {
-        loadUserData();
-    };
-
-    window.addEventListener('storage', handleStorageChange);
-
-    return () => {
-        window.removeEventListener('storage', handleStorageChange);
-    };
+    window.addEventListener('storage', loadUserData);
+    return () => window.removeEventListener('storage', loadUserData);
   }, []);
 
   const handleLogout = () => {
@@ -66,30 +46,29 @@ export function AppHeader() {
 
   const getDashboardLink = () => {
     switch(userRole) {
-        case 'Admin':
-            return '/admin-dashboard';
-        case 'SuperAdmin':
-            return '/super-admin-dashboard';
-        case 'Faculty':
-            return '/faculty-dashboard';
-        case 'Placement Officer':
-            return '/placement-officer-dashboard';
-        case 'Society Head':
-            return '/society-head-dashboard';
-        case 'Events Organizer':
-            return '/events-organizer-dashboard';
-        case 'Library Head':
-            return '/library-head-dashboard';
-        case 'Student':
-        default:
-            return '/dashboard';
+        case 'Admin': return '/admin-dashboard';
+        case 'SuperAdmin': return '/admin-dashboard';
+        case 'Faculty': return '/faculty-dashboard';
+        case 'Placement Officer': return '/placement-officer-dashboard';
+        case 'Society Head': return '/society-head-dashboard';
+        case 'Events Organizer': return '/events-organizer-dashboard';
+        case 'Library Head': return '/library-head-dashboard';
+        case 'Student': return '/dashboard';
+        default: return '/dashboard';
     }
   }
 
   const getNav = () => {
-    if (userRole === 'Admin' || userRole === 'SuperAdmin') return { Nav: AdminNav, MobileNav: AdminMobileNav };
-    if (userRole === 'Faculty') return { Nav: FacultyNav, MobileNav: FacultyMobileNav };
-    return { Nav: Nav, MobileNav: MobileNav };
+    switch (userRole) {
+      case 'Admin':
+      case 'SuperAdmin': return { Nav: AdminNav, MobileNav: AdminMobileNav };
+      case 'Faculty': return { Nav: FacultyNav, MobileNav: FacultyMobileNav };
+      case 'Placement Officer': return { Nav: PlacementNav, MobileNav: PlacementMobileNav };
+      case 'Society Head': return { Nav: SocietyNav, MobileNav: SocietyMobileNav };
+      case 'Events Organizer': return { Nav: OrganizerNav, MobileNav: OrganizerMobileNav };
+      case 'Library Head': return { Nav: LibraryNav, MobileNav: LibraryMobileNav };
+      default: return { Nav: StudentNav, MobileNav: StudentMobileNav };
+    }
   }
 
   const { Nav: CurrentNav, MobileNav: CurrentMobileNav } = getNav();
@@ -120,8 +99,9 @@ export function AppHeader() {
         <ThemeToggle />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="rounded-full">
+            <Button variant="ghost" size="icon" className="rounded-full relative">
               <Bell className="h-5 w-5" />
+              <span className="absolute top-2 right-2 h-2 w-2 bg-destructive rounded-full" />
               <span className="sr-only">Toggle notifications</span>
             </Button>
           </DropdownMenuTrigger>
@@ -131,19 +111,12 @@ export function AppHeader() {
             <DropdownMenuItem className="flex items-start gap-3">
                 <CalendarCheck className="h-5 w-5 mt-1 text-blue-500" />
                 <div>
-                    <p className="font-medium">Registration Open</p>
-                    <p className="text-xs text-muted-foreground">Registration for "Annual Tech Summit" is now open.</p>
-                </div>
-            </DropdownMenuItem>
-             <DropdownMenuItem className="flex items-start gap-3">
-                <CircleUser className="h-5 w-5 mt-1 text-green-500" />
-                <div>
-                    <p className="font-medium">New Society Member</p>
-                    <p className="text-xs text-muted-foreground">"Tech Club" has a new member request waiting for approval.</p>
+                    <p className="font-medium">System Alert</p>
+                    <p className="text-xs text-muted-foreground">Welcome to the new dashboard interface.</p>
                 </div>
             </DropdownMenuItem>
              <DropdownMenuItem className="flex items-center justify-center p-2">
-                <p className="text-sm text-muted-foreground">No new notifications</p>
+                <p className="text-sm text-muted-foreground">View all history</p>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -158,20 +131,9 @@ export function AppHeader() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            {userRole === 'Faculty' ? (
-                <DropdownMenuLabel className="font-normal">
-                    <div className="flex flex-col space-y-1">
-                        <p className="text-sm font-medium leading-none">{userName}</p>
-                        <p className="text-xs leading-none text-muted-foreground">{userDepartment}</p>
-                        <p className="text-xs leading-none text-muted-foreground">{userTeacherId}</p>
-                    </div>
-                </DropdownMenuLabel>
-            ) : (
-                <DropdownMenuLabel>{userName}</DropdownMenuLabel>
-            )}
+            <DropdownMenuLabel>{userName}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
-            <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuItem asChild><Link href="/support">Support</Link></DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
