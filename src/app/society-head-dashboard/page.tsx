@@ -3,7 +3,7 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, Calendar, DollarSign, PlusCircle, Check, X, Edit, Trash2 } from "lucide-react";
+import { Users, Calendar, DollarSign, PlusCircle, Check, X, Edit, Trash2, AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { type Event, type Society, type User } from "@/lib/placeholder-data";
 import { format } from "date-fns";
@@ -33,52 +33,91 @@ export default function SocietyHeadDashboard() {
   const { user } = useUser();
   const universityId = 'university-1';
 
-  const [societyName, setSocietyName] = useState('Your Society');
+  const [societyName, setSocietyName] = useState<string | null>(null);
+  const [isStorageLoaded, setIsStorageLoaded] = useState(false);
   
-  // This logic assumes the society name is stored and unique. 
-  // A better approach would be to have a societyId on the user object.
+  useEffect(() => {
+    const storedSociety = localStorage.getItem('userSociety');
+    setSocietyName(storedSociety);
+    setIsStorageLoaded(true);
+  }, []);
+
+  // Fetch the user profile to double-check societyName if storage is empty
+  const userDocRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: userProfile } = useDoc<User>(userDocRef);
+
+  useEffect(() => {
+    if (userProfile?.societyName && !societyName) {
+        setSocietyName(userProfile.societyName);
+        localStorage.setItem('userSociety', userProfile.societyName);
+    }
+  }, [userProfile, societyName]);
+
   const societiesQuery = useMemoFirebase(() => 
-    societyName !== 'Your Society' ? query(collection(firestore, `universities/${universityId}/societies`), where("name", "==", societyName)) : null, 
+    societyName ? query(collection(firestore, `universities/${universityId}/societies`), where("name", "==", societyName)) : null, 
     [firestore, universityId, societyName]
   );
-  const { data: societies } = useCollection<Society>(societiesQuery);
+  const { data: societies, isLoading: isSocietyLoading } = useCollection<Society>(societiesQuery);
   const society = societies?.[0];
 
   const societyEventsQuery = useMemoFirebase(() =>
-    societyName !== 'Your Society' ? query(collection(firestore, `universities/${universityId}/events`), where("society", "==", societyName)) : null,
+    societyName ? query(collection(firestore, `universities/${universityId}/events`), where("society", "==", societyName)) : null,
     [firestore, universityId, societyName]
   );
-  const { data: societyEvents } = useCollection<Event>(societyEventsQuery);
+  const { data: societyEvents, isLoading: isEventsLoading } = useCollection<Event>(societyEventsQuery);
 
   const [members, setMembers] = useState<Partial<User>[]>([]);
   const [memberRequests, setMemberRequests] = useState<Partial<User>[]>([]);
 
-  useEffect(() => {
-    const storedSociety = localStorage.getItem('userSociety');
-    if (storedSociety) {
-      setSocietyName(storedSociety);
-    }
-  }, []);
-
   // Mocked member data until we have a proper user-society link
   useEffect(() => {
     if (society) {
-        // This is a placeholder. In a real app, you'd fetch user documents based on the society's member list.
         const mockMembers = Object.keys(society.members || {}).map(uid => ({ id: uid, name: `Member ${uid.substring(0,4)}`, email: `member-${uid.substring(0,4)}@example.com`}));
         setMembers(mockMembers);
     }
-  }, [society])
+  }, [society]);
 
-  if (!society) {
+  if (!isStorageLoaded || isSocietyLoading) {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <AppHeader />
             <main className="flex flex-1 flex-col items-center justify-center gap-4 p-4 lg:gap-6 lg:p-6 bg-background">
-                <p>Loading society data...</p>
-                <p className="text-sm text-muted-foreground">If you are a society head, ensure your society name is set correctly in your profile.</p>
+                <div className="flex flex-col items-center gap-2">
+                    <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                    <p className="text-muted-foreground animate-pulse">Loading dashboard...</p>
+                </div>
             </main>
         </div>
-    )
+    );
+  }
+
+  if (!societyName || (!isSocietyLoading && !society)) {
+    return (
+        <div className="flex min-h-screen w-full flex-col">
+            <AppHeader />
+            <main className="flex flex-1 flex-col items-center justify-center gap-4 p-4 lg:gap-6 lg:p-6 bg-background">
+                <Card className="max-w-md w-full">
+                    <CardHeader className="text-center">
+                        <div className="mx-auto w-12 h-12 rounded-full bg-yellow-100 dark:bg-yellow-900/20 flex items-center justify-center mb-4">
+                            <AlertCircle className="h-6 w-6 text-yellow-600 dark:text-yellow-500" />
+                        </div>
+                        <CardTitle>Society Profile Not Found</CardTitle>
+                        <CardDescription>
+                            We couldn't find a society associated with your account.
+                        </CardDescription>
+                    </CardHeader>
+                    <CardContent className="text-center space-y-4">
+                        <p className="text-sm text-muted-foreground">
+                            If you are a Society Head, please ensure your society name is set correctly in your user profile or contact an administrator.
+                        </p>
+                        <Button asChild variant="outline" className="w-full">
+                            <Link href="/profile">Go to Profile</Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+            </main>
+        </div>
+    );
   }
 
   return (
@@ -192,21 +231,23 @@ export default function SocietyHeadDashboard() {
                     <CardDescription>Events organized by {society.name}.</CardDescription>
                 </CardHeader>
                 <CardContent>
-                    {societyEvents && societyEvents.length > 0 ? societyEvents.map(event => (
-                        <div key={event.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border mb-4">
-                            <div>
-                                <p className="font-medium">{event.title}</p>
-                                <ClientOnly>
-                                    <p className="text-sm text-muted-foreground">{event.date ? format(event.date.toDate(), "MMM d, yyyy 'at' p") : ''}</p>
-                                </ClientOnly>
+                    {isEventsLoading ? <p className="text-center py-4 text-muted-foreground">Loading events...</p> : (
+                        societyEvents && societyEvents.length > 0 ? societyEvents.map(event => (
+                            <div key={event.id} className="flex flex-wrap items-center justify-between p-3 rounded-lg border mb-4">
+                                <div>
+                                    <p className="font-medium">{event.title}</p>
+                                    <ClientOnly>
+                                        <p className="text-sm text-muted-foreground">{event.date ? format(event.date.toDate(), "MMM d, yyyy 'at' p") : ''}</p>
+                                    </ClientOnly>
+                                </div>
+                                 <div className="flex items-center gap-2">
+                                    <p className="text-sm font-semibold">58 Registrations</p>
+                                    <Button variant="outline" size="sm" asChild><Link href={`/events/${event.id}`}>Manage</Link></Button>
+                                </div>
                             </div>
-                             <div className="flex items-center gap-2">
-                                <p className="text-sm font-semibold">58 Registrations</p>
-                                <Button variant="outline" size="sm" asChild><Link href={`/events/${event.id}`}>Manage</Link></Button>
-                            </div>
-                        </div>
-                    )) : (
-                        <p className="text-sm text-muted-foreground text-center py-4">No upcoming events.</p>
+                        )) : (
+                            <p className="text-sm text-muted-foreground text-center py-4">No upcoming events.</p>
+                        )
                     )}
                 </CardContent>
             </Card>
