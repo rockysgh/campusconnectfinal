@@ -1,4 +1,3 @@
-
 'use client';
 import { AppHeader } from "@/components/layout/header";
 import { 
@@ -31,7 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle, Edit, Trash2, ArrowLeft } from "lucide-react";
+import { PlusCircle, Edit, Trash2, ArrowLeft, ShieldAlert } from "lucide-react";
 import { type Announcement } from "@/lib/placeholder-data";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -48,7 +47,7 @@ const categories: Announcement['category'][] = ["Academic", "Placements", "Gener
 export default function AnnouncementsPage() {
     const { toast } = useToast();
     const firestore = useFirestore();
-    const universityId = 'university-1'; // Hardcoding university ID for now
+    const universityId = 'university-1';
 
     const announcementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/announcements`), orderBy("date", "desc")), [firestore, universityId]);
     const { data: announcements, isLoading } = useCollection<Announcement>(announcementsQuery);
@@ -131,66 +130,68 @@ export default function AnnouncementsPage() {
     }
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
+    <div className="flex min-h-screen w-full flex-col bg-background">
       <AppHeader />
-      <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
-        <div className="flex items-center gap-4">
-             <Button variant="outline" size="icon" className="h-8 w-8" asChild>
-              <Link href={getDashboardLink()}>
-                <ArrowLeft className="h-4 w-4" />
-                <span className="sr-only">Back to Dashboard</span>
-              </Link>
-            </Button>
-            <h1 className="text-xl md:text-2xl font-semibold">Announcements</h1>
+      <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 overflow-auto">
+        <div className="flex items-center justify-between">
+            <div className="flex items-center gap-4">
+                <Button variant="outline" size="icon" className="h-8 w-8" asChild>
+                <Link href={getDashboardLink()}>
+                    <ArrowLeft className="h-4 w-4" />
+                    <span className="sr-only">Back to Dashboard</span>
+                </Link>
+                </Button>
+                <h1 className="text-xl md:text-2xl font-headline font-bold">News & Announcements</h1>
+            </div>
+            { canManage && (
+                <Dialog open={isNewAnnouncementDialogOpen} onOpenChange={setIsNewAnnouncementDialogOpen}>
+                    <DialogTrigger asChild>
+                        <Button>
+                            <PlusCircle className="mr-2 h-4 w-4" />
+                            New Announcement
+                        </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Create New Announcement</DialogTitle>
+                        </DialogHeader>
+                        <form onSubmit={handleAddAnnouncement} className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="title">Title</Label>
+                                <Input id="title" name="title" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="category">Category</Label>
+                                <Select name="category" required>
+                                    <SelectTrigger>
+                                        <SelectValue placeholder="Select a category" />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                        {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="content">Content</Label>
+                                <Textarea id="content" name="content" required />
+                            </div>
+                            <DialogFooter>
+                                <DialogClose asChild>
+                                    <Button type="button" variant="outline">Cancel</Button>
+                                </DialogClose>
+                                <Button type="submit">Post Announcement</Button>
+                            </DialogFooter>
+                        </form>
+                    </DialogContent>
+                </Dialog>
+            )}
         </div>
 
         { canManage ? (
             <Card>
-                <CardHeader className="flex flex-row items-center justify-between">
-                    <div>
-                        <CardTitle>Manage Announcements</CardTitle>
-                        <CardDescription>Create, edit, or delete campus-wide announcements.</CardDescription>
-                    </div>
-                    <Dialog open={isNewAnnouncementDialogOpen} onOpenChange={setIsNewAnnouncementDialogOpen}>
-                        <DialogTrigger asChild>
-                            <Button>
-                                <PlusCircle className="mr-2 h-4 w-4" />
-                                New Announcement
-                            </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>Create New Announcement</DialogTitle>
-                            </DialogHeader>
-                            <form onSubmit={handleAddAnnouncement} className="space-y-4">
-                                <div className="space-y-2">
-                                    <Label htmlFor="title">Title</Label>
-                                    <Input id="title" name="title" required />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="category">Category</Label>
-                                    <Select name="category" required>
-                                        <SelectTrigger>
-                                            <SelectValue placeholder="Select a category" />
-                                        </SelectTrigger>
-                                        <SelectContent>
-                                            {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                        </SelectContent>
-                                    </Select>
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="content">Content</Label>
-                                    <Textarea id="content" name="content" required />
-                                </div>
-                                <DialogFooter>
-                                    <DialogClose asChild>
-                                        <Button type="button" variant="outline">Cancel</Button>
-                                    </DialogClose>
-                                    <Button type="submit">Post Announcement</Button>
-                                </DialogFooter>
-                            </form>
-                        </DialogContent>
-                    </Dialog>
+                <CardHeader>
+                    <CardTitle>Manage Announcements</CardTitle>
+                    <CardDescription>Create, edit, or delete campus-wide announcements.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {isLoading && <p>Loading...</p>}
@@ -216,60 +217,62 @@ export default function AnnouncementsPage() {
                                         </ClientOnly>
                                     </TableCell>
                                     <TableCell className="text-right">
-                                        <Dialog open={!!editingAnnouncement && editingAnnouncement.id === announcement.id} onOpenChange={(isOpen) => !isOpen && setEditingAnnouncement(null)}>
-                                            <DialogTrigger asChild>
-                                                <Button variant="ghost" size="icon" onClick={() => setEditingAnnouncement(announcement)}>
-                                                    <Edit className="h-4 w-4" />
-                                                </Button>
-                                            </DialogTrigger>
-                                            <DialogContent>
-                                                <DialogHeader>
-                                                    <DialogTitle>Edit Announcement</DialogTitle>
-                                                </DialogHeader>
-                                                <form onSubmit={handleUpdateAnnouncement} className="space-y-4">
-                                                    <div className="space-y-2">
-                                                        <Label htmlFor="title">Title</Label>
-                                                        <Input id="title" name="title" defaultValue={editingAnnouncement?.title} required />
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label htmlFor="edit-category">Category</Label>
-                                                        <Select name="edit-category" defaultValue={editingAnnouncement?.category} required>
-                                                            <SelectTrigger>
-                                                                <SelectValue placeholder="Select a category" />
-                                                            </SelectTrigger>
-                                                            <SelectContent>
-                                                                {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                                            </SelectContent>
-                                                        </Select>
-                                                    </div>
-                                                    <div className="space-y-2">
-                                                        <Label htmlFor="content">Content</Label>
-                                                        <Textarea id="content" name="content" defaultValue={editingAnnouncement?.content} required />
-                                                    </div>
+                                        <div className="flex justify-end gap-2">
+                                            <Dialog open={!!editingAnnouncement && editingAnnouncement.id === announcement.id} onOpenChange={(isOpen) => !isOpen && setEditingAnnouncement(null)}>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" onClick={() => setEditingAnnouncement(announcement)}>
+                                                        <Edit className="h-4 w-4" />
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader>
+                                                        <DialogTitle>Edit Announcement</DialogTitle>
+                                                    </DialogHeader>
+                                                    <form onSubmit={handleUpdateAnnouncement} className="space-y-4">
+                                                        <div className="space-y-2">
+                                                            <Label htmlFor="title">Title</Label>
+                                                            <Input id="title" name="title" defaultValue={editingAnnouncement?.title} required />
+                                                        </div>
+                                                        <div className="space-y-2">
+                                                            <Label htmlFor="edit-category">Category</Label>
+                                                            <Select name="edit-category" defaultValue={editingAnnouncement?.category} required>
+                                                                <SelectTrigger>
+                                                                    <SelectValue placeholder="Select a category" />
+                                                                </SelectTrigger>
+                                                                <SelectContent>
+                                                                    {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                                                </SelectContent>
+                                                            </Select>
+                                                        </div>
+                                                        <div className="space-y-2">
+                                                            <Label htmlFor="content">Content</Label>
+                                                            <Textarea id="content" name="content" defaultValue={editingAnnouncement?.content} required />
+                                                        </div>
+                                                        <DialogFooter>
+                                                            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+                                                            <Button type="submit">Save Changes</Button>
+                                                        </DialogFooter>
+                                                    </form>
+                                                </DialogContent>
+                                            </Dialog>
+                                            <Dialog open={!!announcementToDelete && announcementToDelete.id === announcement.id} onOpenChange={(isOpen) => !isOpen && setAnnouncementToDelete(null)}>
+                                                <DialogTrigger asChild>
+                                                    <Button variant="ghost" size="icon" onClick={() => setAnnouncementToDelete(announcement)}>
+                                                        <Trash2 className="h-4 w-4 text-destructive" />
+                                                    </Button>
+                                                </DialogTrigger>
+                                                <DialogContent>
+                                                    <DialogHeader>
+                                                        <DialogTitle>Are you sure?</DialogTitle>
+                                                        <DialogDescription>This action cannot be undone. This will permanently delete this announcement.</DialogDescription>
+                                                    </DialogHeader>
                                                     <DialogFooter>
-                                                        <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                                                        <Button type="submit">Save Changes</Button>
+                                                        <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+                                                        <Button variant="destructive" onClick={handleDeleteAnnouncement}>Delete</Button>
                                                     </DialogFooter>
-                                                </form>
-                                            </DialogContent>
-                                        </Dialog>
-                                        <Dialog open={!!announcementToDelete && announcementToDelete.id === announcement.id} onOpenChange={(isOpen) => !isOpen && setAnnouncementToDelete(null)}>
-                                            <DialogTrigger asChild>
-                                                <Button variant="ghost" size="icon" onClick={() => setAnnouncementToDelete(announcement)}>
-                                                    <Trash2 className="h-4 w-4 text-destructive" />
-                                                </Button>
-                                            </DialogTrigger>
-                                            <DialogContent>
-                                                <DialogHeader>
-                                                    <DialogTitle>Are you sure?</DialogTitle>
-                                                    <DialogDescription>This action cannot be undone. This will permanently delete this announcement.</DialogDescription>
-                                                </DialogHeader>
-                                                <DialogFooter>
-                                                    <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
-                                                    <Button variant="destructive" onClick={handleDeleteAnnouncement}>Delete</Button>
-                                                </DialogFooter>
-                                            </DialogContent>
-                                        </Dialog>
+                                                </DialogContent>
+                                            </Dialog>
+                                        </div>
                                     </TableCell>
                                 </TableRow>
                             ))}
@@ -285,40 +288,47 @@ export default function AnnouncementsPage() {
                     {announcements?.map(ann => (
                         <Dialog key={ann.id}>
                             <DialogTrigger asChild>
-                                <Card className="cursor-pointer hover:shadow-md transition-shadow">
+                                <Card className="cursor-pointer hover:shadow-md transition-shadow relative overflow-hidden group">
+                                    {ann.category === 'Urgent' && <div className="absolute top-0 right-0 p-2 bg-destructive text-destructive-foreground"><ShieldAlert className="h-4 w-4 animate-pulse"/></div>}
                                     <CardHeader>
-                                        <CardTitle className="line-clamp-2">{ann.title}</CardTitle>
+                                        <CardTitle className="line-clamp-2 pr-6">{ann.title}</CardTitle>
                                         <ClientOnly>
-                                            <CardDescription>{ann.date ? format(ann.date.toDate(), "PPP") : 'Date not set'}</CardDescription>
+                                            <CardDescription className="flex items-center gap-2">
+                                                <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'} className="text-[10px]">{ann.category}</Badge>
+                                                {ann.date ? format(ann.date.toDate(), "PPP") : 'Date not set'}
+                                            </CardDescription>
                                         </ClientOnly>
                                     </CardHeader>
                                     <CardContent>
                                         <p className="line-clamp-3 text-sm text-muted-foreground">{ann.content}</p>
-                                        <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'} className="mt-4">{ann.category}</Badge>
+                                        <div className="mt-4 text-xs font-medium text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">Read Full Story <ArrowLeft className="h-3 w-3 rotate-180"/></div>
                                     </CardContent>
                                 </Card>
                             </DialogTrigger>
                             <DialogContent className="max-w-2xl">
                                 <DialogHeader>
-                                    <DialogTitle className="text-2xl">{ann.title}</DialogTitle>
-                                    <DialogDescription>
+                                    <DialogTitle className="text-2xl font-headline">{ann.title}</DialogTitle>
+                                    <DialogDescription className="flex items-center gap-2 mt-2">
                                         <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
                                         <ClientOnly>
-                                            <span className="ml-2 text-sm text-muted-foreground">{ann.date ? format(ann.date.toDate(), "PPP") : ''}</span>
+                                            <span className="text-sm text-muted-foreground font-medium">{ann.date ? format(ann.date.toDate(), "PPP p") : ''}</span>
                                         </ClientOnly>
                                     </DialogDescription>
                                 </DialogHeader>
-                                <div className="py-4 text-foreground whitespace-pre-wrap">
-                                    <p>{ann.content}</p>
+                                <div className="py-6 text-foreground whitespace-pre-wrap leading-relaxed border-t mt-4">
+                                    {ann.content}
                                 </div>
+                                <DialogFooter>
+                                    <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
+                                </DialogFooter>
                             </DialogContent>
                         </Dialog>
                     ))}
                 </div>
                 {!isLoading && announcements?.length === 0 && (
                     <div className="text-center py-16 text-muted-foreground">
-                        <p className="text-lg">No announcements found.</p>
-                        <p>Check back later for updates.</p>
+                        <p className="text-lg">No news announcements yet.</p>
+                        <p>Check back later for campus updates.</p>
                     </div>
                 )}
             </>

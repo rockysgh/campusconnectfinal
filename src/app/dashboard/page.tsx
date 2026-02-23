@@ -1,13 +1,17 @@
-
 'use client';
+
 import Link from 'next/link';
 import {
-  ArrowRight,
-  BookOpen,
-  Briefcase,
-  CalendarCheck,
-  Megaphone,
-  Trophy,
+  Bell,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  ExternalLink,
+  MessageSquare,
+  MoreVertical,
+  ShieldAlert,
+  Ticket,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -18,258 +22,211 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { 
-    Dialog, 
-    DialogContent, 
-    DialogHeader, 
-    DialogTitle, 
-    DialogTrigger,
-    DialogDescription
-} from "@/components/ui/dialog";
-import { type Event, type Announcement, type Job, type Society, type Resource } from '@/lib/placeholder-data';
-import { AppHeader } from '@/components/layout/header';
-import { useEffect, useState } from 'react';
-import { format, formatDistanceToNow } from 'date-fns';
-import { Badge } from '@/components/ui/badge';
-import Image from 'next/image';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { ClientOnly } from '@/components/ClientOnly';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, limit, query, where, collectionGroup } from 'firebase/firestore';
 import { Progress } from '@/components/ui/progress';
-import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
+import { AppHeader } from '@/components/layout/header';
+import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { collection, query, where, orderBy, limit, collectionGroup } from 'firebase/firestore';
+import { format } from 'date-fns';
+import { ClientOnly } from '@/components/ClientOnly';
+import { type Event, type Announcement, type Ticket as SupportTicket, type Society } from '@/lib/placeholder-data';
 
-export default function Dashboard() {
-  const [userName, setUserName] = useState('User');
+export default function StudentDashboard() {
+  const { user } = useUser();
   const firestore = useFirestore();
   const universityId = 'university-1';
-  const { toast } = useToast();
 
-  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(3)), [firestore]);
-  const { data: events } = useCollection<Event>(eventsQuery);
-  
-  const announcementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/announcements`), limit(3)), [firestore, universityId]);
+  // 1. Fetch Registered Events (Across all events for this user)
+  const registrationsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collectionGroup(firestore, 'registrations'), where('userId', '==', user.uid), limit(5));
+  }, [firestore, user]);
+  const { data: registrations } = useCollection(registrationsQuery);
+
+  // 2. Fetch Societies Joined
+  const societiesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `universities/${universityId}/societies`), where(`members.${user.uid}`, 'in', ['owner', 'admin', 'member']), limit(5));
+  }, [firestore, user]);
+  const { data: joinedSocieties } = useCollection<Society>(societiesQuery);
+
+  // 3. Fetch Latest Announcements
+  const announcementsQuery = useMemoFirebase(() => {
+    return query(collection(firestore, `universities/${universityId}/announcements`), orderBy('date', 'desc'), limit(3));
+  }, [firestore]);
   const { data: announcements } = useCollection<Announcement>(announcementsQuery);
-  
-  const jobsQuery = useMemoFirebase(() => query(collection(firestore, 'jobs'), limit(2)), [firestore]);
-  const { data: jobs } = useCollection<Job>(jobsQuery);
 
-  const resourcesQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/resources`), limit(2)), [firestore, universityId]);
-  const { data: resources } = useCollection<Resource>(resourcesQuery);
+  // 4. Fetch Support Tickets
+  const ticketsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `universities/${universityId}/tickets`), where('studentId', '==', user.uid), limit(3));
+  }, [firestore, user]);
+  const { data: tickets } = useCollection<SupportTicket>(ticketsQuery);
 
-  useEffect(() => {
-    const storedName = localStorage.getItem('userName');
-    if (storedName) {
-      setUserName(storedName);
-    }
-  }, []);
-
-  const getEventStatus = (date: any) => {
-    if (!date) return { text: "Date TBD", variant: "outline" as const, action: "Details", actionVariant: "outline" as const };
-    const eventDate = date.toDate();
-    const now = new Date();
-    if (eventDate < now) return { text: "Registered", variant: "default" as const, action: "View Ticket", actionVariant: "outline" as const };
-    
-    if (eventDate.getMonth() === now.getMonth()) return { text: "Registration Open", variant: "secondary" as const, action: "Register", actionVariant: "default" as const };
-    return { text: "Coming Soon", variant: "outline" as const, action: "Remind Me", actionVariant: "secondary" as const };
-  }
-  
-  const handleReminderClick = (eventName: string) => {
-    toast({
-        title: "Reminder Set!",
-        description: `We'll notify you about "${eventName}" closer to the date.`
-    })
-  }
-
+  // Simulated Profile Completion
+  const profileCompletion = 65; 
 
   return (
-    <div className="flex min-h-screen w-full flex-col">
-        <AppHeader />
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
+    <div className="flex min-h-screen w-full flex-col bg-background">
+      <AppHeader />
+      <main className="flex-1 space-y-6 p-4 md:p-8 pt-6 overflow-auto">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-headline font-bold">Welcome back, {userName.split(' ')[0]}!</h1>
-            <p className="text-muted-foreground">Here's what's happening on campus today.</p>
+            <h1 className="text-3xl font-headline font-bold">Student Dashboard</h1>
+            <p className="text-muted-foreground">Manage your campus life and academic journey.</p>
           </div>
-          <div className="grid gap-4 md:grid-cols-2 md:gap-8 lg:grid-cols-4">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Upcoming Events
-                </CardTitle>
-                <CalendarCheck className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{events?.length || 0}</div>
-                <p className="text-xs text-muted-foreground">
-                  +2 from last week
-                </p>
-                 <Link href="/events" className="text-sm font-medium text-primary hover:underline mt-2 inline-block">
-                    View all events
-                </Link>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Attendance</CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">85%</div>
-                <Progress value={85} className="h-2 mt-1"/>
-                <Link href="#" className="text-xs text-muted-foreground underline mt-2 inline-block">
-                    View detailed report
-                </Link>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Job Opportunities</CardTitle>
-                <Briefcase className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{jobs?.length || 0}</div>
-                <p className="text-xs text-muted-foreground">
-                    +8 new this week
-                </p>
-                 <Link href="/placements" className="text-sm font-medium text-primary hover:underline mt-2 inline-block">
-                    Browse opportunities
-                </Link>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Campus Points</CardTitle>
-                <Trophy className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">750</div>
-                <p className="text-xs text-muted-foreground">
-                  Rank #12 in your department
-                </p>
-                <Link href="#" className="text-sm font-medium text-primary hover:underline mt-2 inline-block">
-                    View leaderboard
-                </Link>
-              </CardContent>
-            </Card>
+          <div className="w-full md:w-72 space-y-2">
+            <div className="flex justify-between text-sm mb-1">
+              <span className="font-medium">Profile Completion</span>
+              <span className="text-muted-foreground">{profileCompletion}%</span>
+            </div>
+            <Progress value={profileCompletion} className="h-2" />
+            <p className="text-[10px] text-muted-foreground text-right italic">Add your resume to hit 100% later</p>
           </div>
-          <div className="grid gap-4 md:gap-8 lg:grid-cols-3">
-            <Card className="lg:col-span-2">
-              <CardHeader>
-                <CardTitle>Upcoming Events</CardTitle>
-                <CardDescription>
-                    Don't miss out on these exciting campus events
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-6">
-                 {events?.map(event => {
-                    const status = getEventStatus(event.date);
-                    return (
-                        <div key={event.id} className="flex flex-wrap items-center justify-between gap-4">
-                             <div className="flex items-center gap-4">
-                                <Image 
-                                    src={event.imageUrl}
-                                    alt={event.title}
-                                    width={64}
-                                    height={64}
-                                    className="rounded-md object-cover h-16 w-16 bg-muted"
-                                    data-ai-hint={event.imageHint}
-                                />
-                                <div className="grid gap-1">
-                                    <p className="text-sm font-medium leading-none">{event.title}</p>
-                                    <ClientOnly>
-                                      {event.date && <p className="text-sm text-muted-foreground">{format(event.date.toDate(), "MMM d, yyyy '•' p")}</p>}
-                                    </ClientOnly>
-                                </div>
-                             </div>
-                              <div className="flex items-center gap-4">
-                                <Badge variant={status.variant}>{status.text}</Badge>
-                                 <Button 
-                                    variant={status.actionVariant} 
-                                    size="sm"
-                                    onClick={status.action === 'Remind Me' ? () => handleReminderClick(event.title) : undefined}
-                                    asChild={status.action !== 'Remind Me'}
-                                >
-                                    {status.action !== 'Remind Me' ? <Link href={`/events/${event.id}`}>{status.action}</Link> : status.action}
-                                </Button>
-                            </div>
-                        </div>
-                    )
-                 })}
-                 {!events?.length && <p className="text-muted-foreground text-center">No upcoming events.</p>}
-                  <Link href="/events" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
-                    View all events <ArrowRight className="h-4 w-4" />
-                  </Link>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardHeader className="flex flex-row items-center">
-                <div className="grid gap-2">
-                    <CardTitle>Announcements</CardTitle>
-                    <CardDescription>
-                    Latest updates from the administration
-                    </CardDescription>
-                </div>
-              </CardHeader>
-              <CardContent className="grid gap-6">
-                {announcements?.map(ann => (
-                    <Dialog key={ann.id}>
-                        <DialogTrigger asChild>
-                            <div className="grid gap-1 cursor-pointer hover:bg-muted p-2 rounded-lg">
-                                <p className="text-sm font-medium leading-none">{ann.title}</p>
-                                <p className="text-sm text-muted-foreground line-clamp-2">{ann.content}</p>
-                                <ClientOnly>
-                                    {ann.date && <p className="text-xs text-muted-foreground">{format(ann.date.toDate(), "MMM d, yyyy")} • {ann.category}</p>}
-                                </ClientOnly>
-                            </div>
-                        </DialogTrigger>
-                        <DialogContent>
-                            <DialogHeader>
-                                <DialogTitle>{ann.title}</DialogTitle>
-                                <DialogDescription>
-                                    <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
-                                    <ClientOnly>
-                                        {ann.date && <span className="ml-2 text-xs text-muted-foreground">{format(ann.date.toDate(), "PPP")}</span>}
-                                    </ClientOnly>
-                                </DialogDescription>
-                            </DialogHeader>
-                            <p className="text-sm text-foreground whitespace-pre-wrap py-4">{ann.content}</p>
-                        </DialogContent>
-                    </Dialog>
-                ))}
-                 {!announcements?.length && <p className="text-muted-foreground text-center">No announcements.</p>}
-                 <Link href="/announcements" className="text-sm font-medium text-primary hover:underline flex items-center gap-1">
-                    View all announcements <ArrowRight className="h-4 w-4" />
-                </Link>
-              </CardContent>
-            </Card>
-          </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Recently Added Resources</CardTitle>
-                <CardDescription>
-                    New study materials and documents.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="grid gap-6">
-                {resources?.map(resource => (
-                    <div key={resource.id} className="flex items-center justify-between">
-                         <div className="grid gap-1">
-                            <Link href="/resources" className="text-sm font-medium leading-none hover:underline">{resource.title}</Link>
-                            <p className="text-sm text-muted-foreground">{resource.category} • by {resource.uploadedBy}</p>
-                         </div>
-                          <Button asChild variant="outline" size="sm">
-                            <Link href={resource.fileUrl} target='_blank'>Download</Link>
-                          </Button>
+        </div>
+
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          
+          {/* Section: Upcoming Registered Events */}
+          <Card className="lg:col-span-2">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg">Upcoming Registered Events</CardTitle>
+                <CardDescription>Your schedule for the next few days.</CardDescription>
+              </div>
+              <Button variant="ghost" size="sm" asChild>
+                <Link href="/events" className="flex items-center gap-1">View All <ExternalLink className="h-3 w-3"/></Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {registrations && registrations.length > 0 ? registrations.map((reg: any) => (
+                <div key={reg.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors">
+                  <div className="flex items-center gap-4">
+                    <div className="bg-primary/10 p-2 rounded-md">
+                      <Calendar className="h-5 w-5 text-primary" />
                     </div>
-                ))}
-                 {!resources?.length && <p className="text-muted-foreground text-center">No new resources.</p>}
-                  <Link href="/resources" className="text-sm font-medium text-primary hover:underline flex items-center gap-1 mt-4">
-                    View all resources <ArrowRight className="h-4 w-4" />
-                  </Link>
-              </CardContent>
-            </Card>
-        </main>
-      </div>
+                    <div>
+                      <p className="font-medium text-sm">Registered for Event</p>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1">
+                        <Clock className="h-3 w-3" /> Status: {reg.status === 'attended' ? 'Attended' : 'Registered'}
+                      </p>
+                    </div>
+                  </div>
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href={`/events`}>
+                      <Ticket className="mr-2 h-4 w-4" /> Ticket Link
+                    </Link>
+                  </Button>
+                </div>
+              )) : (
+                <div className="text-center py-8 text-muted-foreground bg-muted/20 rounded-lg border border-dashed">
+                  <p className="text-sm">You haven't registered for any events yet.</p>
+                  <Button variant="link" asChild><Link href="/events">Browse Events</Link></Button>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Section: Latest News / Announcements */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Latest News</CardTitle>
+              <CardDescription>Official campus broadcasts.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {announcements?.map(ann => (
+                <div key={ann.id} className="space-y-1 pb-3 border-b last:border-0 last:pb-0">
+                  <div className="flex items-center gap-2">
+                    {ann.category === 'Urgent' && <Badge variant="destructive" className="animate-pulse px-1"><ShieldAlert className="h-3 w-3 mr-1"/>Emergency</Badge>}
+                    <p className="font-semibold text-sm line-clamp-1">{ann.title}</p>
+                  </div>
+                  <p className="text-xs text-muted-foreground line-clamp-2">{ann.content}</p>
+                  <ClientOnly>
+                    <p className="text-[10px] text-primary font-medium">{ann.date ? format(ann.date.toDate(), "MMM d, p") : ''}</p>
+                  </ClientOnly>
+                </div>
+              ))}
+              {!announcements?.length && <p className="text-center py-4 text-xs text-muted-foreground">No recent announcements.</p>}
+            </CardContent>
+          </Card>
+
+          {/* Section: Societies */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">My Societies</CardTitle>
+              <CardDescription>Clubs you've joined.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {joinedSocieties && joinedSocieties.length > 0 ? joinedSocieties.map(soc => (
+                <div key={soc.id} className="flex items-center justify-between p-2 border rounded-md">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm font-medium">{soc.name}</span>
+                  </div>
+                  <Badge variant="secondary" className="text-[10px]">Active</Badge>
+                </div>
+              )) : (
+                <p className="text-center py-4 text-xs text-muted-foreground italic">Connect with like-minded peers in societies.</p>
+              )}
+              <Button variant="outline" className="w-full text-xs" asChild>
+                <Link href="/societies">Explore Societies</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Section: Support Ticket Status */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Support Center</CardTitle>
+              <CardDescription>Track your queries.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {tickets && tickets.length > 0 ? tickets.map(ticket => (
+                <div key={ticket.id} className="flex items-center justify-between">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium line-clamp-1">{ticket.title}</span>
+                    <span className="text-[10px] text-muted-foreground">{ticket.category}</span>
+                  </div>
+                  <Badge variant={ticket.status === 'Open' ? 'default' : ticket.status === 'In Progress' ? 'secondary' : 'outline'} className="text-[10px]">
+                    {ticket.status}
+                  </Badge>
+                </div>
+              )) : (
+                <p className="text-center py-4 text-xs text-muted-foreground">No active support tickets.</p>
+              )}
+              <Button variant="outline" className="w-full text-xs" asChild>
+                <Link href="/support">Open New Ticket</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Section: Feedback Requests */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Feedback Needed</CardTitle>
+              <CardDescription>Rate your experience.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {registrations?.filter((r: any) => r.status === 'attended').slice(0, 2).map((reg: any) => (
+                <div key={reg.id} className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
+                  <p className="text-sm font-medium flex items-center gap-2 mb-2">
+                    <MessageSquare className="h-4 w-4 text-primary" /> Share your thoughts
+                  </p>
+                  <p className="text-xs text-muted-foreground mb-3">Help us improve campus events by providing feedback for your recent attendance.</p>
+                  <Button size="sm" className="w-full h-8 text-xs">Rate Event</Button>
+                </div>
+              ))}
+              {(!registrations || registrations.filter((r: any) => r.status === 'attended').length === 0) && (
+                <div className="text-center py-4 space-y-2">
+                  <CheckCircle2 className="h-8 w-8 text-green-500 mx-auto opacity-20" />
+                  <p className="text-xs text-muted-foreground">All caught up! No pending feedback.</p>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+        </div>
+      </main>
+    </div>
   );
 }
-
