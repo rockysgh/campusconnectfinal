@@ -15,22 +15,27 @@ service cloud.firestore {
     function isExistingDoc() { return resource != null; }
     
     function getUserData() {
-      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let path = /databases/$(database)/documents/users/$(request.auth.uid);
+      return exists(path) ? get(path).data : null;
     }
 
     function isAdmin() {
-      return isSignedIn() && getUserData().role in ['Admin', 'SuperAdmin'];
+      let data = getUserData();
+      return isSignedIn() && data != null && data.get('role', 'none') in ['Admin', 'SuperAdmin'];
     }
     
     function isEventOrganizer() {
-      return isSignedIn() && getUserData().role in [
+      let data = getUserData();
+      return isSignedIn() && data != null && data.get('role', 'none') in [
         'Admin', 'SuperAdmin', 'Faculty', 'Placement Officer', 
         'Society Head', 'Events Organizer', 'Library Head'
       ];
     }
 
     function isSocietyAdmin(society) { 
-      return isSignedIn() && society.data.members[request.auth.uid] in ['admin', 'owner']; 
+      return isSignedIn() && 
+             society.data.members != null && 
+             society.data.members.get(request.auth.uid, 'none') in ['admin', 'owner']; 
     }
     
     function isRegisteredForEvent(universityId, eventId, userId) {
@@ -38,7 +43,7 @@ service cloud.firestore {
     }
 
     // --------------------------------
-    // Collection Group Rules
+    // Collection Group Rules (Required for cross-university/cross-society queries)
     // --------------------------------
 
     match /{path=**}/events/{eventId} {
@@ -50,7 +55,8 @@ service cloud.firestore {
     // --------------------------------
 
     match /users/{userId} {
-      allow read, list: if isSignedIn();
+      allow read: if isSignedIn();
+      allow list: if isAdmin();
       allow create: if isOwner(userId) || isAdmin();
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
@@ -58,13 +64,14 @@ service cloud.firestore {
     
     match /jobs/{jobId} {
       allow read, list: if isSignedIn();
-      allow write: if false; 
+      allow write: if isAdmin(); 
     }
     
     match /tickets/{ticketId} {
-      allow read, list: if isSignedIn();
+      allow read: if isSignedIn() && (isOwner(resource.data.studentId) || isEventOrganizer());
+      allow list: if isEventOrganizer();
       allow create: if isSignedIn();
-      allow update, delete: if false;
+      allow update, delete: if isAdmin();
     }
 
     match /universities/{universityId} {
@@ -93,33 +100,34 @@ service cloud.firestore {
 
       match /societies/{societyId} {
         allow read, list: if true;
-        // Allow updates for admins or anyone joining the club
         allow update: if isSignedIn(); 
-        allow create: if isSignedIn() && getUserData().role in ['Society Head', 'Admin', 'SuperAdmin'];
+        allow create: if isSignedIn() && (isAdmin() || getUserData().get('role', 'none') == 'Society Head');
         allow delete: if isAdmin();
       }
 
       match /placements/{placementId} {
         allow read, list: if true;
-        allow write: if false;
+        allow write: if isAdmin() || getUserData().get('role', 'none') == 'Placement Officer';
       }
 
       match /announcements/{announcementId} {
         allow read, list: if true;
-        allow create: if isSignedIn();
-        allow update, delete: if false;
+        allow create: if isSignedIn() && (isAdmin() || getUserData().get('role', 'none') == 'Faculty');
+        allow update, delete: if isAdmin();
       }
 
       match /resources/{resourceId} {
         allow read, list: if true;
-        allow write: if false;
+        allow create: if isSignedIn() && (isAdmin() || getUserData().get('role', 'none') in ['Faculty', 'Library Head']);
+        allow update, delete: if isAdmin();
       }
 
       match /tickets/{ticketId} {
         allow get: if isExistingDoc() && (isOwner(resource.data.studentId) || isEventOrganizer());
-        allow list: if isSignedIn(); 
+        allow list: if isEventOrganizer() || isAdmin(); 
         allow create: if isSignedIn();
-        allow update, delete: if false;
+        allow update: if isEventOrganizer() || isAdmin();
+        allow delete: if isAdmin();
       }
     }
   }
