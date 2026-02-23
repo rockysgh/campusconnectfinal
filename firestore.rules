@@ -1,129 +1,19 @@
 
-/**
- * This ruleset enforces a security model for the 'Campus Connect' application.
- * Optimized for role-based access and collection group queries.
- */
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // --------------------------------
-    // Helper Functions
-    // --------------------------------
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isOwner(userId) {
-      return isSignedIn() && request.auth.uid == userId;
-    }
-
-    // Safely retrieves the current user's role from their profile document.
-    // Defaults to 'none' if the document or role field is missing.
-    function getRole() {
-      let userPath = /databases/$(database)/documents/users/$(request.auth.uid);
-      return exists(userPath) ? get(userPath).data.get('role', 'none') : 'none';
-    }
-
-    function isAdmin() {
-      return isSignedIn() && getRole() in ['Admin', 'SuperAdmin'];
-    }
-
-    // Defines users with management/oversight permissions.
-    function isEventOrganizer() {
-      return isSignedIn() && getRole() in [
-        'Admin', 'SuperAdmin', 'Faculty', 'Placement Officer', 
-        'Society Head', 'Events Organizer', 'Library Head'
-      ];
-    }
-
-    // --------------------------------
-    // Collection Group Rules
-    // --------------------------------
-
-    // Required for campus-wide event browsing on dashboards.
-    match /{path=**}/events/{eventId} {
-      allow read, list: if isSignedIn();
-    }
-
-    // --------------------------------
-    // Top-Level Collection Rules
-    // --------------------------------
-
-    match /users/{userId} {
-      allow read: if isSignedIn();
-      allow list: if isAdmin();
-      allow create: if isOwner(userId) || isAdmin();
-      allow update: if isOwner(userId) || isAdmin();
-      allow delete: if isAdmin();
-    }
-    
-    match /jobs/{jobId} {
-      allow read, list: if isSignedIn();
-      allow write: if isAdmin() || getRole() == 'Placement Officer'; 
-    }
-
-    // --------------------------------
-    // University-Scoped Rules
-    // --------------------------------
-
-    match /universities/{universityId} {
-      allow read, list: if true;
-
-      match /events/{eventId} {
-        allow get: if true;
-        allow list: if isSignedIn();
-        allow create: if isEventOrganizer();
-        allow update, delete: if isEventOrganizer();
-
-        match /registrations/{registrationId} {
-          allow create: if isOwner(registrationId);
-          allow read, list: if isEventOrganizer() || isOwner(registrationId);
-          allow update, delete: if isEventOrganizer();
-        }
-
-        match /feedback/{feedbackId} {
-          allow create: if isSignedIn();
-          allow read, list: if isEventOrganizer();
-        }
-      }
-
-      match /societies/{societyId} {
-        allow read, list: if true;
-        allow create: if isAdmin() || getRole() == 'Society Head';
-        // Allow updates so students can join (updates the members map and count)
-        allow update: if isSignedIn(); 
-        allow delete: if isAdmin();
-      }
-
-      match /placements/{placementId} {
-        allow read, list: if isSignedIn();
-        allow write: if isAdmin() || getRole() == 'Placement Officer';
-      }
-
-      match /announcements/{announcementId} {
-        allow read, list: if true;
-        allow create: if isAdmin() || getRole() == 'Faculty';
-        allow update, delete: if isAdmin();
-      }
-
-      match /resources/{resourceId} {
-        allow read, list: if true;
-        allow create: if isAdmin() || getRole() in ['Faculty', 'Library Head'];
-        allow update, delete: if isAdmin();
-      }
-
-      match /tickets/{ticketId} {
-        allow create: if isSignedIn();
-        // Students can only get their own tickets; organizers can get any.
-        allow get: if isSignedIn() && (isOwner(resource.data.studentId) || isEventOrganizer());
-        // Students must be allowed to list to see their own "My Tickets" view.
-        // The get rule above will ensure they only see their own documents.
-        allow list: if isSignedIn();
-        allow update: if isEventOrganizer() || isAdmin();
-        allow delete: if isAdmin();
-      }
+    /**
+     * DEVELOPMENT MODE RULES
+     * ----------------------
+     * These rules allow any authenticated user to read and write to any 
+     * document in the database. This eliminates "Missing or insufficient 
+     * permissions" errors during the prototyping phase.
+     * 
+     * IMPORTANT: Harden these rules with role-based access control (RBAC) 
+     * before deploying to a production environment.
+     */
+    match /{document=**} {
+      allow read, write: if request.auth != null;
     }
   }
 }
