@@ -4,13 +4,36 @@ import { AppHeader } from "@/components/layout/header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { type Society } from "@/lib/placeholder-data";
-import { Users, UserPlus } from "lucide-react";
+import { Users, UserPlus, CheckCircle } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query } from "firebase/firestore";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
+import { collection, query, doc, updateDoc } from "firebase/firestore";
+import { useToast } from "@/hooks/use-toast";
 
-function SocietyCard({ society }: { society: Society }) {
+function SocietyCard({ society, userId }: { society: Society, userId: string | undefined }) {
+    const { toast } = useToast();
+    const firestore = useFirestore();
+    const isMember = userId ? !!society.members?.[userId] : false;
+
+    const handleJoin = async () => {
+        if (!userId) {
+            toast({ title: "Login Required", description: "You must be logged in to join a society.", variant: "destructive" });
+            return;
+        }
+        
+        try {
+            const societyDocRef = doc(firestore, `universities/university-1/societies`, society.id);
+            const updates: any = {
+                [`members.${userId}`]: 'member',
+                memberCount: (society.memberCount || 0) + 1
+            };
+            await updateDoc(societyDocRef, updates);
+            toast({ title: "Welcome to the Club!", description: `You have joined ${society.name}.` });
+        } catch (error: any) {
+            toast({ title: "Error Joining", description: error.message, variant: "destructive" });
+        }
+    };
+
     return (
         <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300 flex flex-col">
             <CardHeader className="p-0">
@@ -37,9 +60,15 @@ function SocietyCard({ society }: { society: Society }) {
                         <Users className="h-4 w-4" />
                         <span>{society.memberCount} Members</span>
                     </div>
-                    <Button size="sm">
-                        <UserPlus className="mr-2 h-4 w-4" /> Join
-                    </Button>
+                    {isMember ? (
+                        <Button size="sm" variant="outline" disabled>
+                            <CheckCircle className="mr-2 h-4 w-4" /> Joined
+                        </Button>
+                    ) : (
+                        <Button size="sm" onClick={handleJoin}>
+                            <UserPlus className="mr-2 h-4 w-4" /> Join
+                        </Button>
+                    )}
                 </div>
             </CardContent>
         </Card>
@@ -48,7 +77,8 @@ function SocietyCard({ society }: { society: Society }) {
 
 export default function SocietiesPage() {
     const firestore = useFirestore();
-    const universityId = 'university-1'; // Hardcoded for now
+    const { user } = useUser();
+    const universityId = 'university-1'; 
     
     const societiesQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/societies`)), [firestore, universityId]);
     const { data: societies, isLoading } = useCollection<Society>(societiesQuery);
@@ -69,7 +99,7 @@ export default function SocietiesPage() {
                 {!isLoading && societies && societies.length > 0 && (
                     <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                         {societies.map(society => (
-                            <SocietyCard key={society.id} society={society} />
+                            <SocietyCard key={society.id} society={society} userId={user?.uid} />
                         ))}
                     </div>
                 )}

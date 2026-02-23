@@ -2,18 +2,11 @@
 'use client';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-} from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { CalendarIcon, ArrowLeft } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
 import { cn } from '@/lib/utils';
@@ -21,23 +14,17 @@ import { format } from 'date-fns';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useRouter } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
 import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useUser } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 const eventCategories = ["Academic", "Cultural", "Sports", "Social", "Workshop", "Other"] as const;
 const eventStatuses = ["Draft", "Published"] as const;
@@ -46,25 +33,17 @@ const eventFormSchema = z.object({
   title: z.string().min(3, { message: 'Title must be at least 3 characters long.' }),
   society: z.string().min(2, { message: 'Society/Club name is required.' }),
   date: z.date({ required_error: 'A date is required.' }),
-  location: z.string(),
+  location: z.string().optional(),
   isVirtual: z.boolean().default(false),
   virtualLink: z.string().url({ message: 'Please enter a valid URL.' }).optional().or(z.literal('')),
-  price: z.preprocess(
-    (a) => parseFloat(z.string().parse(a)),
-    z.number().min(0, { message: 'Price must be a positive number.' })
-  ),
-  capacity: z.preprocess(
-    (a) => parseInt(z.string().parse(a), 10),
-    z.number().min(0, { message: 'Capacity must be a positive number.' })
-  ).optional(),
+  price: z.number().min(0, { message: 'Price must be 0 or more.' }),
+  capacity: z.number().min(0).optional(),
   description: z.string().min(10, { message: 'Description must be at least 10 characters long.' }),
   category: z.enum(eventCategories),
-  tags: z.string().transform(val => val.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0)),
+  tags: z.string().optional(),
   status: z.enum(eventStatuses),
 }).refine(data => {
-    if (!data.isVirtual && !data.location) {
-      return false;
-    }
+    if (!data.isVirtual && !data.location) return false;
     return true;
   }, {
     message: "Location is required for in-person events.",
@@ -77,6 +56,7 @@ export default function CreateEventPage() {
   const router = useRouter();
   const { toast } = useToast();
   const firestore = useFirestore();
+  const { user } = useUser();
   const [societyName, setSocietyName] = useState('');
 
   useEffect(() => {
@@ -89,53 +69,58 @@ export default function CreateEventPage() {
   const form = useForm<EventFormValues>({
     resolver: zodResolver(eventFormSchema),
     defaultValues: {
-      isVirtual: false,
-      price: 0,
+      title: '',
+      society: societyName || '',
+      date: new Date(new Date().setHours(new Date().getHours() + 24, 0, 0, 0)),
       location: '',
+      isVirtual: false,
       virtualLink: '',
-      date: new Date(),
-      tags: [],
+      price: 0,
+      description: '',
+      category: 'Other',
+      tags: '',
       status: 'Published',
     },
-    values: {
-        title: '',
-        society: societyName,
-        date: new Date(new Date().setHours(new Date().getHours() + 1, 0, 0, 0)),
-        location: '',
-        isVirtual: false,
-        virtualLink: '',
-        price: 0,
-        description: '',
-        category: 'Other',
-        tags: [],
-        status: 'Published',
-    }
   });
 
-  async function onSubmit(data: EventFormValues) {
-    try {
-        const universityId = 'university-1'; // Hardcoding university ID for now
-        const eventsCollectionRef = collection(firestore, `universities/${universityId}/events`);
-        await addDoc(eventsCollectionRef, {
-            ...data,
-            date: data.date, // Firestore handles Date objects
-            imageUrl: `https://picsum.photos/seed/${Math.random()}/600/400`,
-            imageHint: "event photo"
-        });
-
-        toast({
-        title: 'Event Created!',
-        description: `${data.title} has been successfully created.`,
-        });
-        router.push('/events');
-    } catch(error: any) {
-        console.error("Error creating event:", error);
-        toast({
-            title: 'Error',
-            description: `Failed to create event: ${error.message}`,
-            variant: 'destructive',
-        });
+  useEffect(() => {
+    if (societyName) {
+        form.setValue('society', societyName);
     }
+  }, [societyName, form]);
+
+  async function onSubmit(values: EventFormValues) {
+    if (!user) {
+        toast({ title: "Auth Error", description: "You must be logged in to create an event.", variant: "destructive" });
+        return;
+    }
+
+    const universityId = 'university-1';
+    const eventsRef = collection(firestore, `universities/${universityId}/events`);
+    
+    const eventData = {
+        ...values,
+        universityId,
+        tags: values.tags ? values.tags.split(',').map(t => t.trim()).filter(Boolean) : [],
+        imageUrl: `https://picsum.photos/seed/${Date.now()}/600/400`,
+        imageHint: "event photo",
+        creatorId: user.uid,
+        createdAt: serverTimestamp(),
+    };
+
+    addDoc(eventsRef, eventData)
+      .then(() => {
+        toast({ title: 'Event Created!', description: `${values.title} has been successfully created.` });
+        router.push('/events');
+      })
+      .catch(async (err) => {
+        const error = new FirestorePermissionError({
+            path: eventsRef.path,
+            operation: 'create',
+            requestResourceData: eventData
+        });
+        errorEmitter.emit('permission-error', error);
+      });
   }
 
   return (
@@ -191,7 +176,7 @@ export default function CreateEventPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Category</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Select an event category" />
@@ -213,7 +198,7 @@ export default function CreateEventPage() {
                         render={({ field }) => (
                           <FormItem>
                             <FormLabel>Status</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <Select onValueChange={field.onChange} value={field.value}>
                               <FormControl>
                                 <SelectTrigger>
                                   <SelectValue placeholder="Set event status" />
@@ -352,7 +337,7 @@ export default function CreateEventPage() {
                       <FormItem>
                         <FormLabel>Ticket Price ($)</FormLabel>
                         <FormControl>
-                          <Input type="number" step="0.01" {...field} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
+                          <Input type="number" step="0.01" value={field.value} onChange={e => field.onChange(parseFloat(e.target.value) || 0)} />
                         </FormControl>
                          <FormDescription>
                             Enter 0 for free events.
@@ -368,7 +353,7 @@ export default function CreateEventPage() {
                       <FormItem>
                         <FormLabel>Tags</FormLabel>
                         <FormControl>
-                          <Input placeholder="tech, music, art" {...field} onChange={e => field.onChange(e.target.value)} />
+                          <Input placeholder="tech, music, art" {...field} />
                         </FormControl>
                          <FormDescription>
                             Comma-separated list of tags.
@@ -384,7 +369,7 @@ export default function CreateEventPage() {
                       <FormItem>
                         <FormLabel>Capacity</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} />
+                          <Input type="number" value={field.value || ''} onChange={e => field.onChange(parseInt(e.target.value, 10) || 0)} />
                         </FormControl>
                          <FormDescription>
                             Leave blank for unlimited capacity.
@@ -424,5 +409,3 @@ export default function CreateEventPage() {
     </div>
   );
 }
-
-    

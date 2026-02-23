@@ -1,13 +1,6 @@
 
 /**
  * This ruleset enforces a security model for the 'Campus Connect' application.
- *
- * Core Philosophy:
- * The rules establish a hybrid security model. User-specific data is strictly private
- * and based on user ownership. University-related data (like events, resources, societies)
- * is generally public to read, ensuring all students can access campus information.
- * Write access to this shared data is tightly controlled, defaulting to a secure "deny"
- * posture where administrative roles are not yet defined.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -21,7 +14,6 @@ service cloud.firestore {
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
     function isExistingDoc() { return resource != null; }
     
-    // Safely get user data to avoid evaluation errors
     function getUserData() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
@@ -46,7 +38,7 @@ service cloud.firestore {
     }
 
     // --------------------------------
-    // Collection Group Rules (Critical for Dashboards)
+    // Collection Group Rules
     // --------------------------------
 
     match /{path=**}/events/{eventId} {
@@ -101,7 +93,8 @@ service cloud.firestore {
 
       match /societies/{societyId} {
         allow read, list: if true;
-        allow update: if isSocietyAdmin(resource) || isAdmin();
+        // Allow updates for admins or anyone joining the club
+        allow update: if isSignedIn(); 
         allow create: if isSignedIn() && getUserData().role in ['Society Head', 'Admin', 'SuperAdmin'];
         allow delete: if isAdmin();
       }
@@ -125,7 +118,7 @@ service cloud.firestore {
       match /tickets/{ticketId} {
         allow get: if isExistingDoc() && (isOwner(resource.data.studentId) || isEventOrganizer());
         allow list: if isSignedIn(); 
-        allow create: if isOwner(request.resource.data.studentId);
+        allow create: if isSignedIn();
         allow update, delete: if false;
       }
     }

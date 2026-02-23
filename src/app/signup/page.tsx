@@ -19,7 +19,7 @@ import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { type User } from '@/lib/placeholder-data';
 import { useAuth, useFirestore } from '@/firebase';
-import { createUserWithEmailAndPassword, sendEmailVerification } from 'firebase/auth';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
 import { doc, setDoc } from 'firebase/firestore';
 
 
@@ -40,16 +40,15 @@ export default function SignupPage() {
     setIsLoading(true);
 
     try {
-        // Step 1: Create user in Firebase Auth
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
         const firebaseUser = userCredential.user;
 
-        // Step 2: Create user profile document in Firestore
         const newUser: Omit<User, 'id'> = {
             name,
             email: firebaseUser.email || '',
-            role: 'Student', // Role is now hardcoded to Student
-            status: 'Active', // Instantly active for testing
+            role: 'Student', 
+            status: 'Active', 
+            universityId: 'university-1',
             avatar: `https://picsum.photos/seed/${firebaseUser.uid}/100/100`,
         };
 
@@ -61,7 +60,6 @@ export default function SignupPage() {
             description: "You can now log in with your new account.",
         });
 
-        // Log the user out so they have to log in properly after verification
         await auth.signOut();
         router.push('/login');
 
@@ -69,7 +67,7 @@ export default function SignupPage() {
         console.error("Signup error:", error);
         toast({
             title: "Signup Failed",
-            description: error.message || "An unexpected error occurred. The email may already be in use.",
+            description: error.message || "An unexpected error occurred.",
             variant: "destructive",
         });
     } finally {
