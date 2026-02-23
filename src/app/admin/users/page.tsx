@@ -1,4 +1,3 @@
-
 'use client';
 import { AppHeader } from "@/components/layout/header";
 import { 
@@ -38,25 +37,21 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
-import { createUserWithEmailAndPassword } from "firebase/auth";
 import { useAuth } from "@/firebase/provider";
 
 const roles = ["Student", "Faculty", "Admin", "SuperAdmin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"] as const;
 
 export default function UserManagementPage() {
     const { toast } = useToast();
-    const auth = useAuth();
     const firestore = useFirestore();
-    const { user, isUserLoading: isAuthLoading } = useUser();
+    const { user: authUser } = useUser();
 
     const usersQuery = useMemoFirebase(() => {
-        // Only create the query if the user is authenticated (and is presumably an admin)
-        if (!user) return null;
+        if (!authUser) return null;
         return collection(firestore, 'users');
-    }, [firestore, user]);
+    }, [firestore, authUser]);
     
-    const { data: userList, isLoading: isUsersLoading } = useCollection<User>(usersQuery);
-    const isLoading = isAuthLoading || isUsersLoading;
+    const { data: userList, isLoading } = useCollection<User>(usersQuery);
 
     const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
     const [editingUser, setEditingUser] = useState<User | null>(null);
@@ -71,12 +66,9 @@ export default function UserManagementPage() {
         const form = e.currentTarget;
         const name = (form.elements.namedItem('name') as HTMLInputElement).value;
         const email = (form.elements.namedItem('email') as HTMLInputElement).value;
-        const password = (form.elements.namedItem('password') as HTMLInputElement).value;
-        const role = (document.querySelector('[name="role"]') as HTMLInputElement).value as User['role'];
+        const role = newUserRole as User['role'];
         const societyName = role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined;
         
-        // Note: This creates a user but doesn't handle auth for them.
-        // This is a simplified admin "add user" flow.
         try {
             const newUser: Omit<User, 'id'> = {
                 name,
@@ -87,12 +79,9 @@ export default function UserManagementPage() {
                 avatar: `https://picsum.photos/seed/${email}/100/100`,
             };
 
-            // In a real app, you'd likely use Firebase Admin SDK to create a user.
-            // Since we're client-side, we'll just add them to the collection.
-            // This means they won't be able to log in without a separate auth setup.
             await addDoc(collection(firestore, 'users'), newUser);
 
-            toast({ title: "User Added", description: `${name} has been added.` });
+            toast({ title: "User Added", description: `${name} has been added to the database.` });
             setIsNewUserDialogOpen(false);
             setNewUserRole('');
             form.reset();
@@ -106,11 +95,11 @@ export default function UserManagementPage() {
         if (!editingUser || !editingUser.id) return;
         
         const form = e.currentTarget;
-        const role = (document.querySelector('[name="edit-role"]') as HTMLInputElement).value as User['role'];
+        const role = editingUserRole as User['role'];
         
         const updatedData: Partial<User> = {
-            name: (form.elements.namedItem('name') as HTMLInputElement).value,
-            email: (form.elements.namedItem('email') as HTMLInputElement).value,
+            name: (form.elements.namedItem('edit-name') as HTMLInputElement).value,
+            email: (form.elements.namedItem('edit-email') as HTMLInputElement).value,
             role: role,
             societyName: role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined,
         };
@@ -178,10 +167,6 @@ export default function UserManagementPage() {
                                 <Input id="email" name="email" type="email" required />
                             </div>
                             <div className="space-y-2">
-                                <Label htmlFor="password">Password</Label>
-                                <Input id="password" name="password" type="password" required />
-                            </div>
-                            <div className="space-y-2">
                                 <Label htmlFor="role">Role</Label>
                                  <Select name="role" required onValueChange={(value) => setNewUserRole(value as User['role'])}>
                                     <SelectTrigger>
@@ -195,7 +180,7 @@ export default function UserManagementPage() {
                             {newUserRole === 'Society Head' && (
                                 <div className="space-y-2">
                                     <Label htmlFor="societyName">Society Name</Label>
-                                    <Input id="societyName" name="societyName" required />
+                                    <Input id="societyName" name="societyName" required placeholder="e.g. Google Developer Group" />
                                 </div>
                             )}
                             <DialogFooter>
@@ -220,7 +205,7 @@ export default function UserManagementPage() {
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Authenticating and loading users...</TableCell></TableRow>}
+                        {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading users...</TableCell></TableRow>}
                         {!isLoading && userList?.map(user => (
                             <TableRow key={user.id}>
                                 <TableCell className="font-medium">{user.name}</TableCell>
@@ -252,11 +237,11 @@ export default function UserManagementPage() {
                                              <form onSubmit={handleUpdateUser} className="space-y-4">
                                                 <div className="space-y-2">
                                                     <Label htmlFor="edit-name">Full Name</Label>
-                                                    <Input id="edit-name" name="name" defaultValue={editingUser?.name} required />
+                                                    <Input id="edit-name" name="edit-name" defaultValue={editingUser?.name} required />
                                                 </div>
                                                 <div className="space-y-2">
                                                     <Label htmlFor="edit-email">Email</Label>
-                                                    <Input id="edit-email" name="email" type="email" defaultValue={editingUser?.email} required />
+                                                    <Input id="edit-email" name="edit-email" type="email" defaultValue={editingUser?.email} required />
                                                 </div>
                                                 <div className="space-y-2">
                                                     <Label htmlFor="edit-role">Role</Label>
@@ -294,7 +279,7 @@ export default function UserManagementPage() {
                                             <DialogHeader>
                                                 <DialogTitle>Are you sure?</DialogTitle>
                                                 <DialogDescription>
-                                                    This action cannot be undone. This will permanently delete the user account for {user.name}.
+                                                    This action cannot be undone. This will permanently delete the user document for {user.name}.
                                                 </DialogDescription>
                                             </DialogHeader>
                                             <DialogFooter>
