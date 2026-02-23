@@ -101,8 +101,9 @@ service cloud.firestore {
 
       match /societies/{societyId} {
         allow read, list: if true;
-        allow update: if isSocietyAdmin(resource);
-        allow create, delete: if false;
+        allow update: if isSocietyAdmin(resource) || isAdmin();
+        allow create: if isSignedIn() && getUserData().role in ['Society Head', 'Admin', 'SuperAdmin'];
+        allow delete: if isAdmin();
       }
 
       match /placements/{placementId} {
