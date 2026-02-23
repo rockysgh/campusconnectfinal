@@ -6,7 +6,7 @@ import { type Event, type User, type Feedback } from '@/lib/placeholder-data';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag, UserPlus, CheckCircle, Star } from 'lucide-react';
+import { Calendar as CalendarIcon, MapPin, Users, DollarSign, ArrowLeft, Link as LinkIcon, Ticket, Tag, UserPlus, CheckCircle, Star, QrCode } from 'lucide-react';
 import { format } from 'date-fns';
 import Link from 'next/link';
 
@@ -27,11 +27,12 @@ import { AppHeader } from '@/components/layout/header';
 import { useEffect, useState } from 'react';
 import { ClientOnly } from '@/components/ClientOnly';
 import { useCollection, useDoc, useFirestore, useMemoFirebase, useUser as useAuthUser } from '@/firebase';
-import { collection, doc, query, where, addDoc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { collection, doc, query, where, addDoc, serverTimestamp, updateDoc, setDoc } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 
 // Define a type for registrations
 type Registration = {
@@ -128,6 +129,11 @@ function AttendeeManager({ eventId, universityId }: { eventId: string, universit
 
     return (
         <div className="space-y-4">
+            <div className="flex justify-end mb-4">
+                <Button variant="outline" onClick={() => toast({ title: "QR Scanner Active", description: "Simulator: Organizers would now point their camera at a student's ticket." })}>
+                    <QrCode className="mr-2 h-4 w-4" /> Open QR Scanner
+                </Button>
+            </div>
             {registrations.map(reg => (
                 <div key={reg.id} className="flex items-center justify-between p-3 border rounded-lg">
                     <div className="flex items-center gap-3">
@@ -172,6 +178,9 @@ export default function EventDetailsPage() {
   const [userEmail, setUserEmail] = useState('');
   const [userRole, setUserRole] = useState<string | null>(null);
 
+  const myRegistrationRef = useMemoFirebase(() => authUser ? doc(firestore, `universities/${universityId}/events/${eventId}/registrations`, authUser.uid) : null, [firestore, universityId, eventId, authUser]);
+  const { data: myRegistration } = useDoc<Registration>(myRegistrationRef);
+
   const organizerRoles: User['role'][] = ['Admin', 'SuperAdmin', 'Faculty', 'Placement Officer', 'Society Head', 'Events Organizer', 'Library Head'];
   const isOrganizer = userRole ? organizerRoles.includes(userRole as User['role']) : false;
 
@@ -210,13 +219,30 @@ export default function EventDetailsPage() {
     return notFound();
   }
 
-  function onRegister(values: z.infer<typeof registrationSchema>) {
-    console.log(values);
-    toast({
-      title: 'Registration Successful!',
-      description: `You have successfully registered for "${event?.title}". A confirmation has been sent to your email.`,
-    });
-    regForm.reset();
+  async function onRegister(values: z.infer<typeof registrationSchema>) {
+    if (!authUser) {
+        toast({ title: "Login Required", description: "You must be logged in to register.", variant: "destructive" });
+        return;
+    }
+
+    try {
+        const registrationDocRef = doc(firestore, `universities/${universityId}/events/${eventId}/registrations`, authUser.uid);
+        await setDoc(registrationDocRef, {
+            userId: authUser.uid,
+            userName: values.name,
+            userEmail: values.email,
+            status: 'registered',
+            timestamp: serverTimestamp()
+        });
+
+        toast({
+            title: 'Registration Successful!',
+            description: `You have successfully registered for "${event?.title}".`,
+        });
+        regForm.reset();
+    } catch (error: any) {
+        toast({ title: "Registration Failed", description: error.message, variant: "destructive" });
+    }
   }
 
   async function onFeedbackSubmit(values: z.infer<typeof feedbackSchema>) {
@@ -229,7 +255,7 @@ export default function EventDetailsPage() {
         await addDoc(feedbackCollectionRef, {
             ...values,
             userId: authUser.uid,
-            userName: authUser.displayName || "Anonymous",
+            userName: authUser.displayName || userName || "Anonymous",
             date: serverTimestamp(),
         });
         toast({ title: "Feedback submitted!", description: "Thank you for your valuable feedback." });
@@ -241,13 +267,9 @@ export default function EventDetailsPage() {
   }
   
   const isPastEvent = event.date.toDate() < new Date();
-  
-  // Mock registration count
-  const registrationCount = 85;
+  const registrationCount = 85; // Simulated for UI
   const isFull = event.capacity ? registrationCount >= event.capacity : false;
-
   const defaultTab = isOrganizer && isPastEvent ? "feedback" : "details";
-
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -346,25 +368,55 @@ export default function EventDetailsPage() {
                                             <p className="text-muted-foreground">Organizing Club</p>
                                         </div>
                                     </div>
-                                    {event.capacity && (
-                                        <div className="flex items-start gap-3">
-                                            <UserPlus className="h-5 w-5 text-muted-foreground mt-0.5" />
-                                            <div>
-                                                <p className="font-semibold">{registrationCount} / {event.capacity} registered</p>
-                                                <p className="text-muted-foreground">Capacity</p>
-                                            </div>
-                                        </div>
-                                    )}
                                 </CardContent>
                             </Card>
 
-                            {!isPastEvent && (
+                            {myRegistration ? (
+                                <Card className="border-primary bg-primary/5">
+                                    <CardHeader>
+                                        <CardTitle className="text-primary flex items-center gap-2">
+                                            <CheckCircle className="h-5 w-5" /> Registered
+                                        </CardTitle>
+                                        <CardDescription>You are confirmed for this event.</CardDescription>
+                                    </CardHeader>
+                                    <CardContent>
+                                        <Dialog>
+                                            <DialogTrigger asChild>
+                                                <Button className="w-full">
+                                                    <Ticket className="mr-2 h-4 w-4" /> View Digital Ticket
+                                                </Button>
+                                            </DialogTrigger>
+                                            <DialogContent className="sm:max-w-md">
+                                                <DialogHeader>
+                                                    <DialogTitle>Your Event Ticket</DialogTitle>
+                                                    <DialogDescription>{event.title}</DialogDescription>
+                                                </DialogHeader>
+                                                <div className="flex flex-col items-center justify-center space-y-6 py-10">
+                                                    <div className="p-4 bg-white rounded-xl border shadow-sm">
+                                                        <div className="w-48 h-48 bg-muted flex items-center justify-center relative">
+                                                            <QrCode className="w-40 h-40 text-black" />
+                                                            <div className="absolute inset-0 flex items-center justify-center bg-white/80 opacity-0 hover:opacity-100 transition-opacity">
+                                                                <p className="text-[10px] font-mono text-center text-black">UID: {authUser?.uid.substring(0, 8)}<br/>EID: {eventId.substring(0,8)}</p>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                    <div className="text-center space-y-1">
+                                                        <p className="font-bold text-lg">{userName}</p>
+                                                        <p className="text-sm text-muted-foreground">{event.date ? format(event.date.toDate(), "MMM d, yyyy • p") : ""}</p>
+                                                        <p className="text-xs text-primary font-mono mt-4">Show this code at the entrance</p>
+                                                    </div>
+                                                </div>
+                                            </DialogContent>
+                                        </Dialog>
+                                    </CardContent>
+                                </Card>
+                            ) : !isPastEvent && (
                             <Card>
                                 <CardHeader>
                                     <CardTitle>{isFull ? "Event Full" : "Register Now"}</CardTitle>
                                     <CardDescription>
                                         { isFull 
-                                            ? "This event has reached capacity. Join the waitlist to be notified if a spot opens up." 
+                                            ? "This event has reached capacity." 
                                             : event.price > 0 
                                                 ? `Secure your spot for $${event.price.toFixed(2)}.` 
                                                 : "This is a free event. Register to confirm your attendance."
@@ -400,15 +452,15 @@ export default function EventDetailsPage() {
                                             </FormItem>
                                         )}
                                         />
-                                        <Button type="submit" className="w-full">
-                                            {isFull ? <><UserPlus className="mr-2 h-4 w-4" /> Join Waitlist</> : <><Ticket className="mr-2 h-4 w-4" />{event.price > 0 ? 'Proceed to Payment' : 'Register for Free'}</>}
+                                        <Button type="submit" className="w-full" disabled={isFull}>
+                                            {isFull ? "Registration Closed" : <><Ticket className="mr-2 h-4 w-4" />{event.price > 0 ? 'Proceed to Payment' : 'Register for Free'}</>}
                                         </Button>
                                     </form>
                                 </Form>
                                 </CardContent>
                             </Card>
                             )}
-                            {isPastEvent && !isOrganizer && (
+                            {isPastEvent && !isOrganizer && myRegistration && (
                                 <Card>
                                     <CardHeader>
                                         <CardTitle>Leave Feedback</CardTitle>
@@ -428,7 +480,7 @@ export default function EventDetailsPage() {
                                                                     {[...Array(5)].map((_, i) => (
                                                                         <Star 
                                                                             key={i} 
-                                                                            className={`h-8 w-8 cursor-pointer transition-colors ${i < rating ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground'}`}
+                                                                            className={`h-8 w-8 cursor-pointer transition-colors ${i < (rating || field.value) ? 'text-yellow-400 fill-yellow-400' : 'text-muted-foreground'}`}
                                                                             onClick={() => {
                                                                                 setRating(i + 1);
                                                                                 field.onChange(i + 1);
