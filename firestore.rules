@@ -8,28 +8,6 @@
  * is generally public to read, ensuring all students can access campus information.
  * Write access to this shared data is tightly controlled, defaulting to a secure "deny"
  * posture where administrative roles are not yet defined.
- *
- * Data Structure:
- * - /users/{userId}: Contains private user profile data. Access is restricted to the document owner.
- * - /universities/{universityId}: A top-level collection for university details, readable by all.
- * - /universities/{universityId}/...: Subcollections for shared data like events, societies,
- *   and announcements. These are structurally segregated for clear and performant access control.
- *
- * Key Security Decisions:
- * - User Enumeration Disabled: Listing the entire `/users` collection is explicitly disallowed
- *   to protect user privacy, except for administrators.
- * - Public Read, Secure Writes: University-related content is publicly readable, but write
- *   operations are disabled by default until an ownership field (e.g., `creatorId`) or an
- *   admin role system is defined in the data model. This prevents unauthorized content creation.
- * - Society Membership: The `/societies` collection uses a denormalized `members` map on each
- *   document to manage write permissions, allowing authorized society admins to manage their content.
- * - Private Support Tickets: The `/tickets` collection is private, where only the creator of a
- *   ticket can read or modify it.
- *
- * Denormalization for Authorization:
- * This ruleset relies on denormalized fields for efficient and secure authorization. For example,
- * a `creatorId` is expected on a support ticket, and a `members` map is expected on a society
- * document. This avoids slow and costly `get()` calls in rules, making the system more scalable.
  */
 rules_version = '2';
 service cloud.firestore {
@@ -39,221 +17,116 @@ service cloud.firestore {
     // Helper Functions
     // --------------------------------
 
-    /**
-     * Shorthands for accessing request and resource data.
-     */
-    function incomingData() { return request.resource.data; }
-    function existingData() { return resource.data; }
-
-    /**
-     * Checks if a user is authenticated.
-     */
     function isSignedIn() { return request.auth != null; }
-
-    /**
-     * Checks if the currently authenticated user is the owner of a document.
-     * @param userId The UID to check against the authenticated user's UID.
-     */
     function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
-
-    /**
-     * Verifies that a document exists. Critical for safe updates and deletes.
-     */
     function isExistingDoc() { return resource != null; }
+    
+    // Safely get user data to avoid evaluation errors
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
 
-    /**
-     * Combines ownership check with an existence check for update/delete operations.
-     */
-    function isExistingOwner(userId) { return isOwner(userId) && isExistingDoc(); }
-
-    /**
-     * Checks if the requesting user has an 'Admin' or 'SuperAdmin' role.
-     * This performs a document read, so it should be used on rules that are not frequently evaluated.
-     */
     function isAdmin() {
-      let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
-      return isSignedIn() && (userRole == 'Admin' || userRole == 'SuperAdmin');
+      return isSignedIn() && getUserData().role in ['Admin', 'SuperAdmin'];
     }
     
-    /**
-     * Checks if the user is one of the designated event organizer roles.
-     * This performs a document read, so it should be used on rules that are not frequently evaluated.
-     */
     function isEventOrganizer() {
-      let userRole = get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
-      return isSignedIn() && userRole in ['Admin', 'SuperAdmin', 'Faculty', 'Placement Officer', 'Society Head', 'Events Organizer', 'Library Head'];
+      return isSignedIn() && getUserData().role in [
+        'Admin', 'SuperAdmin', 'Faculty', 'Placement Officer', 
+        'Society Head', 'Events Organizer', 'Library Head'
+      ];
     }
 
-    /**
-     * Checks if the requesting user has an 'admin' or 'owner' role in a society's members map.
-     * Assumes a society document has a map like: `members: { 'uid1': 'owner', 'uid2': 'member' }`
-     */
-    function isSocietyAdmin(society) { return isSignedIn() && society.data.members[request.auth.uid] in ['admin', 'owner']; }
+    function isSocietyAdmin(society) { 
+      return isSignedIn() && society.data.members[request.auth.uid] in ['admin', 'owner']; 
+    }
     
-    /**
-     * Checks if a user is registered for an event.
-     */
     function isRegisteredForEvent(universityId, eventId, userId) {
       return exists(/databases/$(database)/documents/universities/$(universityId)/events/$(eventId)/registrations/$(userId));
     }
 
+    // --------------------------------
+    // Collection Group Rules (Critical for Dashboards)
+    // --------------------------------
+
+    match /{path=**}/events/{eventId} {
+      allow read, list: if isSignedIn();
+    }
 
     // --------------------------------
     // Collection Rules
     // --------------------------------
 
-    /**
-     * @description Manages private user profile data.
-     * @path /users/{userId}
-     * @allow (create) A new user signing up: `auth.uid == userId`.
-     * @deny (get) Another user trying to read this profile: `auth.uid != userId`.
-     * @principle Restricts access to a user's own data tree, but allows admins to list users.
-     */
     match /users/{userId} {
-      allow read: if isSignedIn();
-      allow list: if isSignedIn();
+      allow read, list: if isSignedIn();
       allow create: if isOwner(userId) || isAdmin();
       allow update: if isOwner(userId) || isAdmin();
       allow delete: if isAdmin();
     }
     
     match /jobs/{jobId} {
-      allow read: if isSignedIn();
+      allow read, list: if isSignedIn();
       allow write: if false; 
     }
     
     match /tickets/{ticketId} {
-      allow read: if isSignedIn();
+      allow read, list: if isSignedIn();
       allow create: if isSignedIn();
       allow update, delete: if false;
     }
 
-
-    /**
-     * @description Stores public university information.
-     * @path /universities/{universityId}
-     * @allow (get, list) Any user, signed in or not, can view university details.
-     * @deny (create, update, delete) Any user trying to modify university data.
-     * @principle Establishes a public, read-only collection for foundational data.
-     */
     match /universities/{universityId} {
-      allow read: if true;
+      allow read, list: if true;
       allow write: if false;
-    }
 
-    /**
-     * @description Collection group rule for all 'events' collections.
-     * @allow (list) Any signed-in user can list events across all universities.
-     */
-    match /{path=**}/events/{eventId} {
-      allow list: if isSignedIn();
-    }
+      match /events/{eventId} {
+        allow get: if true;
+        allow list: if isSignedIn();
+        allow create: if isSignedIn();
+        allow update, delete: if isEventOrganizer();
 
-    /**
-     * @description Stores university events. Data is public, but writes are restricted.
-     * @path /universities/{universityId}/events/{eventId}
-     * @allow (get) Any user can read specific event details.
-     * @allow (create) Any signed-in user can create an event.
-     * @deny (update, delete) Any user trying to modify an event.
-     * @principle Public Read with authenticated writes.
-     */
-    match /universities/{universityId}/events/{eventId} {
-      allow get: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if isEventOrganizer();
+        match /registrations/{registrationId} {
+          allow create: if isOwner(registrationId);
+          allow read, list: if isEventOrganizer() || isOwner(registrationId);
+          allow update: if isEventOrganizer();
+          allow delete: if isEventOrganizer();
+        }
 
-      /**
-       * @description Manages registrations for a specific event.
-       * @path /universities/{universityId}/events/{eventId}/registrations/{registrationId}
-       * @allow (create) A user registering themselves.
-       * @allow (read, list) Event organizers can view all registrations. A user can view their own.
-       */
-      match /registrations/{registrationId} {
-        allow create: if isOwner(registrationId);
-        allow read, list: if isEventOrganizer();
-        allow update: if isEventOrganizer(); // To update status to 'attended'
-        allow delete: if isEventOrganizer();
+        match /feedback/{feedbackId} {
+          allow create: if isSignedIn() && isRegisteredForEvent(universityId, eventId, request.auth.uid);
+          allow read, list: if isEventOrganizer();
+          allow update, delete: if false;
+        }
       }
 
-      /**
-       * @description Manages feedback for a specific event.
-       * @path /universities/{universityId}/events/{eventId}/feedback/{feedbackId}
-       * @allow (create) An authenticated user who is registered for the event.
-       * @allow (read, list) An event organizer.
-       * @deny (list) General users listing all feedback.
-       */
-      match /feedback/{feedbackId} {
-        allow create: if isSignedIn() && isRegisteredForEvent(universityId, eventId, request.auth.uid);
-        allow read, list: if isEventOrganizer();
+      match /societies/{societyId} {
+        allow read, list: if true;
+        allow update: if isSocietyAdmin(resource);
+        allow create, delete: if false;
+      }
+
+      match /placements/{placementId} {
+        allow read, list: if true;
+        allow write: if false;
+      }
+
+      match /announcements/{announcementId} {
+        allow read, list: if true;
+        allow create: if isSignedIn();
         allow update, delete: if false;
       }
-    }
 
-    /**
-     * @description Stores information about student societies. Publicly readable, but only society admins can modify.
-     * @path /universities/{universityId}/societies/{societyId}
-     * @allow (get, list) Any user can view society details.
-     * @allow (update) An authenticated user who is an admin of the society.
-     * @deny (update) A regular member of the society trying to change details.
-     * @principle Shared Access (Closed Collaborators) for writes using a members map.
-     */
-    match /universities/{universityId}/societies/{societyId} {
-      allow read: if true;
-      allow update: if isSocietyAdmin(resource);
-      allow create, delete: if false;
-    }
+      match /resources/{resourceId} {
+        allow read, list: if true;
+        allow write: if false;
+      }
 
-    /**
-     * @description Stores university placement opportunities. Data is public, but writes are restricted.
-     * @path /universities/{universityId}/placements/{placementId}
-     * @allow (get, list) Any user can read placement details.
-     * @deny (create, update, delete) Any user trying to create a placement.
-     * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
-     */
-    match /universities/{universityId}/placements/{placementId} {
-      allow read: if true;
-      allow write: if false;
-    }
-
-    /**
-     * @description Stores university announcements. Data is public, but writes are restricted.
-     * @path /universities/{universityId}/announcements/{announcementId}
-     * @allow (get, list) Any user can read announcements.
-     * @allow (create) Any signed-in user can create an announcement (for admins).
-     * @deny (update, delete) Any user trying to modify an announcement.
-     */
-    match /universities/{universityId}/announcements/{announcementId} {
-      allow read: if true;
-      allow create: if isSignedIn();
-      allow update, delete: if false;
-    }
-
-    /**
-     * @description Stores academic resources. Data is public, but writes are restricted.
-     * @path /universities/{universityId}/resources/{resourceId}
-     * @allow (get, list) Any user can read resource details.
-     * @deny (create, update, delete) Any user trying to create a resource.
-     * @principle Public Read with Owner-Only Writes. Writes are currently disabled.
-     */
-    match /universities/{universityId}/resources/{resourceId} {
-      allow read: if true;
-      allow write: if false;
-    }
-
-    /**
-     * @description Stores private student support tickets.
-     * @path /universities/{universityId}/tickets/{ticketId}
-     * @allow (create) A signed-in user creating a ticket for themselves.
-     * @allow (get) The user who created the ticket viewing it.
-     * @deny (get) A different user trying to read someone else's ticket.
-     * @deny (list) Any user trying to list all support tickets.
-     * @principle Enforces strict document ownership for sensitive data.
-     */
-    match /universities/{universityId}/tickets/{ticketId} {
-      allow get: if isExistingDoc() && isOwner(existingData().studentId);
-      allow list: if isSignedIn(); // Allow user to list their own tickets, will be filtered by query
-      allow create: if isOwner(incomingData().studentId);
-      allow update, delete: if false;
+      match /tickets/{ticketId} {
+        allow get: if isExistingDoc() && (isOwner(resource.data.studentId) || isEventOrganizer());
+        allow list: if isSignedIn(); 
+        allow create: if isOwner(request.resource.data.studentId);
+        allow update, delete: if false;
+      }
     }
   }
 }
