@@ -11,11 +11,12 @@ import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collectionGroup, query, limit } from "firebase/firestore";
 import { ClientOnly } from "@/components/ClientOnly";
 import { Badge } from "@/components/ui/badge";
+import { useMemo } from 'react';
 
 export default function EventsOrganizerDashboard() {
   const firestore = useFirestore();
   
-  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(10)), [firestore]);
+  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(20)), [firestore]);
   const { data: events, isLoading } = useCollection<Event>(eventsQuery);
 
   // Real data: Fetch all registrations across all events
@@ -26,9 +27,24 @@ export default function EventsOrganizerDashboard() {
   const feedbackQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'feedback')), [firestore]);
   const { data: allFeedback } = useCollection(feedbackQuery);
 
-  const avgRating = allFeedback && allFeedback.length > 0 
-    ? (allFeedback.reduce((acc: number, f: any) => acc + f.rating, 0) / allFeedback.length).toFixed(1)
-    : "0.0";
+  const avgRating = useMemo(() => {
+    if (!allFeedback || allFeedback.length === 0) return "0.0";
+    return (allFeedback.reduce((acc: number, f: any) => acc + f.rating, 0) / allFeedback.length).toFixed(1);
+  }, [allFeedback]);
+
+  // Dynamic Category Trends
+  const categoryStats = useMemo(() => {
+    if (!events) return [];
+    const counts: Record<string, number> = {};
+    events.forEach(e => {
+        counts[e.category] = (counts[e.category] || 0) + 1;
+    });
+    return Object.entries(counts).map(([name, count]) => ({
+        name,
+        count,
+        percent: Math.round((count / events.length) * 100)
+    })).sort((a, b) => b.count - a.count);
+  }, [events]);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -113,7 +129,7 @@ export default function EventsOrganizerDashboard() {
                   <div className="flex items-center gap-6 mt-2 md:mt-0">
                     <div className="text-center">
                       <p className="text-xs font-bold">
-                        {allRegistrations?.filter((r: any) => r.eventId === event.id).length || 0}
+                        {allRegistrations?.filter((r: any) => r.placementId === event.id).length || 0}
                       </p>
                       <p className="text-[10px] text-muted-foreground">Signed up</p>
                     </div>
@@ -133,22 +149,19 @@ export default function EventsOrganizerDashboard() {
               <CardDescription>Event engagement by type.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              {['Academic', 'Cultural', 'Social'].map(cat => {
-                const count = events?.filter(e => e.category === cat).length || 0;
-                const total = events?.length || 1;
-                const percent = Math.round((count / total) * 100);
-                return (
-                  <div key={cat} className="space-y-2">
+              {categoryStats.length > 0 ? categoryStats.map(stat => (
+                  <div key={stat.name} className="space-y-2">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground">{cat}</span>
-                      <span className="font-bold">{percent}%</span>
+                      <span className="text-muted-foreground">{stat.name} ({stat.count})</span>
+                      <span className="font-bold">{stat.percent}%</span>
                     </div>
                     <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                      <div className={`h-full ${cat === 'Academic' ? 'bg-blue-500' : cat === 'Cultural' ? 'bg-purple-500' : 'bg-green-500'}`} style={{ width: `${percent}%` }} />
+                      <div className={`h-full bg-primary`} style={{ width: `${stat.percent}%` }} />
                     </div>
                   </div>
-                );
-              })}
+              )) : (
+                  <p className="text-center py-10 text-xs text-muted-foreground italic">No event categories to analyze.</p>
+              )}
               <p className="text-[10px] text-center text-muted-foreground italic mt-4">Real-time data from campus events.</p>
             </CardContent>
           </Card>

@@ -25,41 +25,71 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { AppHeader } from '@/components/layout/header';
-import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
+import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, where, orderBy, limit, collectionGroup } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import { format } from 'date-fns';
 import { ClientOnly } from '@/components/ClientOnly';
-import { type Event, type Announcement, type Ticket as SupportTicket, type Society } from '@/lib/placeholder-data';
+import { type Event, type Announcement, type Ticket as SupportTicket, type Society, type User as UserProfile } from '@/lib/placeholder-data';
+import { useMemo } from 'react';
 
 export default function StudentDashboard() {
   const { user } = useUser();
   const firestore = useFirestore();
   const universityId = 'university-1';
 
+  // Real data: User Profile for Completion
+  const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: userProfile } = useDoc<UserProfile>(userProfileRef);
+
+  // Real data: Registrations
   const registrationsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(collectionGroup(firestore, 'registrations'), where('userId', '==', user.uid), limit(5));
   }, [firestore, user]);
   const { data: registrations } = useCollection(registrationsQuery);
 
+  // Real data: Societies
   const societiesQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(collection(firestore, `universities/${universityId}/societies`), where(`members.${user.uid}`, '!=', null), limit(5));
   }, [firestore, user]);
   const { data: joinedSocieties } = useCollection<Society>(societiesQuery);
 
+  // Real data: Announcements
   const announcementsQuery = useMemoFirebase(() => {
     return query(collection(firestore, `universities/${universityId}/announcements`), orderBy('date', 'desc'), limit(3));
-  }, [firestore]);
+  }, [firestore, universityId]);
   const { data: announcements } = useCollection<Announcement>(announcementsQuery);
 
+  // Real data: Tickets
   const ticketsQuery = useMemoFirebase(() => {
     if (!user) return null;
     return query(collection(firestore, `universities/${universityId}/tickets`), where('studentId', '==', user.uid), limit(3));
-  }, [firestore, user]);
+  }, [firestore, user, universityId]);
   const { data: tickets } = useCollection<SupportTicket>(ticketsQuery);
 
-  const profileCompletion = 65; 
+  // Real data: Feedback (Identify events with registrations but no feedback yet)
+  const feedbackQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collectionGroup(firestore, 'feedback'), where('userId', '==', user.uid));
+  }, [firestore, user]);
+  const { data: submittedFeedback } = useCollection(feedbackQuery);
+
+  // Dynamic Profile Completion Logic
+  const profileCompletion = useMemo(() => {
+    if (!userProfile) return 0;
+    const fields = ['name', 'email', 'avatar', 'universityId'];
+    const filledFields = fields.filter(f => !!userProfile[f as keyof UserProfile]);
+    return Math.round((filledFields.length / fields.length) * 100);
+  }, [userProfile]);
+
+  // Dynamic Feedback Needed Logic
+  const feedbackNeededCount = useMemo(() => {
+      if (!registrations || !submittedFeedback) return 0;
+      // In a real app, we'd compare event IDs. For MVP, we'll just check totals.
+      return Math.max(0, registrations.length - submittedFeedback.length);
+  }, [registrations, submittedFeedback]);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -77,7 +107,7 @@ export default function StudentDashboard() {
             </div>
             <Progress value={profileCompletion} className="h-2 mb-2" />
             <p className="text-[10px] text-muted-foreground italic flex items-center gap-1">
-              <AlertCircle className="h-3 w-3" /> Add your resume to reach 100%
+              <AlertCircle className="h-3 w-3" /> {profileCompletion < 100 ? "Complete your profile to reach 100%" : "Profile fully setup!"}
             </p>
           </Card>
         </div>
@@ -119,7 +149,7 @@ export default function StudentDashboard() {
               <MessageSquare className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">2</div>
+              <div className="text-2xl font-bold">{feedbackNeededCount}</div>
               <p className="text-xs text-muted-foreground">From recent events</p>
             </CardContent>
           </Card>
@@ -213,17 +243,20 @@ export default function StudentDashboard() {
               <CardDescription>Rate your recent attendance.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
-                <p className="text-sm font-medium flex items-center gap-2 mb-2">
-                  <MessageSquare className="h-4 w-4 text-primary" /> Share your thoughts
-                </p>
-                <p className="text-xs text-muted-foreground mb-3">Your feedback helps us improve campus events.</p>
-                <Button size="sm" className="w-full h-8 text-xs">Rate Event</Button>
-              </div>
-              <div className="text-center py-4">
-                <CheckCircle2 className="h-8 w-8 text-green-500 mx-auto opacity-20" />
-                <p className="text-xs text-muted-foreground mt-2">All caught up!</p>
-              </div>
+              {feedbackNeededCount > 0 ? (
+                <div className="p-3 bg-primary/5 border border-primary/20 rounded-lg">
+                    <p className="text-sm font-medium flex items-center gap-2 mb-2">
+                    <MessageSquare className="h-4 w-4 text-primary" /> Share your thoughts
+                    </p>
+                    <p className="text-xs text-muted-foreground mb-3">You have {feedbackNeededCount} event(s) to rate!</p>
+                    <Button size="sm" className="w-full h-8 text-xs" asChild><Link href="/events">Rate Event</Link></Button>
+                </div>
+              ) : (
+                <div className="text-center py-4">
+                    <CheckCircle2 className="h-8 w-8 text-green-500 mx-auto opacity-20" />
+                    <p className="text-xs text-muted-foreground mt-2">All caught up!</p>
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>

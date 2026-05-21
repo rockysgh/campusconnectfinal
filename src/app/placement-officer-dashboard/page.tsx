@@ -11,23 +11,39 @@ import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { collection, query, orderBy, limit, collectionGroup } from "firebase/firestore";
 import { ClientOnly } from "@/components/ClientOnly";
 import { Badge } from "@/components/ui/badge";
+import { useMemo } from 'react';
 
 export default function PlacementDashboard() {
   const firestore = useFirestore();
   const universityId = 'university-1';
 
   const placementsQuery = useMemoFirebase(() => 
-    query(collection(firestore, `universities/${universityId}/placements`), orderBy("postedDate", "desc"), limit(5)),
+    query(collection(firestore, `universities/${universityId}/placements`), orderBy("postedDate", "desc"), limit(10)),
     [firestore, universityId]
   );
   const { data: jobs, isLoading } = useCollection<Placement>(placementsQuery);
 
-  // Real data: Fetch all applications across all placements for this university
+  // Real data: Fetch all applications
   const allApplicationsQuery = useMemoFirebase(() => 
     query(collectionGroup(firestore, 'applications')),
     [firestore]
   );
   const { data: allApplications } = useCollection(allApplicationsQuery);
+
+  // Dynamic Company Count
+  const partnerCompaniesCount = useMemo(() => {
+      if (!jobs) return 0;
+      const companies = new Set(jobs.map(j => j.company));
+      return companies.size;
+  }, [jobs]);
+
+  // Dynamic Placement Rate (Simulated for Demo: Offered vs Total Apps)
+  const placementRate = useMemo(() => {
+      if (!allApplications || allApplications.length === 0) return 0;
+      const offered = allApplications.filter((a: any) => a.status === 'Offered').length;
+      // If none offered yet, return a target-based mock or 0
+      return offered > 0 ? Math.round((offered / allApplications.length) * 100) : 0;
+  }, [allApplications]);
   
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -73,7 +89,7 @@ export default function PlacementDashboard() {
               <Building2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">12</div>
+              <div className="text-2xl font-bold">{partnerCompaniesCount}</div>
               <p className="text-xs text-muted-foreground">In active collaboration</p>
             </CardContent>
           </Card>
@@ -83,8 +99,8 @@ export default function PlacementDashboard() {
               <UserCheck className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">78%</div>
-              <p className="text-xs text-muted-foreground">Target achieved</p>
+              <div className="text-2xl font-bold">{placementRate}%</div>
+              <p className="text-xs text-muted-foreground">{placementRate > 0 ? "Actual offers" : "No offers made yet"}</p>
             </CardContent>
           </Card>
         </div>
@@ -113,7 +129,7 @@ export default function PlacementDashboard() {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <p className="text-xs font-bold">
-                        {allApplications?.filter(a => a.placementId === job.id).length || 0} Applicants
+                        {allApplications?.filter((a: any) => a.placementId === job.id).length || 0} Applicants
                       </p>
                       <ClientOnly>
                         <p className="text-[10px] text-muted-foreground">{job.postedDate ? formatDistanceToNow(job.postedDate.toDate(), { addSuffix: true }) : ''}</p>
@@ -138,15 +154,15 @@ export default function PlacementDashboard() {
                   <Megaphone className="h-4 w-4 text-primary" />
                   <p className="text-xs font-bold uppercase">Important</p>
                 </div>
-                <p className="text-xs">Company registration deadline for Microsoft is approaching this Friday.</p>
-                <Button variant="link" size="sm" className="h-auto p-0 text-[10px]">Update Students</Button>
+                <p className="text-xs">Update your postings regularly to keep students informed of deadlines.</p>
+                <Button variant="link" size="sm" className="h-auto p-0 text-[10px]" asChild><Link href="/placements">Manage Opportunities</Link></Button>
               </div>
               <div className="p-3 bg-muted rounded-lg space-y-2">
                 <div className="flex items-center gap-2">
                   <UserCheck className="h-4 w-4 text-green-500" />
-                  <p className="text-xs font-bold uppercase">Success</p>
+                  <p className="text-xs font-bold uppercase">Goal</p>
                 </div>
-                <p className="text-xs">Students from your branch are successfully being placed at top tech firms.</p>
+                <p className="text-xs">Aim for a 100% placement rate for the current academic session.</p>
               </div>
             </CardContent>
           </Card>

@@ -11,18 +11,22 @@
           "type": "string",
           "description": "Unique identifier for the user account."
         },
-        "firstName": {
+        "name": {
           "type": "string",
-          "description": "The first name of the user."
-        },
-        "lastName": {
-          "type": "string",
-          "description": "The last name of the user."
+          "description": "The full name of the user."
         },
         "email": {
           "type": "string",
           "description": "The email address of the user.",
           "format": "email"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["Student", "Faculty", "Admin", "SuperAdmin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Pending", "Denied"]
         },
         "profilePicture": {
           "type": "string",
@@ -31,16 +35,39 @@
         },
         "universityId": {
           "type": "string",
-          "description": "Reference to the University. (Relationship: University 1:N User)"
+          "description": "Reference to the University."
+        },
+        "societyName": {
+          "type": "string",
+          "description": "If Society Head, the name of their club."
         }
       },
       "required": [
         "id",
-        "firstName",
-        "lastName",
+        "name",
         "email",
+        "role",
+        "status",
         "universityId"
       ]
+    },
+    "Society": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Society",
+      "type": "object",
+      "description": "Represents a student society or club.",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "logoUrl": { "type": "string", "format": "uri" },
+        "logoHint": { "type": "string" },
+        "memberCount": { "type": "number" },
+        "members": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      },
+      "required": ["name", "description", "logoUrl"]
     },
     "University": {
       "$schema": "http://json-schema.org/draft-07/schema#",
@@ -390,6 +417,6 @@
         }
       }
     ],
-    "reasoning": "This Firestore data structure is designed to support the 'Campus Connect' application, focusing on event management, society/club directories, placement services, news announcements, and a resource center. It emphasizes Authorization Independence, DBAC (Database-Based Access Control), and efficient querying. User data and University data are separated into their own collections. All other data will follow a pattern that promotes ease of use and clarity of intent.\n\n**Authorization Independence:**\n*   Denormalization is used to ensure that access control can be determined at each level of the hierarchy without needing to query parent documents. For instance, event documents will contain a `universityId` property, allowing security rules to validate if the user belongs to the same university as the event without performing additional `get()` calls.\n*   Societies/Clubs will have a `members` map denormalized in their documents to list admins and members.\n\n**QAPs (Rules are not Filters):**\n*   Structural Segregation is employed to separate data with different security requirements. For example, college announcements intended for all students are stored separately from society-specific events.\n*   The Membership Map model (`members: {uid1: \"role\", uid2: \"role\"}`) is used for collaborative data like Societies/Clubs, allowing secure `list` operations based on membership."
+    "reasoning": "This Firestore data structure is designed to support the 'Campus Connect' application, focusing on event management, society/club directories, placement services, news announcements, and a resource center. It emphasizes Authorization Independence, DBAC (Database-Based Access Control), and efficient querying. User data and University data are separated into their own collections. All other data will follow a pattern that promotes ease of use and clarity of intent.\n\n**Authorization Independence:**\n*   Denormalization is used to ensure that access control can be determined at each level of the hierarchy without needing to query parent documents. For instance, event documents will contain a `universityId` property, allowing security rules to validate if the user belongs to the same university as the event without performing additional `get()` calls.\n*   Societies/Clubs will have a `members' map denormalized in their documents to list admins and members.\n\n**QAPs (Rules are not Filters):**\n*   Structural Segregation is employed to separate data with different security requirements. For example, college announcements intended for all students are stored separately from society-specific events.\n*   The Membership Map model (`members: {uid1: \"role\", uid2: \"role\"}`) is used for collaborative data like Societies/Clubs, allowing secure `list` operations based on membership."
   }
 }

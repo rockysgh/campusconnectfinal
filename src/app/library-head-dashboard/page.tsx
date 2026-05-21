@@ -6,21 +6,46 @@ import { Button } from "@/components/ui/button";
 import { BookOpen, BookUser, BookX, PlusCircle, History, ListFilter, FileText } from "lucide-react";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
 import { type Resource } from "@/lib/placeholder-data";
-import { collection, query, orderBy, limit } from "firebase/firestore";
+import { collection, query, orderBy, limit, where } from "firebase/firestore";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
 import Link from "next/link";
+import { useMemo } from 'react';
 
 export default function LibraryHeadDashboard() {
   const firestore = useFirestore();
   const universityId = 'university-1';
   
   const resourcesQuery = useMemoFirebase(() => 
-    query(collection(firestore, `universities/${universityId}/resources`), orderBy("uploadDate", "desc"), limit(5)), 
+    query(collection(firestore, `universities/${universityId}/resources`), orderBy("uploadDate", "desc")), 
     [firestore, universityId]
   );
-  const { data: resources, isLoading } = useCollection<Resource>(resourcesQuery);
+  const { data: allResources, isLoading } = useCollection<Resource>(resourcesQuery);
+
+  // Dynamic Recent Adds (Past 7 days)
+  const recentAddsCount = useMemo(() => {
+    if (!allResources) return 0;
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    return allResources.filter(r => r.uploadDate?.toDate() > sevenDaysAgo).length;
+  }, [allResources]);
+
+  // Dynamic Category Stats
+  const categoryCount = useMemo(() => {
+      if (!allResources) return 0;
+      return new Set(allResources.map(r => r.category)).size;
+  }, [allResources]);
+
+  // Dynamic Resource Type Distribution
+  const typeDistribution = useMemo(() => {
+    if (!allResources || allResources.length === 0) return { study: 0, official: 0 };
+    const studyCount = allResources.filter(r => r.type === 'Study Material').length;
+    return {
+        study: Math.round((studyCount / allResources.length) * 100),
+        official: Math.round(((allResources.length - studyCount) / allResources.length) * 100)
+    };
+  }, [allResources]);
 
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -46,7 +71,7 @@ export default function LibraryHeadDashboard() {
               <BookOpen className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{resources?.length || 0}</div>
+              <div className="text-2xl font-bold">{allResources?.length || 0}</div>
               <p className="text-xs text-muted-foreground">In digital collection</p>
             </CardContent>
           </Card>
@@ -56,8 +81,8 @@ export default function LibraryHeadDashboard() {
               <History className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">+12</div>
-              <p className="text-xs text-muted-foreground">Past 30 days</p>
+              <div className="text-2xl font-bold">+{recentAddsCount}</div>
+              <p className="text-xs text-muted-foreground">Past 7 days</p>
             </CardContent>
           </Card>
           <Card>
@@ -66,18 +91,18 @@ export default function LibraryHeadDashboard() {
               <ListFilter className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">9</div>
-              <p className="text-xs text-muted-foreground">Major document types</p>
+              <div className="text-2xl font-bold">{categoryCount}</div>
+              <p className="text-xs text-muted-foreground">Active document types</p>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between pb-2 space-y-0">
-              <CardTitle className="text-sm font-medium">Archived</CardTitle>
-              <BookX className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm font-medium">System Status</CardTitle>
+              <CheckCircle className="h-4 w-4 text-green-500" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">4</div>
-              <p className="text-xs text-muted-foreground">Expired materials</p>
+              <div className="text-2xl font-bold text-green-500">Live</div>
+              <p className="text-xs text-muted-foreground">Catalog synchronized</p>
             </CardContent>
           </Card>
         </div>
@@ -92,7 +117,7 @@ export default function LibraryHeadDashboard() {
               <Button variant="outline" size="sm" asChild><Link href="/resources">View Catalog</Link></Button>
             </CardHeader>
             <CardContent className="space-y-4">
-              {isLoading ? <p className="text-center py-4">Loading...</p> : resources?.map(res => (
+              {isLoading ? <p className="text-center py-4">Loading...</p> : allResources?.slice(0, 5).map(res => (
                 <div key={res.id} className="flex items-center justify-between p-3 border rounded-lg">
                   <div className="flex items-center gap-3">
                     <FileText className="h-5 w-5 text-primary" />
@@ -106,53 +131,53 @@ export default function LibraryHeadDashboard() {
                   </ClientOnly>
                 </div>
               ))}
-              {!resources?.length && <p className="text-center py-10 text-xs text-muted-foreground italic">Catalog is currently empty.</p>}
+              {!allResources?.length && !isLoading && <p className="text-center py-10 text-xs text-muted-foreground italic">Catalog is currently empty.</p>}
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Resource Categories</CardTitle>
+              <CardTitle>Resource Distribution</CardTitle>
               <CardDescription>Collection health metrics.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between text-sm">
                 <span>Study Materials</span>
-                <span className="font-bold">65%</span>
+                <span className="font-bold">{typeDistribution.study}%</span>
               </div>
               <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                <div className="h-full bg-blue-500" style={{ width: '65%' }} />
+                <div className="h-full bg-blue-500" style={{ width: `${typeDistribution.study}%` }} />
               </div>
               <div className="flex items-center justify-between text-sm">
                 <span>Official Documents</span>
-                <span className="font-bold">35%</span>
+                <span className="font-bold">{typeDistribution.official}%</span>
               </div>
               <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                <div className="h-full bg-orange-500" style={{ width: '35%' }} />
+                <div className="h-full bg-orange-500" style={{ width: `${typeDistribution.official}%` }} />
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Upload History Snapshot</CardTitle>
-              <CardDescription>Recent staff contributions.</CardDescription>
+              <CardTitle>Recent Activity Snapshot</CardTitle>
+              <CardDescription>Latest catalog modifications.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="h-8 w-8 rounded bg-muted flex items-center justify-center font-bold text-xs text-muted-foreground">L</div>
-                <div>
-                  <p className="text-xs"><span className="font-bold">Library Head</span> uploaded <span className="font-medium">Fee Structure 2025.pdf</span></p>
-                  <p className="text-[10px] text-muted-foreground">Today, 10:45 AM</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="h-8 w-8 rounded bg-muted flex items-center justify-center font-bold text-xs text-muted-foreground">F</div>
-                <div>
-                  <p className="text-xs"><span className="font-bold">Faculty Member</span> uploaded <span className="font-medium">CS301 Lecture 4.pptx</span></p>
-                  <p className="text-[10px] text-muted-foreground">Yesterday, 3:20 PM</p>
-                </div>
-              </div>
+                {allResources?.slice(0, 3).map(res => (
+                    <div key={res.id} className="flex items-start gap-3">
+                        <div className="h-8 w-8 rounded bg-muted flex items-center justify-center font-bold text-xs text-muted-foreground">
+                            {res.uploadedBy.charAt(0)}
+                        </div>
+                        <div>
+                            <p className="text-xs"><span className="font-bold">{res.uploadedBy}</span> uploaded <span className="font-medium">{res.title}</span></p>
+                            <ClientOnly>
+                                <p className="text-[10px] text-muted-foreground">{res.uploadDate ? format(res.uploadDate.toDate(), "p, MMM d") : ''}</p>
+                            </ClientOnly>
+                        </div>
+                    </div>
+                ))}
+                {!allResources?.length && !isLoading && <p className="text-xs text-muted-foreground">No recent activity.</p>}
             </CardContent>
           </Card>
         </div>
