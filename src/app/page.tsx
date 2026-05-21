@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -48,7 +47,7 @@ export default function LandingPage() {
             Campus Connect
           </Link>
           <div className="flex items-center gap-2">
-            <div className="hidden md:flex items-center gap-2">
+            <div className="hidden md:flex items-center gap-2 md:translate-x-2">
                 <ThemeToggle />
                 <Button variant="ghost" asChild>
                 <Link href="/login">Log In</Link>
