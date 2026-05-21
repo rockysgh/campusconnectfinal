@@ -1,4 +1,3 @@
-
 'use client';
 
 import Link from 'next/link';
@@ -16,8 +15,8 @@ import { cn } from '@/lib/utils';
 
 const adminNavItems = [
   { href: '/admin-dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/admin/users', icon: Users, label: 'Users' },
-  { href: '/announcements', icon: Megaphone, label: 'Announcements' },
+  { href: '/admin/users', icon: Users, label: 'Users & Roles' },
+  { href: '/announcements', icon: Megaphone, label: 'News' },
   { href: '/admin/support', icon: LifeBuoy, label: 'Support' },
   { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
   { href: '/admin/settings', icon: Settings, label: 'Settings' },
