@@ -23,8 +23,8 @@ import {
     DialogContent, 
     DialogHeader, 
     DialogTitle, 
-    DialogTrigger,
-    DialogFooter,
+    DialogTrigger, 
+    DialogFooter, 
     DialogClose,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -223,7 +223,7 @@ export default function SuperAdminUserManagementPage() {
                                                     <Label>Role</Label>
                                                     <Select name="edit-role" defaultValue={editingUser?.role} required onValueChange={(value) => setEditingUserRole(value as User['role'])}>
                                                         <SelectTrigger><SelectValue placeholder="Select a role" /></SelectTrigger>
-                                                        <SelectContent>{roles.map(r => <SelectItem key={role} value={r}>{r}</SelectItem>)}</SelectContent>
+                                                        <SelectContent>{roles.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
                                                     </Select>
                                                 </div>
                                                 {editingUserRole === 'Society Head' && (
