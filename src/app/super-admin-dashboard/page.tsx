@@ -111,7 +111,7 @@ export default function SuperAdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{openTickets?.length || 0}</div>
-               <Link href="/admin/support" className="text-xs text-muted-foreground underline">
+               <Link href="/super-admin-dashboard/support" className="text-xs text-muted-foreground underline">
                 Require attention
               </Link>
             </CardContent>
@@ -145,11 +145,11 @@ export default function SuperAdminDashboard() {
                   <CardDescription>Access various parts of the system to manage content and users.</CardDescription>
               </CardHeader>
               <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <Link href="/admin/users" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                  <Link href="/super-admin-dashboard/users" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
                       <Users className="h-8 w-8" />
                       <span className="font-medium">User Management</span>
                   </Link>
-                  <Link href="/admin/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                  <Link href="/super-admin-dashboard/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
                       <Megaphone className="h-8 w-8" />
                       <span className="font-medium">Announcements</span>
                   </Link>
@@ -157,7 +157,7 @@ export default function SuperAdminDashboard() {
                       <University className="h-8 w-8" />
                       <span className="font-medium">University Details</span>
                   </Link>
-                  <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                  <Link href="/super-admin-dashboard/analytics" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
                       <BarChart3 className="h-8 w-8" />
                       <span className="font-medium">Analytics</span>
                   </Link>
@@ -209,13 +209,13 @@ export default function SuperAdminDashboard() {
                                   {ticket.status}
                               </Badge>
                               <Button variant="outline" size="sm" asChild>
-                                  <Link href={`/admin/support?ticketId=${ticket.id}`}>View Details</Link>
+                                  <Link href={`/super-admin-dashboard/support?ticketId=${ticket.id}`}>View Details</Link>
                               </Button>
                           </div>
                       </div>
                   ))}
                   {recentTickets && recentTickets.length > 3 && (
-                      <Link href="/admin/support" className="text-sm font-medium text-primary hover:underline">
+                      <Link href="/super-admin-dashboard/support" className="text-sm font-medium text-primary hover:underline">
                           View all tickets
                       </Link>
                   )}

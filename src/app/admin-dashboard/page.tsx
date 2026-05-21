@@ -77,7 +77,7 @@ export default function AdminDashboard() {
             <p className="text-muted-foreground">University-wide system management and monitoring.</p>
           </div>
           <Button size="lg" asChild>
-            <Link href="/admin/users">
+            <Link href="/admin-dashboard/users">
               <UserPlus className="mr-2 h-5 w-5" />
               Manage Roles
             </Link>
@@ -134,7 +134,7 @@ export default function AdminDashboard() {
                 <CardTitle>User Approval Queue</CardTitle>
                 <CardDescription>Review new signup requests.</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" asChild><Link href="/admin/users">View All <ArrowRight className="h-3 w-3 ml-1"/></Link></Button>
+              <Button variant="ghost" size="sm" asChild><Link href="/admin-dashboard/users">View All <ArrowRight className="h-3 w-3 ml-1"/></Link></Button>
             </CardHeader>
             <CardContent className="space-y-4">
               {pendingUsers?.map(user => (
@@ -159,7 +159,7 @@ export default function AdminDashboard() {
                 <CardTitle>Global Support Tickets</CardTitle>
                 <CardDescription>System-wide student queries.</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" asChild><Link href="/admin/support">View All <ArrowRight className="h-3 w-3 ml-1"/></Link></Button>
+              <Button variant="ghost" size="sm" asChild><Link href="/admin-dashboard/support">View All <ArrowRight className="h-3 w-3 ml-1"/></Link></Button>
             </CardHeader>
             <CardContent className="space-y-4">
               {openTickets?.map(ticket => (
