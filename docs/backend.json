@@ -51,6 +51,19 @@
         "universityId"
       ]
     },
+    "University": {
+      "title": "University",
+      "type": "object",
+      "description": "Information about the university institution.",
+      "properties": {
+        "name": { "type": "string" },
+        "establishmentYear": { "type": "string" },
+        "domain": { "type": "string" },
+        "address": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" }
+      }
+    },
     "Course": {
       "title": "Course",
       "type": "object",
@@ -192,6 +205,14 @@
             "$ref": "#/backend/entities/User"
           },
           "description": "Stores user profile information."
+        }
+      },
+      {
+        "path": "/universities/{universityId}",
+        "definition": {
+          "entityName": "University",
+          "schema": { "$ref": "#/backend/entities/University" },
+          "description": "Stores university profile information."
         }
       },
       {

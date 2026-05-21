@@ -1,5 +1,4 @@
 
-
 'use client';
 
 export type User = {
@@ -10,6 +9,17 @@ export type User = {
     status: "Active" | "Pending" | "Denied";
     societyName?: string;
     avatar?: string;
+    universityId: string;
+}
+
+export type University = {
+    id: string;
+    name: string;
+    establishmentYear: string;
+    domain: string;
+    address: string;
+    phone: string;
+    email: string;
 }
 
 export type Ticket = {
@@ -91,6 +101,3 @@ export type Feedback = {
     comment: string;
     date: any; // Allow for server timestamp
 }
-    
-
-    
