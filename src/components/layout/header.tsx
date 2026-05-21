@@ -16,9 +16,11 @@ import { PlacementNav, PlacementMobileNav } from '@/app/placement-officer-dashbo
 import { SocietyNav, SocietyMobileNav } from '@/app/society-head-dashboard/components/society-nav';
 import { OrganizerNav, OrganizerMobileNav } from '@/app/events-organizer-dashboard/components/organizer-nav';
 import { LibraryNav, LibraryMobileNav } from '@/app/library-head-dashboard/components/library-nav';
+import { useAuth } from '@/firebase';
 
 export function AppHeader() {
   const router = useRouter();
+  const auth = useAuth();
   const [userName, setUserName] = useState('User');
   const [userAvatar, setUserAvatar] = useState('https://picsum.photos/seed/user1/100/100');
   const [userRole, setUserRole] = useState<string | null>(null);
@@ -38,16 +40,22 @@ export function AppHeader() {
     return () => window.removeEventListener('storage', loadUserData);
   }, []);
 
-  const handleLogout = () => {
-    localStorage.clear();
-    window.dispatchEvent(new Event('storage'));
-    router.push('/');
+  const handleLogout = async () => {
+    try {
+      await auth.signOut();
+      localStorage.clear();
+      sessionStorage.clear();
+      window.dispatchEvent(new Event('storage'));
+      router.push('/');
+    } catch (error) {
+      console.error("Sign out failed", error);
+    }
   };
 
   const getDashboardLink = () => {
     switch(userRole) {
         case 'Admin': return '/admin-dashboard';
-        case 'SuperAdmin': return '/admin-dashboard';
+        case 'SuperAdmin': return '/super-admin-dashboard';
         case 'Faculty': return '/faculty-dashboard';
         case 'Placement Officer': return '/placement-officer-dashboard';
         case 'Society Head': return '/society-head-dashboard';

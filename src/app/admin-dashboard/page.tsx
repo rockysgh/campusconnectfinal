@@ -3,15 +3,15 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, ShieldCheck, LifeBuoy, Megaphone, Activity, Check, X, ArrowRight, UserPlus } from "lucide-react";
+import { Users, ShieldCheck, LifeBuoy, Megaphone, Activity, Check, X, ArrowRight, UserPlus, Calendar, Briefcase } from "lucide-react";
 import Link from "next/link";
-import { type User, type Ticket } from "@/lib/placeholder-data";
+import { type User, type Ticket, type Announcement, type Event, type Placement } from "@/lib/placeholder-data";
 import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, doc, updateDoc, where, query, limit } from "firebase/firestore";
+import { collection, doc, updateDoc, where, query, limit, orderBy, collectionGroup } from "firebase/firestore";
 
 export default function AdminDashboard() {
   const { toast } = useToast();
@@ -26,6 +26,16 @@ export default function AdminDashboard() {
   
   const openTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`), where('status', '==', 'Open'), limit(5)), [firestore, universityId]);
   const { data: openTickets } = useCollection<Ticket>(openTicketsQuery);
+
+  // Dynamic Snapshot Data
+  const latestAnnouncementQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/announcements`), orderBy('date', 'desc'), limit(1)), [firestore, universityId]);
+  const { data: latestAnnouncements } = useCollection<Announcement>(latestAnnouncementQuery);
+
+  const latestEventQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), orderBy('createdAt', 'desc'), limit(1)), [firestore]);
+  const { data: latestEvents } = useCollection<Event>(latestEventQuery);
+
+  const latestJobQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/placements`), orderBy('postedDate', 'desc'), limit(1)), [firestore, universityId]);
+  const { data: latestJobs } = useCollection<Placement>(latestJobQuery);
 
   const handleApproval = async (userId: string, userName: string, isApproved: boolean) => {
     const userDocRef = doc(firestore, 'users', userId);
@@ -43,7 +53,7 @@ export default function AdminDashboard() {
       <main className="flex-1 space-y-6 p-4 md:p-8 pt-6 overflow-auto">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-headline font-bold">Admin Dashboard</h1>
+            <h1 className="text-3xl font-headline font-bold text-foreground">Admin Dashboard</h1>
             <p className="text-muted-foreground">University-wide system management and monitoring.</p>
           </div>
           <Button size="lg" asChild>
@@ -154,21 +164,42 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                <div className="flex items-center gap-4 text-sm">
-                  <div className="h-2 w-2 rounded-full bg-blue-500" />
-                  <p className="flex-1"><span className="font-medium">Announcement Broadcasted</span>: "Semester 2 Calendar Updated" by Office of Registrar</p>
-                  <span className="text-xs text-muted-foreground">2h ago</span>
-                </div>
-                <div className="flex items-center gap-4 text-sm">
-                  <div className="h-2 w-2 rounded-full bg-green-500" />
-                  <p className="flex-1"><span className="font-medium">New Event Created</span>: "GDG Flutter Workshop" by Society Head</p>
-                  <span className="text-xs text-muted-foreground">5h ago</span>
-                </div>
-                <div className="flex items-center gap-4 text-sm">
-                  <div className="h-2 w-2 rounded-full bg-orange-500" />
-                  <p className="flex-1"><span className="font-medium">Job Posting Live</span>: "Junior Web Developer" at Google by Placement Officer</p>
-                  <span className="text-xs text-muted-foreground">8h ago</span>
-                </div>
+                {latestAnnouncements?.[0] && (
+                  <div className="flex items-center gap-4 text-sm">
+                    <Megaphone className="h-4 w-4 text-blue-500" />
+                    <p className="flex-1">
+                      <span className="font-medium">Announcement Broadcasted</span>: "{latestAnnouncements[0].title}"
+                    </p>
+                    <ClientOnly>
+                       <span className="text-xs text-muted-foreground">{latestAnnouncements[0].date ? formatDistanceToNow(latestAnnouncements[0].date.toDate(), { addSuffix: true }) : ''}</span>
+                    </ClientOnly>
+                  </div>
+                )}
+                {latestEvents?.[0] && (
+                  <div className="flex items-center gap-4 text-sm">
+                    <Calendar className="h-4 w-4 text-green-500" />
+                    <p className="flex-1">
+                      <span className="font-medium">New Event Created</span>: "{latestEvents[0].title}" by {latestEvents[0].society}
+                    </p>
+                    <ClientOnly>
+                       <span className="text-xs text-muted-foreground">{latestEvents[0].createdAt ? formatDistanceToNow(latestEvents[0].createdAt.toDate(), { addSuffix: true }) : ''}</span>
+                    </ClientOnly>
+                  </div>
+                )}
+                {latestJobs?.[0] && (
+                  <div className="flex items-center gap-4 text-sm">
+                    <Briefcase className="h-4 w-4 text-orange-500" />
+                    <p className="flex-1">
+                      <span className="font-medium">Job Posting Live</span>: "{latestJobs[0].title}" at {latestJobs[0].company}
+                    </p>
+                    <ClientOnly>
+                       <span className="text-xs text-muted-foreground">{latestJobs[0].postedDate ? formatDistanceToNow(latestJobs[0].postedDate.toDate(), { addSuffix: true }) : ''}</span>
+                    </ClientOnly>
+                  </div>
+                )}
+                {!latestAnnouncements?.length && !latestEvents?.length && !latestJobs?.length && (
+                   <p className="text-center py-4 text-xs text-muted-foreground">No recent platform activity recorded.</p>
+                )}
               </div>
             </CardContent>
           </Card>
