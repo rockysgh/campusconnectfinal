@@ -1,7 +1,7 @@
 
-# Campus Connect - Firebase Studio Project
+# Campus Connect - University Management Portal
 
-Campus Connect is a comprehensive university management application designed with a role-based architecture to serve students, faculty, and administrators. 
+Campus Connect is a comprehensive, role-based university management application built with Next.js 15 and Firebase. It centralizes academic, social, and professional activities for students, faculty, and administrators.
 
 ---
 
@@ -9,31 +9,32 @@ Campus Connect is a comprehensive university management application designed wit
 
 These features use real-time Firebase Authentication and Firestore database logic.
 
-*   **Role-Based Access Control**: Secure login flow that fetches roles from Firestore and redirects users to unique dashboards.
-*   **Dynamic Analytics**: Dashboard charts (Event Registrations, Job Applicants) use real Firestore aggregation logic.
-*   **Event Management**: Creation, registration, and attendance tracking for campus activities.
-*   **Placement Hub**: Real-time job applications and applicant tracking for officers.
-*   **Resource Center**: Metadata management and UI architecture for academic file sharing.
-*   **Societies & Clubs**: Dynamic membership management and real-time member counts.
-*   **Support System**: Student ticket submission and administrative resolution lifecycle.
+*   **Role-Based Access Control (RBAC)**: Secure login flow that fetches roles from Firestore and redirects users to unique dashboards.
+*   **Dynamic Analytics**: Dashboard charts (Event Category Trends, Job Applicants) use real Firestore aggregation logic.
+*   **Event Management**: Full lifecycle from creation (Draft/Published) to student registration and attendance tracking.
+*   **Placement Hub**: Real-time job applications and applicant tracking for Placement Officers.
+*   **Resource Center**: Metadata management and UI architecture for academic file sharing and official documents.
+*   **Societies & Clubs**: Dynamic membership management with real-time member counts.
+*   **Support System**: Student ticket submission and administrative resolution workflow.
 
 ---
 
 ## 🧭 Navigation & Access Guide
 
-To access the portal, you must first sign up. To test roles other than "Student", you must manually update your `role` in the Firestore `users` collection.
+To access the portal, you must first sign up. All new accounts default to the `Student` role. To test other roles, you must manually update the `role` field in your Firestore `users` collection.
 
 | Role | Dashboard Path | Primary Responsibility |
 | :--- | :--- | :--- |
-| **Student** | `/dashboard` | Engaging with campus life and registering for events. |
+| **Student** | `/dashboard` | Engaging with campus life, events, and resources. |
 | **Faculty** | `/faculty-dashboard` | Academic management and student query resolution. |
 | **Admin** | `/admin-dashboard` | System-wide moderation, user approvals, and news. |
-| **Placement** | `/placement-officer-dashboard`| Job market oversight and applicant tracking. |
+| **SuperAdmin** | `/super-admin-dashboard`| System health, university details, and emergency alerts. |
+| **Placement Officer**| `/placement-officer-dashboard`| Job market oversight and applicant tracking. |
 | **Society Head** | `/society-head-dashboard` | Leading and growing student organizations. |
-| **Events Organizer**| `/events-organizer-dashboard`| Campus activity planning and registration analytics. |
+| **Events Organizer** | `/events-organizer-dashboard`| Global activity planning and registration analytics. |
 | **Library Head** | `/library-head-dashboard` | Digital resource catalog curation and metrics. |
 
-For detailed instructions, see [docs/ACCESS_GUIDE.md](./docs/ACCESS_GUIDE.md).
+For a detailed step-by-step on role testing, see [docs/ACCESS_GUIDE.md](./docs/ACCESS_GUIDE.md).
 
 ## 🛠 Tech Stack
 
@@ -41,3 +42,10 @@ For detailed instructions, see [docs/ACCESS_GUIDE.md](./docs/ACCESS_GUIDE.md).
 *   **Backend**: Firebase (Auth & Firestore)
 *   **UI**: Tailwind CSS + ShadCN UI + Lucide Icons
 *   **AI**: Genkit (Generative AI flows)
+
+## 📁 Project Structure
+
+*   `src/app`: Next.js App Router pages and layouts.
+*   `src/components`: Reusable UI components (ShadCN).
+*   `src/firebase`: Firebase configuration and custom hooks.
+*   `docs`: Project documentation (PRD, Roles, Access Guide).
