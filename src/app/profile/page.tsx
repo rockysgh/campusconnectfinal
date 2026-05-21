@@ -17,6 +17,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore, useUser } from '@/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { updateEmail, sendEmailVerification } from 'firebase/auth';
+import { cn } from '@/lib/utils';
 
 export default function ProfilePage() {
     const { toast } = useToast();
@@ -121,6 +122,8 @@ export default function ProfilePage() {
 
     const isSocietyHead = userRole === 'Society Head';
     const isFaculty = userRole === 'Faculty';
+    const isManagement = userRole === 'Admin' || userRole === 'SuperAdmin';
+    const showAdvancedTabs = !isSocietyHead && !isManagement;
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -137,10 +140,10 @@ export default function ProfilePage() {
           </div>
 
           <Tabs defaultValue="personal" className="w-full">
-            <TabsList className="grid w-full grid-cols-3 max-w-lg">
+            <TabsList className={cn("grid w-full max-w-lg", showAdvancedTabs ? "grid-cols-3" : "grid-cols-1")}>
               <TabsTrigger value="personal">Personal Info</TabsTrigger>
-              {!isSocietyHead && <TabsTrigger value="academic">Academic Details</TabsTrigger>}
-              {!isSocietyHead && <TabsTrigger value="preferences">Preferences</TabsTrigger>}
+              {showAdvancedTabs && <TabsTrigger value="academic">Academic Details</TabsTrigger>}
+              {showAdvancedTabs && <TabsTrigger value="preferences">Preferences</TabsTrigger>}
             </TabsList>
             <TabsContent value="personal" className="mt-6">
                 <div className="grid md:grid-cols-3 gap-8">
@@ -192,7 +195,7 @@ export default function ProfilePage() {
                                         <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="pl-9" disabled={isLoading}/>
                                     </div>
                                 </div>
-                                 {!isSocietyHead && (
+                                 {!isSocietyHead && !isManagement && (
                                     <>
                                         <div className="space-y-2">
                                             <Label htmlFor="phone">Phone Number</Label>
@@ -221,7 +224,7 @@ export default function ProfilePage() {
                     </Button>
                 </div>
             </TabsContent>
-            {!isSocietyHead && (
+            {showAdvancedTabs && (
             <TabsContent value="academic" className="mt-6">
               <Card>
                 <CardHeader>
@@ -253,9 +256,7 @@ export default function ProfilePage() {
                                 <Label htmlFor="teaching-courses">Current Courses Taught</Label>
                                 <Textarea 
                                     id="teaching-courses"
-                                    defaultValue="CS301: Advanced Algorithms
-CS402: Compilers
-CS501: Operating Systems"
+                                    defaultValue="CS301: Advanced Algorithms\nCS402: Compilers\nCS501: Operating Systems"
                                     rows={4}
                                     className="resize-none"
                                 />
@@ -291,10 +292,7 @@ CS501: Operating Systems"
                                 <Label htmlFor="current-courses">Current Courses</Label>
                                 <Textarea 
                                     id="current-courses"
-                                    defaultValue="CS101: Introduction to Programming
-CS102: Data Structures
-MATH101: Calculus I
-PHY101: Physics for Computer Science"
+                                    defaultValue="CS101: Introduction to Programming\nCS102: Data Structures\nMATH101: Calculus I\nPHY101: Physics for Computer Science"
                                     rows={4}
                                     className="resize-none"
                                     readOnly
@@ -312,7 +310,7 @@ PHY101: Physics for Computer Science"
                 </div>}
             </TabsContent>
             )}
-            {!isSocietyHead && (
+            {showAdvancedTabs && (
             <TabsContent value="preferences" className="mt-6">
               <Card>
                 <CardHeader>
