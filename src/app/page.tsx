@@ -194,7 +194,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="bg-card border-t py-16 flex justify-center">
+      <footer className="bg-card border-t py-10 flex justify-center">
         <div className="container mx-auto px-4 md:px-6 max-w-7xl">
             <div className="flex flex-col md:flex-row justify-between items-center gap-10">
                 <div className="font-headline font-bold text-primary text-2xl">Campus Connect</div>
