@@ -1,9 +1,8 @@
-
 'use client';
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, ShieldCheck, LifeBuoy, Megaphone, Activity, Check, X, ArrowRight, UserPlus, Calendar, Briefcase, BarChart3 } from "lucide-react";
+import { Users, ShieldCheck, LifeBuoy, Megaphone, Activity, Check, X, ArrowRight, UserPlus, Calendar, Briefcase, BarChart3, University } from "lucide-react";
 import Link from "next/link";
 import { type User, type Ticket, type Announcement, type Event, type Placement } from "@/lib/placeholder-data";
 import { useToast } from "@/hooks/use-toast";
@@ -136,15 +135,15 @@ export default function AdminDashboard() {
             <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <Link href="/admin-dashboard/users" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
                     <Users className="h-8 w-8 text-primary" />
-                    <span className="font-medium text-sm">Users</span>
+                    <span className="font-medium text-sm">User Management</span>
                 </Link>
                 <Link href="/admin-dashboard/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
                     <Megaphone className="h-8 w-8 text-primary" />
-                    <span className="font-medium text-sm">News</span>
+                    <span className="font-medium text-sm">Announcements</span>
                 </Link>
-                <Link href="/admin-dashboard/support" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
-                    <LifeBuoy className="h-8 w-8 text-primary" />
-                    <span className="font-medium text-sm">Support</span>
+                <Link href="/admin-dashboard/univdetails" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
+                    <University className="h-8 w-8 text-primary" />
+                    <span className="font-medium text-sm">University Details</span>
                 </Link>
                 <Link href="/admin-dashboard/analytics" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
                     <BarChart3 className="h-8 w-8 text-primary" />
