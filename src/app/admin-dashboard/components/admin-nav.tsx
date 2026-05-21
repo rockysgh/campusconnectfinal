@@ -15,11 +15,11 @@ import { cn } from '@/lib/utils';
 
 const adminNavItems = [
   { href: '/admin-dashboard', icon: LayoutDashboard, label: 'Dashboard' },
-  { href: '/admin/users', icon: Users, label: 'Users & Roles' },
-  { href: '/announcements', icon: Megaphone, label: 'News' },
-  { href: '/admin/support', icon: LifeBuoy, label: 'Support' },
-  { href: '/admin/analytics', icon: BarChart3, label: 'Analytics' },
-  { href: '/admin/settings', icon: Settings, label: 'Settings' },
+  { href: '/admin-dashboard/users', icon: Users, label: 'Users & Roles' },
+  { href: '/admin-dashboard/announcements', icon: Megaphone, label: 'News' },
+  { href: '/admin-dashboard/support', icon: LifeBuoy, label: 'Support' },
+  { href: '/admin-dashboard/analytics', icon: BarChart3, label: 'Analytics' },
+  { href: '/admin-dashboard/settings', icon: Settings, label: 'Settings' },
 ];
 
 export function AdminNav() {
