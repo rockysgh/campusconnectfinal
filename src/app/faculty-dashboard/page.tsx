@@ -13,7 +13,7 @@ import { ClientOnly } from "@/components/ClientOnly";
 import { Badge } from "@/components/ui/badge";
 
 export default function FacultyDashboard() {
-  const { user } = useUser();
+  const { user } = userUser();
   const firestore = useFirestore();
   const universityId = 'university-1';
 

@@ -151,6 +151,29 @@
         "status": { "type": "string", "enum": ["Applied", "Shortlisted", "Rejected", "Offered"] }
       },
       "required": ["userId", "userName", "userEmail", "placementId", "appliedDate", "status"]
+    },
+    "Ticket": {
+      "title": "Support Ticket",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "status": { "type": "string", "enum": ["Open", "In Progress", "Closed"] },
+        "submitted": { "type": "string", "format": "date-time" },
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" }
+      }
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string", "enum": ["Academic", "Placements", "General", "Urgent"] },
+        "date": { "type": "string", "format": "date-time" }
+      }
     }
   },
   "auth": {
@@ -185,6 +208,46 @@
           "entityName": "Enrollment",
           "schema": { "$ref": "#/backend/entities/Enrollment" },
           "description": "Tracks student enrollments in courses."
+        }
+      },
+      {
+        "path": "/universities/{universityId}/societies/{societyId}",
+        "definition": {
+          "entityName": "Society",
+          "schema": { "$ref": "#/backend/entities/Society" },
+          "description": "Stores society information."
+        }
+      },
+      {
+        "path": "/universities/{universityId}/events/{eventId}",
+        "definition": {
+          "entityName": "Event",
+          "schema": { "$ref": "#/backend/entities/Event" },
+          "description": "Stores campus events."
+        }
+      },
+      {
+        "path": "/universities/{universityId}/resources/{resourceId}",
+        "definition": {
+          "entityName": "Resource",
+          "schema": { "$ref": "#/backend/entities/Resource" },
+          "description": "Stores library resources."
+        }
+      },
+      {
+        "path": "/universities/{universityId}/tickets/{ticketId}",
+        "definition": {
+          "entityName": "Ticket",
+          "schema": { "$ref": "#/backend/entities/Ticket" },
+          "description": "Stores support tickets."
+        }
+      },
+      {
+        "path": "/universities/{universityId}/announcements/{announcementId}",
+        "definition": {
+          "entityName": "Announcement",
+          "schema": { "$ref": "#/backend/entities/Announcement" },
+          "description": "Stores campus-wide announcements."
         }
       }
     ]
