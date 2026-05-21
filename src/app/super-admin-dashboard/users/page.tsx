@@ -1,0 +1,261 @@
+'use client';
+import UserManagementPage from "@/app/admin/users/page";
+import { Button } from "@/components/ui/button";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+
+// We wrap the existing component to change the back link context if needed, 
+// but since the original uses a dynamic layout, we can mostly reuse it.
+// However, the original Admin version hardcodes back to /admin-dashboard.
+// To satisfy the "super-admin-dashboard" context, we re-implement with the correct back link.
+
+import { AppHeader } from "@/components/layout/header";
+import { 
+    Table, 
+    TableHeader, 
+    TableBody, 
+    TableRow, 
+    TableHead, 
+    TableCell 
+} from "@/components/ui/table";
+import { 
+    Dialog, 
+    DialogContent, 
+    DialogHeader, 
+    DialogTitle, 
+    DialogTrigger,
+    DialogFooter,
+    DialogClose,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Badge } from "@/components/ui/badge";
+import { PlusCircle, Edit, Trash2 } from "lucide-react";
+import { type User } from "@/lib/placeholder-data";
+import { useState } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
+import { collection, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
+
+const roles = ["Student", "Faculty", "Admin", "SuperAdmin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"] as const;
+
+export default function SuperAdminUserManagementPage() {
+    const { toast } = useToast();
+    const firestore = useFirestore();
+    const { user: authUser } = useUser();
+
+    const usersQuery = useMemoFirebase(() => {
+        if (!authUser) return null;
+        return collection(firestore, 'users');
+    }, [firestore, authUser]);
+    
+    const { data: userList, isLoading } = useCollection<User>(usersQuery);
+
+    const [isNewUserDialogOpen, setIsNewUserDialogOpen] = useState(false);
+    const [editingUser, setEditingUser] = useState<User | null>(null);
+    const [userToDelete, setUserToDelete] = useState<User | null>(null);
+
+    const [newUserRole, setNewUserRole] = useState<User['role'] | ''>('');
+    const [editingUserRole, setEditingUserRole] = useState<User['role'] | ''>('');
+
+    const handleAddUser = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        const name = (form.elements.namedItem('name') as HTMLInputElement).value;
+        const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+        const role = newUserRole as User['role'];
+        const societyName = role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined;
+        
+        try {
+            const newUser: Omit<User, 'id'> = {
+                name,
+                email,
+                role,
+                status: "Active",
+                societyName,
+                avatar: `https://picsum.photos/seed/${email}/100/100`,
+                universityId: 'university-1'
+            };
+
+            await addDoc(collection(firestore, 'users'), newUser);
+            toast({ title: "User Added", description: `${name} has been added.` });
+            setIsNewUserDialogOpen(false);
+            setNewUserRole('');
+            form.reset();
+        } catch (error: any) {
+             toast({ title: "Error Adding User", description: error.message, variant: "destructive" });
+        }
+    };
+
+    const handleUpdateUser = async (e: React.FormEvent<HTMLFormElement>) => {
+        e.preventDefault();
+        if (!editingUser || !editingUser.id) return;
+        
+        const form = e.currentTarget;
+        const role = editingUserRole as User['role'];
+        
+        const updatedData: Partial<User> = {
+            name: (form.elements.namedItem('edit-name') as HTMLInputElement).value,
+            email: (form.elements.namedItem('edit-email') as HTMLInputElement).value,
+            role: role,
+            societyName: role === 'Society Head' ? (form.elements.namedItem('societyName') as HTMLInputElement).value : undefined,
+        };
+
+        try {
+            const userDocRef = doc(firestore, 'users', editingUser.id);
+            await updateDoc(userDocRef, updatedData);
+            toast({ title: "User Updated", description: `${updatedData.name}'s details have been updated.` });
+            setEditingUser(null);
+            setEditingUserRole('');
+        } catch (error: any) {
+            toast({ title: "Error Updating User", description: error.message, variant: "destructive" });
+        }
+    }
+    
+    const handleDeleteUser = async () => {
+        if (!userToDelete || !userToDelete.id) return;
+        
+        try {
+            await deleteDoc(doc(firestore, 'users', userToDelete.id));
+            toast({ title: "User Deleted", description: `${userToDelete.name} has been removed.`, variant: "destructive" });
+            setUserToDelete(null);
+        } catch (error: any) {
+             toast({ title: "Error Deleting User", description: error.message, variant: "destructive" });
+        }
+    }
+
+  return (
+    <div className="flex min-h-screen w-full flex-col">
+      <AppHeader />
+      <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
+        <div className="flex items-center gap-4">
+             <Button variant="outline" size="icon" className="h-8 w-8" asChild>
+              <Link href="/super-admin-dashboard">
+                <ArrowLeft className="h-4 w-4" />
+              </Link>
+            </Button>
+            <h1 className="text-xl md:text-2xl font-semibold">Super User Management</h1>
+        </div>
+        <Card>
+            <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                    <CardTitle>Global User Oversight</CardTitle>
+                    <CardDescription>Manage all roles and permissions across the university.</CardDescription>
+                </div>
+                <Dialog open={isNewUserDialogOpen} onOpenChange={setIsNewUserDialogOpen}>
+                    <DialogTrigger asChild>
+                        <Button><PlusCircle className="mr-2 h-4 w-4" /> Add User</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader><DialogTitle>Add New User</DialogTitle></DialogHeader>
+                        <form onSubmit={handleAddUser} className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="name">Full Name</Label>
+                                <Input id="name" name="name" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="email">Email</Label>
+                                <Input id="email" name="email" type="email" required />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="role">Role</Label>
+                                 <Select name="role" required onValueChange={(value) => setNewUserRole(value as User['role'])}>
+                                    <SelectTrigger><SelectValue placeholder="Select a role" /></SelectTrigger>
+                                    <SelectContent>
+                                        {roles.map(role => <SelectItem key={role} value={role}>{role}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            {newUserRole === 'Society Head' && (
+                                <div className="space-y-2">
+                                    <Label htmlFor="societyName">Society Name</Label>
+                                    <Input id="societyName" name="societyName" required placeholder="e.g. GDG" />
+                                </div>
+                            )}
+                            <DialogFooter>
+                                <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+                                <Button type="submit">Add User</Button>
+                            </DialogFooter>
+                        </form>
+                    </DialogContent>
+                </Dialog>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Name</TableHead>
+                            <TableHead>Email</TableHead>
+                            <TableHead>Role</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead className="text-right">Actions</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {isLoading && <TableRow><TableCell colSpan={5} className="text-center">Loading users...</TableCell></TableRow>}
+                        {!isLoading && userList?.map(u => (
+                            <TableRow key={u.id}>
+                                <TableCell className="font-medium">{u.name}</TableCell>
+                                <TableCell>{u.email}</TableCell>
+                                <TableCell><Badge variant="secondary">{u.role}</Badge></TableCell>
+                                <TableCell><Badge variant={u.status === 'Active' ? 'default' : 'secondary'}>{u.status}</Badge></TableCell>
+                                <TableCell className="text-right">
+                                     <Dialog open={!!editingUser && editingUser.id === u.id} onOpenChange={(isOpen) => { if (!isOpen) { setEditingUser(null); setEditingUserRole(''); }}}>
+                                        <DialogTrigger asChild>
+                                            <Button variant="ghost" size="icon" onClick={() => { setEditingUser(u); setEditingUserRole(u.role);}}>
+                                                <Edit className="h-4 w-4" />
+                                            </Button>
+                                        </DialogTrigger>
+                                        <DialogContent>
+                                            <DialogHeader><DialogTitle>Edit User</DialogTitle></DialogHeader>
+                                             <form onSubmit={handleUpdateUser} className="space-y-4">
+                                                <div className="space-y-2"><Label>Full Name</Label><Input name="edit-name" defaultValue={editingUser?.name} required /></div>
+                                                <div className="space-y-2"><Label>Email</Label><Input name="edit-email" type="email" defaultValue={editingUser?.email} required /></div>
+                                                <div className="space-y-2">
+                                                    <Label>Role</Label>
+                                                    <Select name="edit-role" defaultValue={editingUser?.role} required onValueChange={(value) => setEditingUserRole(value as User['role'])}>
+                                                        <SelectTrigger><SelectValue placeholder="Select a role" /></SelectTrigger>
+                                                        <SelectContent>{roles.map(r => <SelectItem key={role} value={r}>{r}</SelectItem>)}</SelectContent>
+                                                    </Select>
+                                                </div>
+                                                {editingUserRole === 'Society Head' && (
+                                                    <div className="space-y-2"><Label>Society Name</Label><Input name="societyName" defaultValue={editingUser?.societyName || ''} required /></div>
+                                                )}
+                                                <DialogFooter>
+                                                    <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+                                                    <Button type="submit">Save Changes</Button>
+                                                </DialogFooter>
+                                            </form>
+                                        </DialogContent>
+                                    </Dialog>
+                                    <Dialog open={!!userToDelete && userToDelete.id === u.id} onOpenChange={(isOpen) => !isOpen && setUserToDelete(null)}>
+                                        <DialogTrigger asChild>
+                                            <Button variant="ghost" size="icon" onClick={() => setUserToDelete(u)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                        </DialogTrigger>
+                                        <DialogContent>
+                                            <DialogHeader><DialogTitle>Are you sure?</DialogTitle></DialogHeader>
+                                            <DialogFooter>
+                                                <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
+                                                <Button variant="destructive" onClick={handleDeleteUser}>Delete</Button>
+                                            </DialogFooter>
+                                        </DialogContent>
+                                    </Dialog>
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+      </main>
+    </div>
+  );
+}

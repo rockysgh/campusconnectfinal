@@ -9,6 +9,7 @@ import { useRouter, usePathname } from 'next/navigation';
 import { ThemeToggle } from '../theme-toggle';
 import { Nav as StudentNav, MobileNav as StudentMobileNav } from '@/app/dashboard/components/nav';
 import { AdminNav, AdminMobileNav } from '@/app/admin-dashboard/components/admin-nav';
+import { SuperAdminNav, SuperAdminMobileNav } from '@/app/super-admin-dashboard/components/super-admin-nav';
 import { FacultyNav, FacultyMobileNav } from '@/app/faculty-dashboard/components/faculty-nav';
 import { PlacementNav, PlacementMobileNav } from '@/app/placement-officer-dashboard/components/placement-nav';
 import { SocietyNav, SocietyMobileNav } from '@/app/society-head-dashboard/components/society-nav';
@@ -57,8 +58,8 @@ export function AppHeader() {
   const getNav = () => {
     const role = profile?.role;
     switch (role) {
-      case 'Admin':
-      case 'SuperAdmin': return { Nav: AdminNav, MobileNav: AdminMobileNav };
+      case 'SuperAdmin': return { Nav: SuperAdminNav, MobileNav: SuperAdminMobileNav };
+      case 'Admin': return { Nav: AdminNav, MobileNav: AdminMobileNav };
       case 'Faculty': return { Nav: FacultyNav, MobileNav: FacultyMobileNav };
       case 'Placement Officer': return { Nav: PlacementNav, MobileNav: PlacementMobileNav };
       case 'Society Head': return { Nav: SocietyNav, MobileNav: SocietyMobileNav };
