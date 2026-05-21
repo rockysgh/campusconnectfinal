@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from "@/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Edit, Trash2, ArrowLeft } from "lucide-react";
 import { type User } from "@/lib/placeholder-data";
 import { useState } from "react";

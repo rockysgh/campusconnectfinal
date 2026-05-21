@@ -1,11 +1,11 @@
 'use client';
-import { Bell, Menu, Package2, CalendarCheck, CircleUser } from 'lucide-react';
+import { Bell, Menu, Package2, CalendarCheck } from 'lucide-react';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { useRouter, usePathname } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { ThemeToggle } from '../theme-toggle';
 import { Nav as StudentNav, MobileNav as StudentMobileNav } from '@/app/dashboard/components/nav';
 import { AdminNav, AdminMobileNav } from '@/app/admin-dashboard/components/admin-nav';
@@ -50,7 +50,6 @@ export function AppHeader() {
         case 'Society Head': return '/society-head-dashboard';
         case 'Events Organizer': return '/events-organizer-dashboard';
         case 'Library Head': return '/library-head-dashboard';
-        case 'Student': return '/dashboard';
         default: return '/dashboard';
     }
   }

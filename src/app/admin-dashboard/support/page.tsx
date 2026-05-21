@@ -29,7 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Badge } from "@/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import { Edit, Trash2, ArrowLeft, Eye } from "lucide-react";
 import { type Ticket } from "@/lib/placeholder-data";
 import { useState, useEffect } from "react";
