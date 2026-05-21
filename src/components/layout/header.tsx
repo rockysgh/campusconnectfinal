@@ -1,4 +1,3 @@
-
 'use client';
 import { Bell, Menu, Package2, CalendarCheck, CircleUser } from 'lucide-react';
 import Link from 'next/link';
@@ -7,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
 import { ThemeToggle } from '../theme-toggle';
 import { Nav as StudentNav, MobileNav as StudentMobileNav } from '@/app/dashboard/components/nav';
 import { AdminNav, AdminMobileNav } from '@/app/admin-dashboard/components/admin-nav';
@@ -16,29 +14,18 @@ import { PlacementNav, PlacementMobileNav } from '@/app/placement-officer-dashbo
 import { SocietyNav, SocietyMobileNav } from '@/app/society-head-dashboard/components/society-nav';
 import { OrganizerNav, OrganizerMobileNav } from '@/app/events-organizer-dashboard/components/organizer-nav';
 import { LibraryNav, LibraryMobileNav } from '@/app/library-head-dashboard/components/library-nav';
-import { useAuth } from '@/firebase';
+import { useAuth, useDoc, useFirestore, useMemoFirebase, useUser } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { type User as UserProfile } from '@/lib/placeholder-data';
 
 export function AppHeader() {
   const router = useRouter();
+  const { user } = useUser();
   const auth = useAuth();
-  const [userName, setUserName] = useState('User');
-  const [userAvatar, setUserAvatar] = useState('https://picsum.photos/seed/user1/100/100');
-  const [userRole, setUserRole] = useState<string | null>(null);
+  const firestore = useFirestore();
 
-  useEffect(() => {
-    const loadUserData = () => {
-      const storedName = localStorage.getItem('userName');
-      if (storedName) setUserName(storedName);
-      const storedAvatar = localStorage.getItem('userAvatar');
-      if (storedAvatar) setUserAvatar(storedAvatar);
-      const storedRole = localStorage.getItem('userRole');
-      if (storedRole) setUserRole(storedRole);
-    };
-
-    loadUserData();
-    window.addEventListener('storage', loadUserData);
-    return () => window.removeEventListener('storage', loadUserData);
-  }, []);
+  const profileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+  const { data: profile, isLoading } = useDoc<UserProfile>(profileRef);
 
   const handleLogout = async () => {
     try {
@@ -53,7 +40,8 @@ export function AppHeader() {
   };
 
   const getDashboardLink = () => {
-    switch(userRole) {
+    if (!profile) return '/dashboard';
+    switch(profile.role) {
         case 'Admin': return '/admin-dashboard';
         case 'SuperAdmin': return '/super-admin-dashboard';
         case 'Faculty': return '/faculty-dashboard';
@@ -67,7 +55,8 @@ export function AppHeader() {
   }
 
   const getNav = () => {
-    switch (userRole) {
+    const role = profile?.role;
+    switch (role) {
       case 'Admin':
       case 'SuperAdmin': return { Nav: AdminNav, MobileNav: AdminMobileNav };
       case 'Faculty': return { Nav: FacultyNav, MobileNav: FacultyMobileNav };
@@ -80,6 +69,8 @@ export function AppHeader() {
   }
 
   const { Nav: CurrentNav, MobileNav: CurrentMobileNav } = getNav();
+  const displayName = profile?.name || user?.displayName || 'User';
+  const displayAvatar = profile?.avatar || `https://picsum.photos/seed/${user?.uid}/100/100`;
 
   return (
     <header className="flex h-16 items-center gap-4 border-b bg-card px-4 lg:px-6 sticky top-0 z-30">
@@ -100,7 +91,7 @@ export function AppHeader() {
         </Link>
         
         <div className="hidden md:flex flex-1 justify-center">
-            <CurrentNav />
+            {!isLoading && <CurrentNav />}
         </div>
 
       <div className="flex items-center gap-2 md:gap-4">
@@ -132,14 +123,14 @@ export function AppHeader() {
           <DropdownMenuTrigger asChild>
             <Button variant="secondary" size="icon" className="rounded-full">
               <Avatar className="h-8 w-8">
-                <AvatarImage src={userAvatar} alt={`@${userName}`} />
-                <AvatarFallback>{userName.charAt(0)}</AvatarFallback>
+                <AvatarImage src={displayAvatar} alt={`@${displayName}`} />
+                <AvatarFallback>{displayName.charAt(0)}</AvatarFallback>
               </Avatar>
               <span className="sr-only">Toggle user menu</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuLabel>{userName}</DropdownMenuLabel>
+            <DropdownMenuLabel>{displayName}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
             <DropdownMenuItem asChild><Link href="/support">Support</Link></DropdownMenuItem>

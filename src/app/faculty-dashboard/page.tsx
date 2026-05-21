@@ -1,4 +1,3 @@
-
 'use client';
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -13,7 +12,7 @@ import { ClientOnly } from "@/components/ClientOnly";
 import { Badge } from "@/components/ui/badge";
 
 export default function FacultyDashboard() {
-  const { user } = userUser();
+  const { user } = useUser();
   const firestore = useFirestore();
   const universityId = 'university-1';
 

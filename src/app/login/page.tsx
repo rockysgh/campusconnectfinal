@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -52,32 +51,20 @@ export default function LoginPage() {
         const userDoc = await getDoc(userDocRef);
 
         if (!userDoc.exists()) {
-            throw new Error("Your user profile was not found. Please contact an administrator.");
+            throw new Error("Your user profile was not found. Please Sign Up first.");
         }
 
         const userData = userDoc.data() as User;
 
         if (userData.status !== 'Active') {
-            throw new Error(`Your account status is "${userData.status}". Access is denied.`);
+            throw new Error(`Your account status is currently "${userData.status}". Please wait for administrator approval.`);
         }
         
         if (!userData.role) {
-             throw new Error("Your user profile does not have a role assigned. Access is denied.");
+             throw new Error("No role assigned to this account. Contact support.");
         }
 
-        // Store user data in localStorage for app-wide access
-        localStorage.setItem('userName', userData.name);
-        localStorage.setItem('userEmail', userData.email || '');
-        localStorage.setItem('userRole', userData.role);
-        if (userData.avatar) localStorage.setItem('userAvatar', userData.avatar);
-        if (userData.role === 'Society Head' && userData.societyName) {
-            localStorage.setItem('userSociety', userData.societyName);
-        }
-        
-        // This event tells other open tabs to update their state
-        window.dispatchEvent(new Event('storage'));
-
-        // Redirect to the appropriate dashboard based on the role from Firestore
+        // Redirect based on Firestore role
         switch (userData.role) {
             case 'Student': router.push('/dashboard'); break;
             case 'Faculty': router.push('/faculty-dashboard'); break;
@@ -87,24 +74,22 @@ export default function LoginPage() {
             case 'Society Head': router.push('/society-head-dashboard'); break;
             case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
             case 'Library Head': router.push('/library-head-dashboard'); break;
-            default: 
-                // If role is unknown, sign out and show error
-                throw new Error(`Invalid role "${userData.role}" found for your account.`);
+            default: router.push('/dashboard'); break;
         }
 
     } catch (error: any) {
-        console.error("Login error:", error);
+        let message = error.message;
+        if (error.code === 'auth/invalid-credential') {
+            message = "Invalid email or password. If you don't have an account, please Sign Up first.";
+        }
+        
         toast({
             title: "Login Failed",
-            description: error.message || "Invalid credentials or profile issue. Please check your details and try again.",
+            description: message,
             variant: "destructive"
         });
-        // Ensure user is signed out on any failure in this block
-        if (auth.currentUser) {
-           await auth.signOut();
-           localStorage.clear();
-           window.dispatchEvent(new Event('storage'));
-        }
+        
+        if (auth.currentUser) await auth.signOut();
     } finally {
         setIsLoading(false);
     }
@@ -127,7 +112,7 @@ export default function LoginPage() {
             </CardHeader>
             <form onSubmit={handleLogin}>
             <CardContent className="space-y-4">
-                <Button variant="outline" className="w-full">
+                <Button variant="outline" className="w-full" type="button">
                 <Chrome className="mr-2 h-5 w-5" />
                 Sign in with Google
                 </Button>
