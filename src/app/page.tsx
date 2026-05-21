@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -48,7 +47,7 @@ export default function LandingPage() {
             Campus Connect
           </Link>
           <div className="flex items-center gap-2">
-            <div className="hidden md:flex items-center gap-2 md:translate-x-4">
+            <div className="hidden md:flex items-center gap-2">
                 <ThemeToggle />
                 <Button variant="ghost" asChild>
                 <Link href="/login">Log In</Link>
@@ -68,7 +67,7 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        <section className="relative py-20 md:py-32 overflow-hidden">
+        <section className="relative py-20 md:py-32 overflow-hidden flex items-center justify-center">
         <div
             aria-hidden="true"
             className="absolute inset-0 grid grid-cols-2 -space-x-52 opacity-40 dark:opacity-20"
@@ -76,7 +75,7 @@ export default function LandingPage() {
             <div className="blur-[106px] h-56 bg-gradient-to-br from-primary to-purple-400 dark:from-blue-700"></div>
             <div className="blur-[106px] h-32 bg-gradient-to-r from-cyan-400 to-sky-300 dark:to-indigo-600"></div>
         </div>
-          <div className="container mx-auto relative text-center px-4 md:px-6">
+          <div className="container mx-auto relative text-center px-4 md:px-6 max-w-5xl">
             <div className="mb-8 flex justify-center">
                 <div
                     className="relative inline-flex items-center gap-2 justify-center rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground shadow-lg transition-colors"
@@ -85,53 +84,54 @@ export default function LandingPage() {
                     <span>Your complete campus companion</span>
                 </div>
             </div>
-            <h1 className="text-4xl font-headline font-bold sm:text-5xl md:text-6xl lg:text-7xl tracking-tight">
-              Your Central Hub for <span className="text-primary">Campus Life</span>
+            <h1 className="text-4xl font-headline font-bold sm:text-5xl md:text-6xl lg:text-7xl tracking-tight leading-tight">
+              Your Central Hub for <br className="hidden md:block" /> <span className="text-primary">Campus Life</span>
             </h1>
-            <p className="mt-6 max-w-3xl mx-auto text-lg text-muted-foreground md:text-xl">
+            <p className="mt-6 max-w-3xl mx-auto text-lg text-muted-foreground md:text-xl leading-relaxed">
               Connecting students, societies, and opportunities. Everything you need to thrive at university, all in one place.
             </p>
-            <div className="mt-8 flex justify-center gap-x-6 gap-y-4">
-              <Button size="lg" asChild className="rounded-full px-8">
+            <div className="mt-10 flex justify-center gap-x-6 gap-y-4">
+              <Button size="lg" asChild className="rounded-full px-8 h-12">
                 <Link href="/signup">
                   Get Started <ArrowRight className="ml-2 h-5 w-5" />
                 </Link>
               </Button>
             </div>
-            <div className="mt-12 flex flex-wrap justify-center items-center gap-x-8 gap-y-4 text-muted-foreground">
-                <div className="flex items-center gap-2">
+            
+            <div className="mt-16 flex flex-wrap justify-center items-center gap-x-6 gap-y-4 text-muted-foreground">
+                <div className="flex items-center gap-2 rounded-full border border-primary/20 bg-transparent px-5 py-2 transition-all hover:border-primary/50">
                     <ShieldCheck className="h-5 w-5 text-primary" />
-                    <span className="font-medium">Secure & Private</span>
+                    <span className="font-medium text-sm">Secure & Private</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 rounded-full border border-primary/20 bg-transparent px-5 py-2 transition-all hover:border-primary/50">
                     <Zap className="h-5 w-5 text-primary" />
-                    <span className="font-medium">Instant Access</span>
+                    <span className="font-medium text-sm">Instant Access</span>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 rounded-full border border-primary/20 bg-transparent px-5 py-2 transition-all hover:border-primary/50">
                     <Users className="h-5 w-5 text-primary" />
-                    <span className="font-medium">Campus Community</span>
+                    <span className="font-medium text-sm">Campus Community</span>
                 </div>
             </div>
           </div>
         </section>
 
-        <section id="features" className="py-20 md:py-28 bg-card">
+        <section id="features" className="py-20 md:py-28 bg-card flex justify-center">
           <div className="container mx-auto px-4 md:px-6">
-            <div className="text-center">
+            <div className="text-center mb-16">
               <h2 className="text-3xl font-headline font-bold sm:text-4xl">Why Campus Connect?</h2>
               <p className="mt-4 max-w-2xl mx-auto text-muted-foreground md:text-xl">
                 We provide the tools to streamline your university experience, from academics to social life.
               </p>
             </div>
-            <div className="mt-16 grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-4 max-w-7xl mx-auto">
               {features.map((feature, i) => (
-                <Card key={i} className="flex flex-col items-center p-8 text-center shadow-lg hover:shadow-primary/20 transition-all hover:-translate-y-1 h-full">
-                    <div className="p-4 bg-primary/10 rounded-full mb-6 shrink-0">
+                <Card key={i} className="flex flex-col items-center p-8 text-center shadow-lg hover:shadow-primary/10 transition-all hover:-translate-y-1 h-full border-border/50">
+                    <div className="p-4 bg-primary/10 rounded-full mb-6 shrink-0 group-hover:bg-primary/20 transition-colors">
                         {feature.icon}
                     </div>
-                    <CardTitle className="text-xl mb-4">{feature.title}</CardTitle>
+                    <CardTitle className="text-xl mb-4 font-headline">{feature.title}</CardTitle>
                     <CardContent className="p-0 flex-grow">
-                        <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
+                        <p className="text-muted-foreground text-sm leading-relaxed">{feature.description}</p>
                     </CardContent>
                 </Card>
               ))}
@@ -139,14 +139,14 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section className="py-20 md:py-28">
-            <div className="container mx-auto grid md:grid-cols-2 gap-12 items-center px-4 md:px-6">
-                <div>
-                    <h2 className="text-3xl font-headline font-bold sm:text-4xl">Built for students, by students</h2>
-                    <p className="mt-4 text-muted-foreground text-lg">
+        <section className="py-20 md:py-28 flex justify-center">
+            <div className="container mx-auto grid md:grid-cols-2 gap-12 items-center px-4 md:px-6 max-w-6xl">
+                <div className="space-y-6">
+                    <h2 className="text-3xl font-headline font-bold sm:text-4xl leading-tight">Built for students, <br/>by students</h2>
+                    <p className="text-muted-foreground text-lg leading-relaxed">
                         Campus Connect streamlines your college experience with features designed to keep you connected, informed, and ahead.
                     </p>
-                     <ul className="mt-6 space-y-4">
+                     <ul className="mt-8 space-y-5">
                         <li className="flex items-start gap-3">
                             <CheckCircle className="h-6 w-6 text-primary mt-1 flex-shrink-0" />
                             <div>
@@ -173,29 +173,36 @@ export default function LandingPage() {
                         </li>
                      </ul>
                 </div>
-                <div className="relative h-80 rounded-xl flex items-center justify-center bg-card shadow-2xl p-8 border border-border">
-                    <div className="text-center">
-                        <div className="inline-block p-4 bg-primary/20 rounded-lg">
-                            <div className="p-4 text-4xl font-bold bg-primary text-primary-foreground rounded-md h-20 w-20 flex items-center justify-center">
+                <div className="relative h-[400px] rounded-2xl flex items-center justify-center bg-card shadow-2xl p-8 border border-border/50 group overflow-hidden">
+                    <div className="absolute inset-0 bg-gradient-to-br from-primary/5 to-purple-500/5 group-hover:opacity-100 transition-opacity" />
+                    <div className="text-center relative z-10">
+                        <div className="inline-block p-4 bg-primary/20 rounded-2xl mb-4 transition-transform group-hover:scale-110 duration-500">
+                            <div className="p-4 text-4xl font-bold bg-primary text-primary-foreground rounded-xl h-24 w-24 flex items-center justify-center font-headline shadow-2xl">
                                 C
                             </div>
                         </div>
-                        <h3 className="text-2xl font-bold mt-4 font-headline">Campus Connect</h3>
-                        <p className="text-muted-foreground">Your college community portal</p>
+                        <h3 className="text-3xl font-bold font-headline">Campus Connect</h3>
+                        <p className="text-muted-foreground mt-2">Your university portal, reimagined.</p>
+                        <div className="mt-8 flex justify-center gap-2">
+                            {[1,2,3,4,5].map(i => (
+                                <div key={i} className="h-1.5 w-1.5 rounded-full bg-primary/30" />
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>
         </section>
       </main>
 
-      <footer className="bg-card border-t py-12">
-        <div className="container mx-auto px-4 md:px-6">
-            <div className="flex flex-col md:flex-row justify-between items-center gap-6">
-                <div className="font-headline font-bold text-primary text-xl">Campus Connect</div>
-                <nav className="flex gap-6 text-sm text-muted-foreground">
+      <footer className="bg-card border-t py-16 flex justify-center">
+        <div className="container mx-auto px-4 md:px-6 max-w-7xl">
+            <div className="flex flex-col md:flex-row justify-between items-center gap-10">
+                <div className="font-headline font-bold text-primary text-2xl">Campus Connect</div>
+                <nav className="flex flex-wrap justify-center gap-x-10 gap-y-4 text-sm font-medium text-muted-foreground">
                     <Link href="#" className="hover:text-primary transition-colors">Privacy Policy</Link>
                     <Link href="#" className="hover:text-primary transition-colors">Terms of Service</Link>
                     <Link href="#" className="hover:text-primary transition-colors">Contact Support</Link>
+                    <Link href="#" className="hover:text-primary transition-colors">FAQ</Link>
                 </nav>
                 <p className="text-muted-foreground text-sm">&copy; {new Date().getFullYear()} Campus Connect. All rights reserved.</p>
             </div>
