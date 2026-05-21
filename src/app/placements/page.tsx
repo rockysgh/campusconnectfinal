@@ -11,9 +11,9 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Building2, MapPin, Briefcase, PlusCircle, CheckCircle2 } from "lucide-react";
-import { type Placement } from "@/lib/placeholder-data";
-import { useState, useEffect } from "react";
+import { Building2, Briefcase, PlusCircle } from "lucide-react";
+import { type Placement, type User as UserProfile } from "@/lib/placeholder-data";
+import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDistanceToNow } from "date-fns";
@@ -27,18 +27,17 @@ export default function PlacementsPage() {
     const firestore = useFirestore();
     const { user } = useUser();
     const universityId = 'university-1'; 
+
+    const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+    const { data: profile } = useDoc<UserProfile>(userProfileRef);
     
-    const placementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/placements`), orderBy("postedDate", "desc")), [firestore, universityId]);
+    const placementsQuery = useMemoFirebase(() => {
+        if (!user) return null;
+        return query(collection(firestore, `universities/${universityId}/placements`), orderBy("postedDate", "desc"));
+    }, [firestore, universityId, user]);
     const { data: jobs, isLoading } = useCollection<Placement>(placementsQuery);
     
-    const [userRole, setUserRole] = useState<string | null>(null);
-
-    useEffect(() => {
-        const role = localStorage.getItem('userRole');
-        setUserRole(role);
-    }, []);
-
-    const canManage = userRole === 'Placement Officer' || userRole === 'Admin';
+    const canManage = profile?.role === 'Placement Officer' || profile?.role === 'Admin';
 
     const handleApply = async (jobId: string, jobTitle: string) => {
         if (!user) {
@@ -50,7 +49,7 @@ export default function PlacementsPage() {
             const applicationRef = doc(firestore, `universities/${universityId}/placements/${jobId}/applications`, user.uid);
             await setDoc(applicationRef, {
                 userId: user.uid,
-                userName: user.displayName || "Student",
+                userName: user.displayName || profile?.name || "Student",
                 userEmail: user.email,
                 placementId: jobId,
                 appliedDate: serverTimestamp(),

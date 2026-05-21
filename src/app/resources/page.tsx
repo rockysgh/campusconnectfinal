@@ -23,15 +23,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle, Edit, Trash2, Download, Eye, FileText, BookCopy, Star, Search, Filter, Loader2 } from "lucide-react";
-import { type Resource } from "@/lib/placeholder-data";
-import { useState, useEffect, useMemo } from "react";
+import { PlusCircle, Edit, Trash2, Download, Eye, BookCopy, Star, Search, Filter, Loader2, FileText } from "lucide-react";
+import { type Resource, type User as UserProfile } from "@/lib/placeholder-data";
+import { useState, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import Link from "next/link";
 import { ClientOnly } from "@/components/ClientOnly";
-import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
 import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -47,29 +47,28 @@ export default function ResourcesPage() {
     const { user } = useUser();
     const universityId = 'university-1';
 
-    const resourcesQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/resources`), orderBy("uploadDate", "desc")), [firestore, universityId]);
+    const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+    const { data: profile } = useDoc<UserProfile>(userProfileRef);
+
+    const resourcesQuery = useMemoFirebase(() => {
+        if (!user) return null;
+        return query(collection(firestore, `universities/${universityId}/resources`), orderBy("uploadDate", "desc"));
+    }, [firestore, universityId, user]);
     const { data: allResources, isLoading } = useCollection<Resource>(resourcesQuery);
 
     const [isNewResourceDialogOpen, setIsNewResourceDialogOpen] = useState(false);
     const [editingResource, setEditingResource] = useState<Resource | null>(null);
     const [resourceToDelete, setResourceToDelete] = useState<Resource | null>(null);
 
-    const [userRole, setUserRole] = useState<string | null>(null);
     const [isUploading, setIsUploading] = useState(false);
     const [uploadProgress, setUploadProgress] = useState(0);
     
-    // Form and filter states
     const [newResourceType, setNewResourceType] = useState<Resource['type'] | ''>('');
     const [searchTerm, setSearchTerm] = useState('');
     const [selectedType, setSelectedType] = useState('all');
     const [selectedCategory, setSelectedCategory] = useState('all');
 
-    useEffect(() => {
-        const role = localStorage.getItem('userRole');
-        setUserRole(role);
-    }, []);
-
-    const canManage = userRole === 'Faculty' || userRole === 'Library Head' || userRole === 'Admin';
+    const canManage = profile?.role === 'Faculty' || profile?.role === 'Library Head' || profile?.role === 'Admin';
 
     const handleAddResource = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -83,9 +82,8 @@ export default function ResourcesPage() {
         }
 
         setIsUploading(true);
-        setUploadProgress(10); // Start simulation
+        setUploadProgress(10); 
 
-        // Simulate upload progress
         const interval = setInterval(() => {
             setUploadProgress(prev => {
                 if (prev >= 90) {
@@ -97,8 +95,6 @@ export default function ResourcesPage() {
         }, 300);
 
         try {
-            // Architecture Note: This is where we would use uploadBytesResumable from 'firebase/storage'
-            // For now, we simulate the storage URL and save the metadata to Firestore
             const newResourceData = {
                 title: (form.elements.namedItem('title') as HTMLInputElement).value,
                 type: (document.querySelector('[name="type"]') as HTMLInputElement).value as Resource['type'],
@@ -106,9 +102,9 @@ export default function ResourcesPage() {
                 description: (form.elements.namedItem('description') as HTMLTextAreaElement).value,
                 subject: (form.elements.namedItem('subject') as HTMLInputElement)?.value || '',
                 course: (form.elements.namedItem('course') as HTMLInputElement)?.value || '',
-                uploadedBy: localStorage.getItem('userName') || 'Staff',
+                uploadedBy: profile?.name || 'Staff',
                 uploadDate: serverTimestamp(),
-                fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' // Placeholder for Storage URL
+                fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' 
             };
 
             await addDoc(collection(firestore, `universities/${universityId}/resources`), newResourceData);

@@ -40,7 +40,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, updateDoc, deleteDoc, doc, query, orderBy } from 'firebase/firestore';
 
 
@@ -50,9 +50,14 @@ export default function SupportManagementPage() {
     const { toast } = useToast();
     const searchParams = useSearchParams();
     const firestore = useFirestore();
+    const { user } = useUser();
     const universityId = 'university-1';
 
-    const ticketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`), orderBy("submitted", "desc")), [firestore, universityId]);
+    const ticketsQuery = useMemoFirebase(() => {
+        if (!user) return null;
+        return query(collection(firestore, `universities/${universityId}/tickets`), orderBy("submitted", "desc"));
+    }, [firestore, universityId, user]);
+    
     const { data: tickets, isLoading } = useCollection<Ticket>(ticketsQuery);
 
     const [editingTicket, setEditingTicket] = useState<Ticket | null>(null);

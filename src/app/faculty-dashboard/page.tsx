@@ -1,3 +1,4 @@
+
 'use client';
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,22 +17,22 @@ export default function FacultyDashboard() {
   const firestore = useFirestore();
   const universityId = 'university-1';
 
-  const myAnnouncementsQuery = useMemoFirebase(() => 
-    query(collection(firestore, `universities/${universityId}/announcements`), orderBy('date', 'desc'), limit(3)),
-    [firestore, universityId]
-  );
+  const myAnnouncementsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `universities/${universityId}/announcements`), orderBy('date', 'desc'), limit(3));
+  }, [firestore, universityId, user]);
   const { data: announcements } = useCollection<Announcement>(myAnnouncementsQuery);
 
-  const assignedQueriesQuery = useMemoFirebase(() => 
-    query(collection(firestore, `universities/${universityId}/tickets`), where('category', '==', 'Academic'), where('status', '!=', 'Closed'), limit(3)),
-    [firestore, universityId]
-  );
+  const assignedQueriesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `universities/${universityId}/tickets`), where('category', '==', 'Academic'), where('status', '!=', 'Closed'), limit(3));
+  }, [firestore, universityId, user]);
   const { data: queries } = useCollection<Ticket>(assignedQueriesQuery);
 
-  const myResourcesQuery = useMemoFirebase(() => 
-    query(collection(firestore, `universities/${universityId}/resources`), orderBy('uploadDate', 'desc'), limit(3)),
-    [firestore, universityId]
-  );
+  const myResourcesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `universities/${universityId}/resources`), orderBy('uploadDate', 'desc'), limit(3));
+  }, [firestore, universityId, user]);
   const { data: resources } = useCollection<Resource>(myResourcesQuery);
 
   return (

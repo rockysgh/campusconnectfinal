@@ -1,3 +1,4 @@
+
 'use client';
 import { AppHeader } from "@/components/layout/header";
 import { 
@@ -31,14 +32,14 @@ import {
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
 import { PlusCircle, Edit, Trash2, ArrowLeft, ShieldAlert } from "lucide-react";
-import { type Announcement } from "@/lib/placeholder-data";
-import { useState, useEffect } from "react";
+import { type Announcement, type User as UserProfile } from "@/lib/placeholder-data";
+import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
 import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 
 
@@ -47,21 +48,24 @@ const categories: Announcement['category'][] = ["Academic", "Placements", "Gener
 export default function AnnouncementsPage() {
     const { toast } = useToast();
     const firestore = useFirestore();
+    const { user } = useUser();
     const universityId = 'university-1';
 
-    const announcementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/announcements`), orderBy("date", "desc")), [firestore, universityId]);
+    const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
+    const { data: profile } = useDoc<UserProfile>(userProfileRef);
+
+    const announcementsQuery = useMemoFirebase(() => {
+        if (!user) return null;
+        return query(collection(firestore, `universities/${universityId}/announcements`), orderBy("date", "desc"));
+    }, [firestore, universityId, user]);
+    
     const { data: announcements, isLoading } = useCollection<Announcement>(announcementsQuery);
 
     const [isNewAnnouncementDialogOpen, setIsNewAnnouncementDialogOpen] = useState(false);
     const [editingAnnouncement, setEditingAnnouncement] = useState<Announcement | null>(null);
     const [announcementToDelete, setAnnouncementToDelete] = useState<Announcement | null>(null);
-    const [userRole, setUserRole] = useState<string | null>(null);
 
-    useEffect(() => {
-        const role = localStorage.getItem('userRole');
-        setUserRole(role);
-    }, []);
-
+    const userRole = profile?.role;
     const canManage = userRole === 'Admin' || userRole === 'SuperAdmin' || userRole === 'Faculty';
 
     const handleAddAnnouncement = async (e: React.FormEvent<HTMLFormElement>) => {

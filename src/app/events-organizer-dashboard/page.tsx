@@ -3,11 +3,10 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Calendar, Users, BarChart3, PlusCircle, TrendingUp, CheckCircle, Clock } from "lucide-react";
+import { Calendar, Users, BarChart3, PlusCircle, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { type Event } from "@/lib/placeholder-data";
-import { format } from "date-fns";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collectionGroup, query, limit } from "firebase/firestore";
 import { ClientOnly } from "@/components/ClientOnly";
 import { Badge } from "@/components/ui/badge";
@@ -15,16 +14,24 @@ import { useMemo } from 'react';
 
 export default function EventsOrganizerDashboard() {
   const firestore = useFirestore();
+  const { user } = useUser();
   
-  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(20)), [firestore]);
+  const eventsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collectionGroup(firestore, 'events'), limit(20));
+  }, [firestore, user]);
   const { data: events, isLoading } = useCollection<Event>(eventsQuery);
 
-  // Real data: Fetch all registrations across all events
-  const registrationsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'registrations')), [firestore]);
+  const registrationsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collectionGroup(firestore, 'registrations'));
+  }, [firestore, user]);
   const { data: allRegistrations } = useCollection(registrationsQuery);
 
-  // Real data: Fetch all feedback
-  const feedbackQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'feedback')), [firestore]);
+  const feedbackQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collectionGroup(firestore, 'feedback'));
+  }, [firestore, user]);
   const { data: allFeedback } = useCollection(feedbackQuery);
 
   const avgRating = useMemo(() => {
@@ -32,7 +39,6 @@ export default function EventsOrganizerDashboard() {
     return (allFeedback.reduce((acc: number, f: any) => acc + f.rating, 0) / allFeedback.length).toFixed(1);
   }, [allFeedback]);
 
-  // Dynamic Category Trends
   const categoryStats = useMemo(() => {
     if (!events) return [];
     const counts: Record<string, number> = {};

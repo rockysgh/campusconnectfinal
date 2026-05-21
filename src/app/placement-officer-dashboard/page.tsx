@@ -7,7 +7,7 @@ import { Briefcase, Building2, Users, PlusCircle, ArrowRight, UserCheck, Megapho
 import Link from "next/link";
 import { type Placement } from "@/lib/placeholder-data";
 import { formatDistanceToNow } from "date-fns";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, query, orderBy, limit, collectionGroup } from "firebase/firestore";
 import { ClientOnly } from "@/components/ClientOnly";
 import { Badge } from "@/components/ui/badge";
@@ -15,33 +15,30 @@ import { useMemo } from 'react';
 
 export default function PlacementDashboard() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const universityId = 'university-1';
 
-  const placementsQuery = useMemoFirebase(() => 
-    query(collection(firestore, `universities/${universityId}/placements`), orderBy("postedDate", "desc"), limit(10)),
-    [firestore, universityId]
-  );
+  const placementsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `universities/${universityId}/placements`), orderBy("postedDate", "desc"), limit(10));
+  }, [firestore, universityId, user]);
   const { data: jobs, isLoading } = useCollection<Placement>(placementsQuery);
 
-  // Real data: Fetch all applications
-  const allApplicationsQuery = useMemoFirebase(() => 
-    query(collectionGroup(firestore, 'applications')),
-    [firestore]
-  );
+  const allApplicationsQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collectionGroup(firestore, 'applications'));
+  }, [firestore, user]);
   const { data: allApplications } = useCollection(allApplicationsQuery);
 
-  // Dynamic Company Count
   const partnerCompaniesCount = useMemo(() => {
       if (!jobs) return 0;
       const companies = new Set(jobs.map(j => j.company));
       return companies.size;
   }, [jobs]);
 
-  // Dynamic Placement Rate (Simulated for Demo: Offered vs Total Apps)
   const placementRate = useMemo(() => {
       if (!allApplications || allApplications.length === 0) return 0;
       const offered = allApplications.filter((a: any) => a.status === 'Offered').length;
-      // If none offered yet, return a target-based mock or 0
       return offered > 0 ? Math.round((offered / allApplications.length) * 100) : 0;
   }, [allApplications]);
   

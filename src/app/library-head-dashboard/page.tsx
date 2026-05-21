@@ -3,10 +3,10 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, BookUser, BookX, PlusCircle, History, ListFilter, FileText } from "lucide-react";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { BookOpen, CheckCircle, PlusCircle, History, ListFilter, FileText } from "lucide-react";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { type Resource } from "@/lib/placeholder-data";
-import { collection, query, orderBy, limit, where } from "firebase/firestore";
+import { collection, query, orderBy } from "firebase/firestore";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
@@ -15,15 +15,15 @@ import { useMemo } from 'react';
 
 export default function LibraryHeadDashboard() {
   const firestore = useFirestore();
+  const { user } = useUser();
   const universityId = 'university-1';
   
-  const resourcesQuery = useMemoFirebase(() => 
-    query(collection(firestore, `universities/${universityId}/resources`), orderBy("uploadDate", "desc")), 
-    [firestore, universityId]
-  );
+  const resourcesQuery = useMemoFirebase(() => {
+    if (!user) return null;
+    return query(collection(firestore, `universities/${universityId}/resources`), orderBy("uploadDate", "desc"));
+  }, [firestore, universityId, user]);
   const { data: allResources, isLoading } = useCollection<Resource>(resourcesQuery);
 
-  // Dynamic Recent Adds (Past 7 days)
   const recentAddsCount = useMemo(() => {
     if (!allResources) return 0;
     const sevenDaysAgo = new Date();
@@ -31,13 +31,11 @@ export default function LibraryHeadDashboard() {
     return allResources.filter(r => r.uploadDate?.toDate() > sevenDaysAgo).length;
   }, [allResources]);
 
-  // Dynamic Category Stats
   const categoryCount = useMemo(() => {
       if (!allResources) return 0;
       return new Set(allResources.map(r => r.category)).size;
   }, [allResources]);
 
-  // Dynamic Resource Type Distribution
   const typeDistribution = useMemo(() => {
     if (!allResources || allResources.length === 0) return { study: 0, official: 0 };
     const studyCount = allResources.filter(r => r.type === 'Study Material').length;

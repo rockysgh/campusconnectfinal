@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useSearchParams } from 'next/navigation';
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, query, where, collectionGroup, addDoc } from "firebase/firestore";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
@@ -27,15 +27,17 @@ export default function MyStudentsPage() {
   const searchParams = useSearchParams();
   const courseId = searchParams.get('courseId');
   const firestore = useFirestore();
+  const { user } = useUser();
   const { toast } = useToast();
   const universityId = 'university-1';
 
   const enrollmentsQuery = useMemoFirebase(() => {
+    if (!user) return null;
     if (courseId) {
         return query(collection(firestore, `universities/${universityId}/courses/${courseId}/enrollments`));
     }
-    return query(collectionGroup(firestore, 'enrollments')); // Not ideal for multi-uni, but works for demo
-  }, [firestore, universityId, courseId]);
+    return query(collectionGroup(firestore, 'enrollments')); 
+  }, [firestore, universityId, courseId, user]);
 
   const { data: enrollments, isLoading } = useCollection(enrollmentsQuery);
   const [searchTerm, setSearchTerm] = useState('');

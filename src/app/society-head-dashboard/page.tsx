@@ -7,7 +7,6 @@ import { Users, Calendar, PlusCircle, Star, ArrowRight, UserPlus, Image as Image
 import Link from "next/link";
 import { type Event, type Society, type User } from "@/lib/placeholder-data";
 import { format } from "date-fns";
-import { Badge } from "@/components/ui/badge";
 import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { ClientOnly } from "@/components/ClientOnly";
@@ -33,15 +32,15 @@ export default function SocietyHeadDashboard() {
   }, [userProfile]);
 
   const societiesQuery = useMemoFirebase(() => 
-    societyName ? query(collection(firestore, `universities/${universityId}/societies`), where("name", "==", societyName)) : null, 
-    [firestore, universityId, societyName]
+    (user && societyName) ? query(collection(firestore, `universities/${universityId}/societies`), where("name", "==", societyName)) : null, 
+    [firestore, universityId, societyName, user]
   );
   const { data: societies, isLoading: isSocietyLoading } = useCollection<Society>(societiesQuery);
   const society = societies?.[0];
 
   const societyEventsQuery = useMemoFirebase(() =>
-    societyName ? query(collection(firestore, `universities/${universityId}/events`), where("society", "==", societyName), limit(3)) : null,
-    [firestore, universityId, societyName]
+    (user && societyName) ? query(collection(firestore, `universities/${universityId}/events`), where("society", "==", societyName), limit(3)) : null,
+    [firestore, universityId, societyName, user]
   );
   const { data: societyEvents } = useCollection<Event>(societyEventsQuery);
 

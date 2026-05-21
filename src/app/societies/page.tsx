@@ -80,7 +80,10 @@ export default function SocietiesPage() {
     const { user } = useUser();
     const universityId = 'university-1'; 
     
-    const societiesQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/societies`)), [firestore, universityId]);
+    const societiesQuery = useMemoFirebase(() => {
+        if (!user) return null;
+        return query(collection(firestore, `universities/${universityId}/societies`));
+    }, [firestore, universityId, user]);
     const { data: societies, isLoading } = useCollection<Society>(societiesQuery);
 
     return (
