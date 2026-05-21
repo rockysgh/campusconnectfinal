@@ -153,7 +153,7 @@ export default function SuperAdminDashboard() {
                       <Megaphone className="h-8 w-8" />
                       <span className="font-medium">Announcements</span>
                   </Link>
-                  <Link href="#" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
+                  <Link href="/super-admin-dashboard/univdetails" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent hover:text-accent-foreground transition-colors">
                       <University className="h-8 w-8" />
                       <span className="font-medium">University Details</span>
                   </Link>

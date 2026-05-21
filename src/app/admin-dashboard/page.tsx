@@ -3,7 +3,7 @@
 import { AppHeader } from "@/components/layout/header";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Users, ShieldCheck, LifeBuoy, Megaphone, Activity, Check, X, ArrowRight, UserPlus, Calendar, Briefcase } from "lucide-react";
+import { Users, ShieldCheck, LifeBuoy, Megaphone, Activity, Check, X, ArrowRight, UserPlus, Calendar, Briefcase, BarChart3 } from "lucide-react";
 import Link from "next/link";
 import { type User, type Ticket, type Announcement, type Event, type Placement } from "@/lib/placeholder-data";
 import { useToast } from "@/hooks/use-toast";
@@ -127,21 +127,45 @@ export default function AdminDashboard() {
           </Card>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 md:grid-cols-3">
+          <Card className="md:col-span-2">
+            <CardHeader>
+                <CardTitle>Management Tools</CardTitle>
+                <CardDescription>Access localized management modules.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <Link href="/admin-dashboard/users" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
+                    <Users className="h-8 w-8 text-primary" />
+                    <span className="font-medium text-sm">Users</span>
+                </Link>
+                <Link href="/admin-dashboard/announcements" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
+                    <Megaphone className="h-8 w-8 text-primary" />
+                    <span className="font-medium text-sm">News</span>
+                </Link>
+                <Link href="/admin-dashboard/support" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
+                    <LifeBuoy className="h-8 w-8 text-primary" />
+                    <span className="font-medium text-sm">Support</span>
+                </Link>
+                <Link href="/admin-dashboard/analytics" className="flex flex-col items-center gap-2 rounded-lg border p-4 text-center hover:bg-accent transition-colors">
+                    <BarChart3 className="h-8 w-8 text-primary" />
+                    <span className="font-medium text-sm">Analytics</span>
+                </Link>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle>User Approval Queue</CardTitle>
-                <CardDescription>Review new signup requests.</CardDescription>
+                <CardTitle>Approval Queue</CardTitle>
+                <CardDescription>Review signup requests.</CardDescription>
               </div>
-              <Button variant="ghost" size="sm" asChild><Link href="/admin-dashboard/users">View All <ArrowRight className="h-3 w-3 ml-1"/></Link></Button>
             </CardHeader>
             <CardContent className="space-y-4">
               {pendingUsers?.map(user => (
                 <div key={user.id} className="flex items-center justify-between p-3 border rounded-lg">
                   <div>
                     <p className="font-medium text-sm">{user.name}</p>
-                    <p className="text-[10px] text-muted-foreground">{user.email} • {user.role}</p>
+                    <p className="text-[10px] text-muted-foreground">{user.role}</p>
                   </div>
                   <div className="flex gap-2">
                     <Button size="icon" variant="outline" className="h-8 w-8 text-green-500" onClick={() => handleApproval(user.id, user.name, true)}><Check className="h-4 w-4"/></Button>
@@ -149,35 +173,11 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               ))}
-              {!pendingUsers?.length && <p className="text-center py-4 text-xs text-muted-foreground italic">No pending requests in the queue.</p>}
+              {!pendingUsers?.length && <p className="text-center py-4 text-xs text-muted-foreground italic">Queue is clear.</p>}
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>Global Support Tickets</CardTitle>
-                <CardDescription>System-wide student queries.</CardDescription>
-              </div>
-              <Button variant="ghost" size="sm" asChild><Link href="/admin-dashboard/support">View All <ArrowRight className="h-3 w-3 ml-1"/></Link></Button>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {openTickets?.map(ticket => (
-                <div key={ticket.id} className="flex items-center justify-between p-3 border rounded-lg">
-                  <div>
-                    <p className="font-medium text-sm line-clamp-1">{ticket.title}</p>
-                    <ClientOnly>
-                      <p className="text-[10px] text-muted-foreground">{ticket.category} • {ticket.submitted ? formatDistanceToNow(ticket.submitted.toDate(), { addSuffix: true }) : ''}</p>
-                    </ClientOnly>
-                  </div>
-                  <Badge variant="outline" className="text-[10px]">{ticket.status}</Badge>
-                </div>
-              ))}
-              {!openTickets?.length && <p className="text-center py-4 text-xs text-muted-foreground italic">No open tickets at the moment.</p>}
-            </CardContent>
-          </Card>
-
-          <Card className="md:col-span-2">
+          <Card className="md:col-span-3">
             <CardHeader>
               <CardTitle>System Activity Snapshot</CardTitle>
               <CardDescription>Recent actions across the platform.</CardDescription>
