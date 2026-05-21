@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -124,13 +125,13 @@ export default function LandingPage() {
             </div>
             <div className="mt-16 grid gap-8 sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-4">
               {features.map((feature, i) => (
-                <Card key={i} className="flex flex-col items-center p-8 text-center shadow-lg hover:shadow-primary/20 transition-all hover:-translate-y-1">
-                    <div className="p-4 bg-primary/10 rounded-full mb-4">
+                <Card key={i} className="flex flex-col items-center p-8 text-center shadow-lg hover:shadow-primary/20 transition-all hover:-translate-y-1 h-full">
+                    <div className="p-4 bg-primary/10 rounded-full mb-6 shrink-0">
                         {feature.icon}
                     </div>
-                    <CardTitle className="text-xl mb-2">{feature.title}</CardTitle>
-                    <CardContent className="p-0">
-                        <p className="text-muted-foreground">{feature.description}</p>
+                    <CardTitle className="text-xl mb-4">{feature.title}</CardTitle>
+                    <CardContent className="p-0 flex-grow">
+                        <p className="text-muted-foreground leading-relaxed">{feature.description}</p>
                     </CardContent>
                 </Card>
               ))}
