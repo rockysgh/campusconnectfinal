@@ -10,34 +10,54 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, updateDoc, where, query, limit, orderBy, collectionGroup } from "firebase/firestore";
 
 export default function AdminDashboard() {
   const { toast } = useToast();
   const firestore = useFirestore();
+  const { user: authUser } = useUser();
   const universityId = 'university-1';
 
-  const allUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users')), [firestore]);
+  const allUsersQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, 'users'));
+  }, [firestore, authUser]);
   const { data: allUsers } = useCollection<User>(allUsersQuery);
 
-  const pendingUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Pending'), limit(5)), [firestore]);
+  const pendingUsersQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, 'users'), where('status', '==', 'Pending'), limit(5));
+  }, [firestore, authUser]);
   const { data: pendingUsers } = useCollection<User>(pendingUsersQuery);
   
-  const openTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`), where('status', '==', 'Open'), limit(5)), [firestore, universityId]);
+  const openTicketsQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, `universities/${universityId}/tickets`), where('status', '==', 'Open'), limit(5));
+  }, [firestore, universityId, authUser]);
   const { data: openTickets } = useCollection<Ticket>(openTicketsQuery);
 
   // Dynamic Snapshot Data
-  const latestAnnouncementQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/announcements`), orderBy('date', 'desc'), limit(1)), [firestore, universityId]);
+  const latestAnnouncementQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, `universities/${universityId}/announcements`), orderBy('date', 'desc'), limit(1));
+  }, [firestore, universityId, authUser]);
   const { data: latestAnnouncements } = useCollection<Announcement>(latestAnnouncementQuery);
 
-  const latestEventQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), orderBy('createdAt', 'desc'), limit(1)), [firestore]);
+  const latestEventQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collectionGroup(firestore, 'events'), orderBy('createdAt', 'desc'), limit(1));
+  }, [firestore, authUser]);
   const { data: latestEvents } = useCollection<Event>(latestEventQuery);
 
-  const latestJobQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/placements`), orderBy('postedDate', 'desc'), limit(1)), [firestore, universityId]);
+  const latestJobQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, `universities/${universityId}/placements`), orderBy('postedDate', 'desc'), limit(1));
+  }, [firestore, universityId, authUser]);
   const { data: latestJobs } = useCollection<Placement>(latestJobQuery);
 
   const handleApproval = async (userId: string, userName: string, isApproved: boolean) => {
+    if (!authUser) return;
     const userDocRef = doc(firestore, 'users', userId);
     try {
       await updateDoc(userDocRef, { status: isApproved ? 'Active' : 'Denied' });

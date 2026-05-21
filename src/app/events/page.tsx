@@ -13,7 +13,7 @@ import { format, startOfToday } from 'date-fns';
 import { useState, useEffect } from 'react';
 import { AppHeader } from '@/components/layout/header';
 import { ClientOnly } from '@/components/ClientOnly';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirestore, useMemoFirebase, useUser } from '@/firebase';
 import { collection, query, orderBy, collectionGroup, where } from 'firebase/firestore';
 
 function EventCard({ event }: { event: Event }) {
@@ -81,8 +81,12 @@ function EventCard({ event }: { event: Event }) {
 
 export default function EventsPage() {
   const firestore = useFirestore();
-  // Public users should only see published events
-  const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), where('status', '==', 'Published'), orderBy('date', 'desc')), [firestore]);
+  const { user: authUser } = useUser();
+  // Public users should only see published events, but rules require auth in dev
+  const eventsQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collectionGroup(firestore, 'events'), where('status', '==', 'Published'), orderBy('date', 'desc'));
+  }, [firestore, authUser]);
   const { data: events, isLoading } = useCollection<Event>(eventsQuery);
   
   const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]);

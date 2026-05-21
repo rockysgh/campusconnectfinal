@@ -11,30 +11,44 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { formatDistanceToNow } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, updateDoc, where, query, addDoc, serverTimestamp } from "firebase/firestore";
 import { Textarea } from "@/components/ui/textarea";
 
 export default function SuperAdminDashboard() {
   const { toast } = useToast();
   const firestore = useFirestore();
+  const { user: authUser } = useUser();
   const universityId = 'university-1'; // Hardcoded for now
 
-  const activeUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Active')), [firestore]);
+  const activeUsersQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, 'users'), where('status', '==', 'Active'));
+  }, [firestore, authUser]);
   const { data: activeUsers } = useCollection<User>(activeUsersQuery);
 
-  const pendingUsersQuery = useMemoFirebase(() => query(collection(firestore, 'users'), where('status', '==', 'Pending')), [firestore]);
+  const pendingUsersQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, 'users'), where('status', '==', 'Pending'));
+  }, [firestore, authUser]);
   const { data: pendingUsers } = useCollection<User>(pendingUsersQuery);
   
-  const openTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`), where('status', '==', 'Open')), [firestore, universityId]);
+  const openTicketsQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, `universities/${universityId}/tickets`), where('status', '==', 'Open'));
+  }, [firestore, universityId, authUser]);
   const { data: openTickets } = useCollection<Ticket>(openTicketsQuery);
 
-  const recentTicketsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/tickets`)), [firestore, universityId]);
+  const recentTicketsQuery = useMemoFirebase(() => {
+    if (!authUser) return null;
+    return query(collection(firestore, `universities/${universityId}/tickets`));
+  }, [firestore, universityId, authUser]);
   const { data: recentTickets } = useCollection<Ticket>(recentTicketsQuery);
 
   const [alertContent, setAlertContent] = useState('');
 
   const handleApproval = async (userId: string, userName: string, isApproved: boolean) => {
+    if (!authUser) return;
     const userDocRef = doc(firestore, 'users', userId);
     try {
       await updateDoc(userDocRef, { status: isApproved ? 'Active' : 'Denied' });
@@ -49,6 +63,7 @@ export default function SuperAdminDashboard() {
   }
 
   const handleSendAlert = async () => {
+    if (!authUser) return;
     if (!alertContent.trim()) {
         toast({ title: "Alert is empty", description: "Please write a message for the alert.", variant: "destructive"});
         return;
