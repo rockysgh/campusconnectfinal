@@ -11,19 +11,22 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Building2, MapPin, Briefcase, PlusCircle } from "lucide-react";
+import { Building2, MapPin, Briefcase, PlusCircle, CheckCircle2 } from "lucide-react";
 import { type Placement } from "@/lib/placeholder-data";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatDistanceToNow } from "date-fns";
 import { ClientOnly } from "@/components/ClientOnly";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, useUser, useDoc } from "@/firebase";
+import { collection, query, orderBy, doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { useToast } from "@/hooks/use-toast";
 
 export default function PlacementsPage() {
+    const { toast } = useToast();
     const firestore = useFirestore();
-    const universityId = 'university-1'; // Hardcoded for now
+    const { user } = useUser();
+    const universityId = 'university-1'; 
     
     const placementsQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/placements`), orderBy("postedDate", "desc")), [firestore, universityId]);
     const { data: jobs, isLoading } = useCollection<Placement>(placementsQuery);
@@ -37,6 +40,27 @@ export default function PlacementsPage() {
 
     const canManage = userRole === 'Placement Officer' || userRole === 'Admin';
 
+    const handleApply = async (jobId: string, jobTitle: string) => {
+        if (!user) {
+            toast({ title: "Login Required", description: "Please sign in to apply for jobs.", variant: "destructive" });
+            return;
+        }
+
+        try {
+            const applicationRef = doc(firestore, `universities/${universityId}/placements/${jobId}/applications`, user.uid);
+            await setDoc(applicationRef, {
+                userId: user.uid,
+                userName: user.displayName || "Student",
+                userEmail: user.email,
+                placementId: jobId,
+                appliedDate: serverTimestamp(),
+                status: "Applied"
+            });
+            toast({ title: "Application Sent", description: `You have successfully applied for ${jobTitle}.` });
+        } catch (error: any) {
+            toast({ title: "Error", description: error.message, variant: "destructive" });
+        }
+    };
 
   return (
     <div className="flex min-h-screen w-full flex-col">
@@ -51,7 +75,7 @@ export default function PlacementsPage() {
                 <Button size="lg" asChild>
                     <Link href="/placement-officer-dashboard">
                         <PlusCircle className="mr-2 h-5 w-5" />
-                        Add New Job
+                        Manage Postings
                     </Link>
                 </Button>
             )}
@@ -90,7 +114,7 @@ export default function PlacementsPage() {
                                     </ClientOnly>
                                 </TableCell>
                                 <TableCell className="text-right">
-                                    <Button size="sm">
+                                    <Button size="sm" onClick={() => handleApply(job.id!, job.title)}>
                                         <Briefcase className="mr-2 h-4 w-4"/>
                                         Apply Now
                                     </Button>
@@ -112,4 +136,3 @@ export default function PlacementsPage() {
     </div>
   );
 }
-

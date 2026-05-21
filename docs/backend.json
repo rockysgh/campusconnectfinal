@@ -140,6 +140,21 @@
         "date": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "userName", "rating", "date"]
+    },
+    "JobApplication": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Job Application",
+      "type": "object",
+      "description": "Represents a student's application for a placement or internship.",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string", "format": "email" },
+        "placementId": { "type": "string" },
+        "appliedDate": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["Applied", "Shortlisted", "Rejected", "Offered"] }
+      },
+      "required": ["userId", "userName", "userEmail", "placementId", "appliedDate", "status"]
     }
   },
   "auth": {
@@ -286,6 +301,30 @@
             {
               "name": "placementId",
               "description": "The unique identifier of the placement opportunity."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/universities/{universityId}/placements/{placementId}/applications/{applicationId}",
+        "definition": {
+          "entityName": "JobApplication",
+          "schema": {
+            "$ref": "#/backend/entities/JobApplication"
+          },
+          "description": "Stores student applications for a specific job placement.",
+          "params": [
+            {
+              "name": "universityId",
+              "description": "The unique identifier of the university."
+            },
+            {
+              "name": "placementId",
+              "description": "The unique identifier of the placement."
+            },
+            {
+              "name": "applicationId",
+              "description": "The unique identifier of the application (often the user's ID)."
             }
           ]
         }

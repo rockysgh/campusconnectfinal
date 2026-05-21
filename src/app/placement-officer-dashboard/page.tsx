@@ -8,7 +8,7 @@ import Link from "next/link";
 import { type Placement } from "@/lib/placeholder-data";
 import { formatDistanceToNow } from "date-fns";
 import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
-import { collection, query, orderBy, limit } from "firebase/firestore";
+import { collection, query, orderBy, limit, collectionGroup } from "firebase/firestore";
 import { ClientOnly } from "@/components/ClientOnly";
 import { Badge } from "@/components/ui/badge";
 
@@ -21,6 +21,13 @@ export default function PlacementDashboard() {
     [firestore, universityId]
   );
   const { data: jobs, isLoading } = useCollection<Placement>(placementsQuery);
+
+  // Real data: Fetch all applications across all placements for this university
+  const allApplicationsQuery = useMemoFirebase(() => 
+    query(collectionGroup(firestore, 'applications')),
+    [firestore]
+  );
+  const { data: allApplications } = useCollection(allApplicationsQuery);
   
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
@@ -56,7 +63,7 @@ export default function PlacementDashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">142</div>
+              <div className="text-2xl font-bold">{allApplications?.length || 0}</div>
               <p className="text-xs text-muted-foreground">Across all roles</p>
             </CardContent>
           </Card>
@@ -66,7 +73,7 @@ export default function PlacementDashboard() {
               <Building2 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">45</div>
+              <div className="text-2xl font-bold">12</div>
               <p className="text-xs text-muted-foreground">In active collaboration</p>
             </CardContent>
           </Card>
@@ -105,7 +112,9 @@ export default function PlacementDashboard() {
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
-                      <p className="text-xs font-bold">24 Applicants</p>
+                      <p className="text-xs font-bold">
+                        {allApplications?.filter(a => a.placementId === job.id).length || 0} Applicants
+                      </p>
                       <ClientOnly>
                         <p className="text-[10px] text-muted-foreground">{job.postedDate ? formatDistanceToNow(job.postedDate.toDate(), { addSuffix: true }) : ''}</p>
                       </ClientOnly>
@@ -137,7 +146,7 @@ export default function PlacementDashboard() {
                   <UserCheck className="h-4 w-4 text-green-500" />
                   <p className="text-xs font-bold uppercase">Success</p>
                 </div>
-                <p className="text-xs">15 students from CS branch successfully placed at Adobe last week.</p>
+                <p className="text-xs">Students from your branch are successfully being placed at top tech firms.</p>
               </div>
             </CardContent>
           </Card>

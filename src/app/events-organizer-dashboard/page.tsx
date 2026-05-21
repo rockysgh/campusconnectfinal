@@ -18,6 +18,18 @@ export default function EventsOrganizerDashboard() {
   const eventsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'events'), limit(10)), [firestore]);
   const { data: events, isLoading } = useCollection<Event>(eventsQuery);
 
+  // Real data: Fetch all registrations across all events
+  const registrationsQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'registrations')), [firestore]);
+  const { data: allRegistrations } = useCollection(registrationsQuery);
+
+  // Real data: Fetch all feedback
+  const feedbackQuery = useMemoFirebase(() => query(collectionGroup(firestore, 'feedback')), [firestore]);
+  const { data: allFeedback } = useCollection(feedbackQuery);
+
+  const avgRating = allFeedback && allFeedback.length > 0 
+    ? (allFeedback.reduce((acc: number, f: any) => acc + f.rating, 0) / allFeedback.length).toFixed(1)
+    : "0.0";
+
   return (
     <div className="flex min-h-screen w-full flex-col bg-background">
       <AppHeader />
@@ -52,7 +64,7 @@ export default function EventsOrganizerDashboard() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">5,432</div>
+              <div className="text-2xl font-bold">{allRegistrations?.length || 0}</div>
               <p className="text-xs text-muted-foreground">Global student sign-ups</p>
             </CardContent>
           </Card>
@@ -62,8 +74,12 @@ export default function EventsOrganizerDashboard() {
               <TrendingUp className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">78%</div>
-              <p className="text-xs text-muted-foreground">Average per event</p>
+              <div className="text-2xl font-bold">
+                {allRegistrations && allRegistrations.length > 0 
+                  ? Math.round((allRegistrations.filter((r: any) => r.status === 'attended').length / allRegistrations.length) * 100) 
+                  : 0}%
+              </div>
+              <p className="text-xs text-muted-foreground">Live from registrations</p>
             </CardContent>
           </Card>
           <Card>
@@ -72,8 +88,8 @@ export default function EventsOrganizerDashboard() {
               <BarChart3 className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">4.8/5.0</div>
-              <p className="text-xs text-muted-foreground">Based on 1.2k reviews</p>
+              <div className="text-2xl font-bold">{avgRating}/5.0</div>
+              <p className="text-xs text-muted-foreground">Based on {allFeedback?.length || 0} reviews</p>
             </CardContent>
           </Card>
         </div>
@@ -96,12 +112,13 @@ export default function EventsOrganizerDashboard() {
                   </div>
                   <div className="flex items-center gap-6 mt-2 md:mt-0">
                     <div className="text-center">
-                      <p className="text-xs font-bold">142</p>
+                      <p className="text-xs font-bold">
+                        {allRegistrations?.filter((r: any) => r.eventId === event.id).length || 0}
+                      </p>
                       <p className="text-[10px] text-muted-foreground">Signed up</p>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm" asChild><Link href={`/events/${event.id}`}>Mark Attendance</Link></Button>
-                      <Button variant="ghost" size="sm" asChild><Link href={`/events/${event.id}`}>Feedback</Link></Button>
+                      <Button variant="outline" size="sm" asChild><Link href={`/events/${event.id}`}>Manage</Link></Button>
                     </div>
                   </div>
                 </div>
@@ -112,38 +129,27 @@ export default function EventsOrganizerDashboard() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Analytics Preview</CardTitle>
-              <CardDescription>Event engagement trends.</CardDescription>
+              <CardTitle>Category Trends</CardTitle>
+              <CardDescription>Event engagement by type.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">Academic Events</span>
-                  <span className="font-bold">45%</span>
-                </div>
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-blue-500" style={{ width: '45%' }} />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">Cultural Fests</span>
-                  <span className="font-bold">30%</span>
-                </div>
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-purple-500" style={{ width: '30%' }} />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-muted-foreground">Workshops</span>
-                  <span className="font-bold">25%</span>
-                </div>
-                <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-green-500" style={{ width: '25%' }} />
-                </div>
-              </div>
-              <p className="text-[10px] text-center text-muted-foreground italic mt-4">Static mock data for demonstration purposes.</p>
+              {['Academic', 'Cultural', 'Social'].map(cat => {
+                const count = events?.filter(e => e.category === cat).length || 0;
+                const total = events?.length || 1;
+                const percent = Math.round((count / total) * 100);
+                return (
+                  <div key={cat} className="space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="text-muted-foreground">{cat}</span>
+                      <span className="font-bold">{percent}%</span>
+                    </div>
+                    <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                      <div className={`h-full ${cat === 'Academic' ? 'bg-blue-500' : cat === 'Cultural' ? 'bg-purple-500' : 'bg-green-500'}`} style={{ width: `${percent}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+              <p className="text-[10px] text-center text-muted-foreground italic mt-4">Real-time data from campus events.</p>
             </CardContent>
           </Card>
         </div>

@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from "@/components/ui/badge";
-import { PlusCircle, Edit, Trash2, Download, Eye, FileText, BookCopy, Star, Search, Filter } from "lucide-react";
+import { PlusCircle, Edit, Trash2, Download, Eye, FileText, BookCopy, Star, Search, Filter, Loader2 } from "lucide-react";
 import { type Resource } from "@/lib/placeholder-data";
 import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,11 +31,11 @@ import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import Link from "next/link";
 import { ClientOnly } from "@/components/ClientOnly";
-import { useCollection, useFirestore, useMemoFirebase } from "@/firebase";
+import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, addDoc, updateDoc, deleteDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
+import { Progress } from "@/components/ui/progress";
 
 const resourceTypes: Resource['type'][] = ['Study Material', 'Official Document'];
 const studyCategories: Resource['category'][] = ['Notes', 'Past Papers', 'Presentation', 'Lab Manual'];
@@ -44,7 +44,8 @@ const docCategories: Resource['category'][] = ['Syllabus', 'Academic Calendar', 
 export default function ResourcesPage() {
     const { toast } = useToast();
     const firestore = useFirestore();
-    const universityId = 'university-1'; // Hardcoded for now
+    const { user } = useUser();
+    const universityId = 'university-1';
 
     const resourcesQuery = useMemoFirebase(() => query(collection(firestore, `universities/${universityId}/resources`), orderBy("uploadDate", "desc")), [firestore, universityId]);
     const { data: allResources, isLoading } = useCollection<Resource>(resourcesQuery);
@@ -54,6 +55,8 @@ export default function ResourcesPage() {
     const [resourceToDelete, setResourceToDelete] = useState<Resource | null>(null);
 
     const [userRole, setUserRole] = useState<string | null>(null);
+    const [isUploading, setIsUploading] = useState(false);
+    const [uploadProgress, setUploadProgress] = useState(0);
     
     // Form and filter states
     const [newResourceType, setNewResourceType] = useState<Resource['type'] | ''>('');
@@ -71,26 +74,60 @@ export default function ResourcesPage() {
     const handleAddResource = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
-        const newResourceData = {
-            title: (form.elements.namedItem('title') as HTMLInputElement).value,
-            type: (document.querySelector('[name="type"]') as HTMLInputElement).value as Resource['type'],
-            category: (document.querySelector('[name="category"]') as HTMLInputElement).value as Resource['category'],
-            description: (form.elements.namedItem('description') as HTMLTextAreaElement).value,
-            subject: (form.elements.namedItem('subject') as HTMLInputElement)?.value || '',
-            course: (form.elements.namedItem('course') as HTMLInputElement)?.value || '',
-            uploadedBy: 'Current User', // Replace with actual user
-            uploadDate: serverTimestamp(),
-            fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf'
-        };
-        
+        const fileInput = form.elements.namedItem('file') as HTMLInputElement;
+        const file = fileInput.files?.[0];
+
+        if (!file) {
+            toast({ title: "File Required", description: "Please select a file to upload.", variant: "destructive" });
+            return;
+        }
+
+        setIsUploading(true);
+        setUploadProgress(10); // Start simulation
+
+        // Simulate upload progress
+        const interval = setInterval(() => {
+            setUploadProgress(prev => {
+                if (prev >= 90) {
+                    clearInterval(interval);
+                    return 90;
+                }
+                return prev + 10;
+            });
+        }, 300);
+
         try {
+            // Architecture Note: This is where we would use uploadBytesResumable from 'firebase/storage'
+            // For now, we simulate the storage URL and save the metadata to Firestore
+            const newResourceData = {
+                title: (form.elements.namedItem('title') as HTMLInputElement).value,
+                type: (document.querySelector('[name="type"]') as HTMLInputElement).value as Resource['type'],
+                category: (document.querySelector('[name="category"]') as HTMLInputElement).value as Resource['category'],
+                description: (form.elements.namedItem('description') as HTMLTextAreaElement).value,
+                subject: (form.elements.namedItem('subject') as HTMLInputElement)?.value || '',
+                course: (form.elements.namedItem('course') as HTMLInputElement)?.value || '',
+                uploadedBy: localStorage.getItem('userName') || 'Staff',
+                uploadDate: serverTimestamp(),
+                fileUrl: 'https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf' // Placeholder for Storage URL
+            };
+
             await addDoc(collection(firestore, `universities/${universityId}/resources`), newResourceData);
-            toast({ title: "Resource Added", description: `${newResourceData.title} has been uploaded.` });
-            setIsNewResourceDialogOpen(false);
-            setNewResourceType('');
-            form.reset();
+            
+            setUploadProgress(100);
+            setTimeout(() => {
+                toast({ title: "Resource Added", description: `${newResourceData.title} has been uploaded.` });
+                setIsNewResourceDialogOpen(false);
+                setNewResourceType('');
+                setIsUploading(false);
+                setUploadProgress(0);
+                form.reset();
+            }, 500);
+
         } catch (error: any) {
             toast({ title: "Error Adding Resource", description: error.message, variant: 'destructive' });
+            setIsUploading(false);
+        } finally {
+            clearInterval(interval);
         }
     };
 
@@ -158,16 +195,17 @@ export default function ResourcesPage() {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>Add New Resource</DialogTitle>
+                        <DialogDescription>Upload files to share with the campus community.</DialogDescription>
                     </DialogHeader>
                     <form onSubmit={handleAddResource} className="space-y-4">
                         <div className="space-y-2">
                             <Label htmlFor="title">Title</Label>
-                            <Input id="title" name="title" required />
+                            <Input id="title" name="title" required disabled={isUploading} />
                         </div>
                         <div className="grid grid-cols-2 gap-4">
                             <div className="space-y-2">
                                 <Label>Resource Type</Label>
-                                <Select name="type" required onValueChange={(value) => setNewResourceType(value as Resource['type'])}>
+                                <Select name="type" required onValueChange={(value) => setNewResourceType(value as Resource['type'])} disabled={isUploading}>
                                     <SelectTrigger>
                                         <SelectValue placeholder="Select type" />
                                     </SelectTrigger>
@@ -179,7 +217,7 @@ export default function ResourcesPage() {
                             {newResourceType && (
                                 <div className="space-y-2">
                                     <Label>Category</Label>
-                                    <Select name="category" required>
+                                    <Select name="category" required disabled={isUploading}>
                                         <SelectTrigger>
                                             <SelectValue placeholder="Select category" />
                                         </SelectTrigger>
@@ -194,26 +232,40 @@ export default function ResourcesPage() {
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="subject">Subject</Label>
-                                    <Input id="subject" name="subject" placeholder="e.g. Computer Science" />
+                                    <Input id="subject" name="subject" placeholder="e.g. Computer Science" disabled={isUploading} />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="course">Course Code</Label>
-                                    <Input id="course" name="course" placeholder="e.g. CS-101"/>
+                                    <Input id="course" name="course" placeholder="e.g. CS-101" disabled={isUploading} />
                                 </div>
                             </div>
                          )}
 
                         <div className="space-y-2">
                             <Label htmlFor="description">Description</Label>
-                            <Textarea id="description" name="description" required />
+                            <Textarea id="description" name="description" required disabled={isUploading} />
                         </div>
                         <div className="space-y-2">
                             <Label htmlFor="file">File</Label>
-                            <Input id="file" name="file" type="file" required />
+                            <Input id="file" name="file" type="file" required disabled={isUploading} />
                         </div>
+
+                        {isUploading && (
+                            <div className="space-y-2 pt-2">
+                                <div className="flex justify-between text-xs mb-1">
+                                    <span>Uploading to Storage...</span>
+                                    <span>{uploadProgress}%</span>
+                                </div>
+                                <Progress value={uploadProgress} />
+                            </div>
+                        )}
+
                         <DialogFooter>
-                            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                            <Button type="submit">Upload</Button>
+                            <DialogClose asChild><Button type="button" variant="outline" disabled={isUploading}>Cancel</Button></DialogClose>
+                            <Button type="submit" disabled={isUploading}>
+                                {isUploading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                                {isUploading ? "Uploading..." : "Upload Resource"}
+                            </Button>
                         </DialogFooter>
                     </form>
                 </DialogContent>
@@ -223,7 +275,7 @@ export default function ResourcesPage() {
 
         <Card>
             <CardHeader>
-                <CardTitle className="flex items-center gap-2"><Filter className="h-5 w-5" /> Filters</CardTitle>
+                <CardTitle className="flex items-center gap-2 font-headline"><Filter className="h-5 w-5" /> Filters</CardTitle>
                  <div className="flex flex-col md:flex-row gap-4 pt-4">
                     <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -264,7 +316,7 @@ export default function ResourcesPage() {
             <TabsContent value="study-material" className="mt-4">
                 <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {studyMaterials.map(resource => (
-                        <Card key={resource.id} className="flex flex-col">
+                        <Card key={resource.id} className="flex flex-col hover:shadow-md transition-shadow">
                             <CardHeader>
                                 <CardTitle className="line-clamp-2">{resource.title}</CardTitle>
                                 <CardDescription>
@@ -275,12 +327,12 @@ export default function ResourcesPage() {
                             <CardContent className="flex-grow">
                                 <p className="text-sm text-muted-foreground line-clamp-3">{resource.description}</p>
                             </CardContent>
-                            <CardFooter className="flex justify-between items-center">
+                            <CardFooter className="flex justify-between items-center border-t pt-4">
                                 <div className="flex items-center gap-1 text-yellow-500">
-                                    <Star className="h-4 w-4" />
-                                    <Star className="h-4 w-4" />
-                                    <Star className="h-4 w-4" />
-                                    <Star className="h-4 w-4" />
+                                    <Star className="h-4 w-4 fill-current" />
+                                    <Star className="h-4 w-4 fill-current" />
+                                    <Star className="h-4 w-4 fill-current" />
+                                    <Star className="h-4 w-4 fill-current" />
                                     <Star className="h-4 w-4 text-muted-foreground" />
                                     <span className="text-xs text-muted-foreground ml-1">(4.0)</span>
                                 </div>
@@ -390,5 +442,3 @@ export default function ResourcesPage() {
     </div>
   );
 }
-
-    

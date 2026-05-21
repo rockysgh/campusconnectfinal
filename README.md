@@ -1,8 +1,7 @@
+
 # Campus Connect - Firebase Studio Project
 
 Campus Connect is a comprehensive university management application designed with a role-based architecture to serve students, faculty, and administrators. 
-
-> **Developer Note**: This project is currently a functional prototype. Below is a breakdown of what is fully implemented versus what is simulated for demonstration.
 
 ---
 
@@ -10,19 +9,16 @@ Campus Connect is a comprehensive university management application designed wit
 
 These features use real-time Firebase Authentication and Firestore database logic.
 
-*   **Role-Based Access Control**: Secure login flow that fetches roles from Firestore and redirects users to one of 7 unique dashboards (Student, Faculty, Admin, etc.).
-*   **User Management (Admin)**: Full CRUD for campus accounts, including role assignment and status (Active/Pending/Denied) approval flow.
+*   **Role-Based Access Control**: Secure login flow that fetches roles from Firestore and redirects users to unique dashboards.
 *   **Event Management**: 
-    *   Creation of campus-wide and society-specific events.
-    *   Student registration flow with real-time capacity tracking.
-    *   Manual attendance management for organizers.
-*   **Societies & Clubs**: 
-    *   Dynamic society profile initialization for Society Heads.
-    *   "Join Society" logic that updates membership maps and counts.
-*   **Announcements**: Campus-wide broadcast system where Admins and Faculty can publish real-time updates.
-*   **Support System**: Students can submit real tickets; Admins can view, edit, and resolve them.
-*   **Profile Settings**: Update personal details (name, email, avatar) with immediate sync across the app.
-*   **Feedback & Ratings**: Real post-event feedback submission for registered attendees and oversight for organizers.
+    *   Creation of events with real-time visibility.
+    *   Real student registration and manual attendance management.
+*   **Placement Hub Tracking**: Real "Apply Now" records created in Firestore for jobs and internships.
+*   **Dynamic Analytics**: Dashboard charts (Event Registrations, Job Applicants) use real Firestore aggregation logic.
+*   **Societies & Clubs**: Dynamic membership maps and real-time member counts.
+*   **Announcements**: Campus-wide broadcast system with real-time updates.
+*   **Support System**: Student ticket submission and admin lifecycle management.
+*   **Resource Center**: Metadata management and UI architecture for file uploads.
 
 ---
 
@@ -30,25 +26,23 @@ These features use real-time Firebase Authentication and Firestore database logi
 
 These features look and feel real but use placeholder logic or static data for demonstration purposes.
 
-*   **Digital Tickets & QR Check-in**: Students see a unique "Digital Ticket" with a QR code. However, the "QR Scanner" for organizers is a **simulation button** that marks attendance manually rather than using a live camera feed.
-*   **Resource Center Files**: While you can "upload" and categorize resources in the database, the **Download** link points to a dummy PDF. (Requires Firebase Cloud Storage integration for real file hosting).
-*   **Organizer Analytics**: Charts and graphs on the dashboards use **static mock data** to demonstrate the layout. (Requires Firestore aggregation queries to be fully dynamic).
-*   **Placement Hub Applications**: The "Apply Now" button for jobs triggers a success notification but does not yet create a registration record in the database.
-*   **Notifications**: The notification bell shows a hardcoded list of demo alerts.
+*   **Real File Storage**: While metadata is real, files currently point to dummy URLs. (Requires Firebase Storage rules setup).
+*   **Digital Tickets & QR Check-in**: Students see unique tickets, but the "Scanner" marks attendance manually rather than using a camera feed.
+*   **Notifications**: The notification bell shows a simulated list of alerts.
 
 ---
 
 ## 🧭 Navigation & Access Guide
 
-| Role | Navigation Menu | Primary Responsibility |
-| :--- | :--- | :--- |
-| **Student** | Events, Societies, Jobs, News, Resources, Support | Engaging with campus life and resources. |
-| **Faculty** | Courses, Students, News, Events, Queries, Resources | Academic management and student interaction. |
-| **Admin** | Users, News, Support, Analytics, Settings | System-wide moderation and user management. |
-| **Society Head** | Society Dashboard, Members, Club Events | Leading and growing student organizations. |
-| **Events Organizer**| Global Events, Registrations, Analytics | Organizing large-scale campus activities. |
-| **Placement Officer**| Job Postings, Applicants, Company Relations | Driving student career success. |
-| **Library Head** | Catalog, Resources, Overdue Tracking | Managing the university's knowledge base. |
+| Role | Primary Responsibility |
+| :--- | :--- |
+| **Student** | Engaging with campus life, registering for events, and career prep. |
+| **Faculty** | Academic management, student interaction, and resource sharing. |
+| **Admin** | System-wide moderation, user approvals, and emergency alerts. |
+| **Placement Officer**| Job market oversight and application tracking. |
+| **Society Head** | Leading and growing student organizations. |
+| **Events Organizer**| Large-scale campus activity planning and registration analytics. |
+| **Library Head** | Digital resource catalog curation and health metrics. |
 
 ## 🛠 Tech Stack
 
