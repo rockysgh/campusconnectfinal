@@ -1,4 +1,3 @@
-
 'use client';
 
 import { AppHeader } from '@/components/layout/header';
@@ -106,6 +105,20 @@ export default function ProfilePage() {
         }
     }
 
+    const getDashboardLink = () => {
+        if (!userRole) return '/dashboard';
+        switch(userRole) {
+            case 'Admin': return '/admin-dashboard';
+            case 'SuperAdmin': return '/super-admin-dashboard';
+            case 'Faculty': return '/faculty-dashboard';
+            case 'Placement Officer': return '/placement-officer-dashboard';
+            case 'Society Head': return '/society-head-dashboard';
+            case 'Events Organizer': return '/events-organizer-dashboard';
+            case 'Library Head': return '/library-head-dashboard';
+            default: return '/dashboard';
+        }
+    }
+
     const isSocietyHead = userRole === 'Society Head';
     const isFaculty = userRole === 'Faculty';
 
@@ -115,7 +128,7 @@ export default function ProfilePage() {
       <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background overflow-auto">
           <div className="flex items-center gap-4 mb-4">
             <Button variant="outline" size="icon" className="h-8 w-8" asChild>
-              <Link href="/dashboard">
+              <Link href={getDashboardLink()}>
                 <ArrowLeft className="h-4 w-4" />
                 <span className="sr-only">Back to Dashboard</span>
               </Link>

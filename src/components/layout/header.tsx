@@ -55,6 +55,25 @@ export function AppHeader() {
     }
   }
 
+  const getProfileLink = () => {
+    if (!profile) return '/profile';
+    switch(profile.role) {
+        case 'SuperAdmin': return '/super-admin-dashboard/profile';
+        case 'Admin': return '/admin-dashboard/profile';
+        default: return '/profile';
+    }
+  }
+
+  const getSupportLink = () => {
+    if (!profile) return '/support';
+    switch(profile.role) {
+        case 'SuperAdmin': return '/super-admin-dashboard/support';
+        case 'Admin': return '/admin-dashboard/support';
+        case 'Faculty': return '/faculty/support';
+        default: return '/support';
+    }
+  }
+
   const getNav = () => {
     const role = profile?.role;
     switch (role) {
@@ -133,8 +152,8 @@ export function AppHeader() {
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>{displayName}</DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
-            <DropdownMenuItem asChild><Link href="/support">Support</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={getProfileLink()}>Profile</Link></DropdownMenuItem>
+            <DropdownMenuItem asChild><Link href={getSupportLink()}>Support</Link></DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={handleLogout}>Logout</DropdownMenuItem>
           </DropdownMenuContent>
