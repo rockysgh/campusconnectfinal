@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Chrome, AlertCircle } from 'lucide-react';
+import { ArrowLeft, Chrome, AlertCircle, HelpCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -32,6 +32,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [suggestedDomain, setSuggestedDomain] = useState<string | null>(null);
 
   const handleRoleRedirect = (role: User['role']) => {
     switch (role) {
@@ -51,6 +52,7 @@ export default function LoginPage() {
     if (isLoading) return;
     setIsLoading(true);
     setAuthError(null);
+    setSuggestedDomain(null);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -85,7 +87,11 @@ export default function LoginPage() {
         
         if (error.code === 'auth/unauthorized-domain') {
             const hostname = window.location.hostname;
-            message = `AUTHORIZED DOMAIN ERROR: The domain "${hostname}" is not whitelisted in your Firebase Console. Go to Authentication > Settings > Authorized Domains and add exactly: ${hostname}`;
+            // If the user is on port 9000, the auth might actually be coming from port 6000
+            if (hostname.startsWith('9000-')) {
+                setSuggestedDomain(hostname.replace('9000-', '6000-'));
+            }
+            message = `The domain "${hostname}" is not authorized in your Firebase Console.`;
             setAuthError(message);
         }
 
@@ -103,6 +109,7 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     setAuthError(null);
+    setSuggestedDomain(null);
 
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
@@ -156,11 +163,23 @@ export default function LoginPage() {
             </CardHeader>
             <CardContent className="space-y-4">
                 {authError && (
-                    <Alert variant="destructive">
+                    <Alert variant="destructive" className="border-destructive/50 bg-destructive/5">
                         <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>Domain Not Authorized</AlertTitle>
-                        <AlertDescription className="text-xs break-all">
-                            {authError}
+                        <AlertTitle>Configuration Required</AlertTitle>
+                        <AlertDescription className="text-xs space-y-2">
+                            <p>{authError}</p>
+                            <div className="mt-2 p-2 bg-background/50 rounded border border-destructive/20">
+                                <p className="font-semibold mb-1 uppercase text-[10px]">Steps to fix:</p>
+                                <ol className="list-decimal pl-4 space-y-1">
+                                    <li>Go to Firebase Console &gt; Auth &gt; Settings</li>
+                                    <li>Add this exact domain: <code className="font-bold break-all">{window.location.hostname}</code></li>
+                                    {suggestedDomain && (
+                                        <li className="text-primary-foreground bg-primary/20 px-1 rounded">
+                                            Also try adding: <code className="font-bold break-all">{suggestedDomain}</code>
+                                        </li>
+                                    )}
+                                </ol>
+                            </div>
                         </AlertDescription>
                     </Alert>
                 )}
