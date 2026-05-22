@@ -32,7 +32,6 @@ export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    // Clear any previous session data on login page load
     localStorage.clear();
     sessionStorage.clear();
     window.dispatchEvent(new Event('storage'));
@@ -53,18 +52,20 @@ export default function LoginPage() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (isLoading) return;
     setIsLoading(true);
     const provider = new GoogleAuthProvider();
+    // Prompt for account selection to ensure a fresh session
+    provider.setCustomParameters({ prompt: 'select_account' });
+
     try {
         const result = await signInWithPopup(auth, provider);
         const user = result.user;
 
-        // Check if user exists in Firestore
         const userDocRef = doc(firestore, 'users', user.uid);
         const userDoc = await getDoc(userDocRef);
 
         if (!userDoc.exists()) {
-            // New user via Google - Create Student profile
             const newUser: Omit<User, 'id'> = {
                 name: user.displayName || 'New Student',
                 email: user.email || '',
@@ -77,7 +78,6 @@ export default function LoginPage() {
             toast({ title: "Welcome!", description: "Account created successfully with Google." });
             router.push('/dashboard');
         } else {
-            // Existing user
             const userData = userDoc.data() as User;
             if (userData.status !== 'Active') {
                 throw new Error(`Your account status is "${userData.status}". Contact support.`);
@@ -85,9 +85,17 @@ export default function LoginPage() {
             handleRoleRedirect(userData.role);
         }
     } catch (error: any) {
+        console.error("Google Auth Error:", error);
+        let message = error.message;
+        
+        // Specifically handle the authorized domains error
+        if (message.toLowerCase().includes('authorizeddomains') || message.toLowerCase().includes('iterable')) {
+            message = "Domain not authorized. Please add your current URL to 'Authorized Domains' in the Firebase Console (Auth -> Settings).";
+        }
+
         toast({
             title: "Google Auth Failed",
-            description: error.message,
+            description: message,
             variant: "destructive"
         });
     } finally {
@@ -103,7 +111,6 @@ export default function LoginPage() {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
         const loggedInUser = userCredential.user;
 
-        // Fetch user profile from Firestore
         const userDocRef = doc(firestore, 'users', loggedInUser.uid);
         const userDoc = await getDoc(userDocRef);
 

@@ -48,13 +48,15 @@ export default function SignupPage() {
   };
 
   const handleGoogleSignIn = async () => {
+    if (isLoading) return;
     setIsLoading(true);
     const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+
     try {
         const result = await signInWithPopup(auth, provider);
         const user = result.user;
 
-        // Check Firestore
         const userDocRef = doc(firestore, 'users', user.uid);
         const userDoc = await getDoc(userDocRef);
 
@@ -75,7 +77,14 @@ export default function SignupPage() {
             handleRoleRedirect(userData.role);
         }
     } catch (error: any) {
-        toast({ title: "Google Sign-In Failed", description: error.message, variant: "destructive" });
+        console.error("Google Auth Error:", error);
+        let message = error.message;
+
+        if (message.toLowerCase().includes('authorizeddomains') || message.toLowerCase().includes('iterable')) {
+            message = "Domain not authorized. Please add your current URL to 'Authorized Domains' in the Firebase Console (Auth -> Settings).";
+        }
+
+        toast({ title: "Google Sign-In Failed", description: message, variant: "destructive" });
     } finally {
         setIsLoading(false);
     }
