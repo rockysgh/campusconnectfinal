@@ -18,8 +18,8 @@ import { useState, useEffect } from 'react';
 import { type User } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { doc, getDoc } from 'firebase/firestore';
+import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -37,6 +37,63 @@ export default function LoginPage() {
     sessionStorage.clear();
     window.dispatchEvent(new Event('storage'));
   }, []);
+
+  const handleRoleRedirect = (role: User['role']) => {
+    switch (role) {
+        case 'Student': router.push('/dashboard'); break;
+        case 'Faculty': router.push('/faculty-dashboard'); break;
+        case 'Admin': router.push('/admin-dashboard'); break;
+        case 'SuperAdmin': router.push('/super-admin-dashboard'); break;
+        case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
+        case 'Society Head': router.push('/society-head-dashboard'); break;
+        case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
+        case 'Library Head': router.push('/library-head-dashboard'); break;
+        default: router.push('/dashboard'); break;
+    }
+  };
+
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    const provider = new GoogleAuthProvider();
+    try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+
+        // Check if user exists in Firestore
+        const userDocRef = doc(firestore, 'users', user.uid);
+        const userDoc = await getDoc(userDocRef);
+
+        if (!userDoc.exists()) {
+            // New user via Google - Create Student profile
+            const newUser: Omit<User, 'id'> = {
+                name: user.displayName || 'New Student',
+                email: user.email || '',
+                role: 'Student',
+                status: 'Active',
+                universityId: 'university-1',
+                avatar: user.photoURL || `https://picsum.photos/seed/${user.uid}/100/100`,
+            };
+            await setDoc(userDocRef, newUser);
+            toast({ title: "Welcome!", description: "Account created successfully with Google." });
+            router.push('/dashboard');
+        } else {
+            // Existing user
+            const userData = userDoc.data() as User;
+            if (userData.status !== 'Active') {
+                throw new Error(`Your account status is "${userData.status}". Contact support.`);
+            }
+            handleRoleRedirect(userData.role);
+        }
+    } catch (error: any) {
+        toast({
+            title: "Google Auth Failed",
+            description: error.message,
+            variant: "destructive"
+        });
+    } finally {
+        setIsLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -64,18 +121,7 @@ export default function LoginPage() {
              throw new Error("No role assigned to this account. Contact support.");
         }
 
-        // Redirect based on Firestore role
-        switch (userData.role) {
-            case 'Student': router.push('/dashboard'); break;
-            case 'Faculty': router.push('/faculty-dashboard'); break;
-            case 'Admin': router.push('/admin-dashboard'); break;
-            case 'SuperAdmin': router.push('/super-admin-dashboard'); break;
-            case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
-            case 'Society Head': router.push('/society-head-dashboard'); break;
-            case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
-            case 'Library Head': router.push('/library-head-dashboard'); break;
-            default: router.push('/dashboard'); break;
-        }
+        handleRoleRedirect(userData.role);
 
     } catch (error: any) {
         let message = error.message;
@@ -110,60 +156,61 @@ export default function LoginPage() {
                     Log in to your Campus Connect account to continue.
                 </CardDescription>
             </CardHeader>
-            <form onSubmit={handleLogin}>
             <CardContent className="space-y-4">
-                <Button variant="outline" className="w-full" type="button">
-                <Chrome className="mr-2 h-5 w-5" />
-                Sign in with Google
+                <Button variant="outline" className="w-full" type="button" onClick={handleGoogleSignIn} disabled={isLoading}>
+                    <Chrome className="mr-2 h-5 w-5" />
+                    Continue with Google
                 </Button>
                 <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-card px-2 text-muted-foreground">
-                    Or continue with
-                    </span>
-                </div>
-                </div>
-                <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
-                <Input 
-                    id="email" 
-                    name="email" 
-                    type="email" 
-                    placeholder="m@example.com" 
-                    required 
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    disabled={isLoading}
-                />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="password">Password</Label>
-                    <Input 
-                        id="password" 
-                        name="password" 
-                        type="password" 
-                        required 
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        disabled={isLoading}
-                    />
-                    <div className="text-right">
-                        <Link
-                        href="/forgot-password"
-                        className="inline-block text-sm underline"
-                        >
-                        Forgot your password?
-                        </Link>
+                    <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t" />
+                    </div>
+                    <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-card px-2 text-muted-foreground">
+                        Or continue with
+                        </span>
                     </div>
                 </div>
+                <form onSubmit={handleLogin} className="space-y-4">
+                    <div className="space-y-2">
+                        <Label htmlFor="email">Email</Label>
+                        <Input 
+                            id="email" 
+                            name="email" 
+                            type="email" 
+                            placeholder="m@example.com" 
+                            required 
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            disabled={isLoading}
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="password">Password</Label>
+                        <Input 
+                            id="password" 
+                            name="password" 
+                            type="password" 
+                            required 
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            disabled={isLoading}
+                        />
+                        <div className="text-right">
+                            <Link
+                            href="/forgot-password"
+                            className="inline-block text-sm underline"
+                            >
+                            Forgot your password?
+                            </Link>
+                        </div>
+                    </div>
+                    <Button className="w-full" type="submit" disabled={isLoading}>
+                        {isLoading ? 'Logging In...' : 'Log In'}
+                    </Button>
+                </form>
             </CardContent>
             <CardFooter className="flex flex-col gap-4">
-                <Button className="w-full" type="submit" disabled={isLoading}>
-                    {isLoading ? 'Logging In...' : 'Log In'}
-                </Button>
                 <div className="text-center text-sm text-muted-foreground">
                 Don&apos;t have an account?{' '}
                 <Link href="/signup" className="underline text-primary">
@@ -171,7 +218,6 @@ export default function LoginPage() {
                 </Link>
                 </div>
             </CardFooter>
-            </form>
         </Card>
     </div>
   );
