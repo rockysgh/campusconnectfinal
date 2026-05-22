@@ -1,3 +1,4 @@
+
 'use client';
 import { Bell, Menu, Package2, CalendarCheck } from 'lucide-react';
 import Link from 'next/link';
@@ -9,7 +10,6 @@ import { useRouter } from 'next/navigation';
 import { ThemeToggle } from '../theme-toggle';
 import { Nav as StudentNav, MobileNav as StudentMobileNav } from '@/app/dashboard/components/nav';
 import { AdminNav, AdminMobileNav } from '@/app/admin-dashboard/components/admin-nav';
-import { SuperAdminNav, SuperAdminMobileNav } from '@/app/super-admin-dashboard/components/super-admin-nav';
 import { FacultyNav, FacultyMobileNav } from '@/app/faculty-dashboard/components/faculty-nav';
 import { PlacementNav, PlacementMobileNav } from '@/app/placement-officer-dashboard/components/placement-nav';
 import { SocietyNav, SocietyMobileNav } from '@/app/society-head-dashboard/components/society-nav';
@@ -44,7 +44,6 @@ export function AppHeader() {
     if (!profile) return '/dashboard';
     switch(profile.role) {
         case 'Admin': return '/admin-dashboard';
-        case 'SuperAdmin': return '/super-admin-dashboard';
         case 'Faculty': return '/faculty-dashboard';
         case 'Placement Officer': return '/placement-officer-dashboard';
         case 'Society Head': return '/society-head-dashboard';
@@ -57,7 +56,6 @@ export function AppHeader() {
   const getProfileLink = () => {
     if (!profile) return '/profile';
     switch(profile.role) {
-        case 'SuperAdmin': return '/super-admin-dashboard/profile';
         case 'Admin': return '/admin-dashboard/profile';
         default: return '/profile';
     }
@@ -66,7 +64,6 @@ export function AppHeader() {
   const getSupportLink = () => {
     if (!profile) return '/support';
     switch(profile.role) {
-        case 'SuperAdmin': return '/super-admin-dashboard/support';
         case 'Admin': return '/admin-dashboard/support';
         case 'Faculty': return '/faculty/support';
         default: return '/support';
@@ -76,7 +73,6 @@ export function AppHeader() {
   const getNav = () => {
     const role = profile?.role;
     switch (role) {
-      case 'SuperAdmin': return { Nav: SuperAdminNav, MobileNav: SuperAdminMobileNav };
       case 'Admin': return { Nav: AdminNav, MobileNav: AdminMobileNav };
       case 'Faculty': return { Nav: FacultyNav, MobileNav: FacultyMobileNav };
       case 'Placement Officer': return { Nav: PlacementNav, MobileNav: PlacementMobileNav };

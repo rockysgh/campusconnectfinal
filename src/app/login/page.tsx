@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Chrome, AlertCircle, HelpCircle } from 'lucide-react';
+import { ArrowLeft, Chrome, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -39,7 +40,6 @@ export default function LoginPage() {
         case 'Student': router.push('/dashboard'); break;
         case 'Faculty': router.push('/faculty-dashboard'); break;
         case 'Admin': router.push('/admin-dashboard'); break;
-        case 'SuperAdmin': router.push('/super-admin-dashboard'); break;
         case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
         case 'Society Head': router.push('/society-head-dashboard'); break;
         case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
@@ -87,11 +87,10 @@ export default function LoginPage() {
         
         if (error.code === 'auth/unauthorized-domain') {
             const hostname = window.location.hostname;
-            // If the user is on port 9000, the auth might actually be coming from port 6000
             if (hostname.startsWith('9000-')) {
                 setSuggestedDomain(hostname.replace('9000-', '6000-'));
             }
-            message = `The domain "${hostname}" is not authorized in your Firebase Console.`;
+            message = `The domain "${hostname}" is not authorized.`;
             setAuthError(message);
         }
 
@@ -109,7 +108,6 @@ export default function LoginPage() {
     e.preventDefault();
     setIsLoading(true);
     setAuthError(null);
-    setSuggestedDomain(null);
 
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
@@ -119,13 +117,13 @@ export default function LoginPage() {
         const userDoc = await getDoc(userDocRef);
 
         if (!userDoc.exists()) {
-            throw new Error("User profile not found. Please sign up first.");
+            throw new Error("User profile not found.");
         }
 
         const userData = userDoc.data() as User;
 
         if (userData.status !== 'Active') {
-            throw new Error(`Your account is currently ${userData.status}. Please contact an administrator.`);
+            throw new Error(`Your account is currently ${userData.status}.`);
         }
 
         handleRoleRedirect(userData.role);
@@ -133,7 +131,7 @@ export default function LoginPage() {
     } catch (error: any) {
         let message = error.message;
         if (error.code === 'auth/invalid-credential') {
-            message = "Invalid email or password. Please try again.";
+            message = "Invalid email or password.";
         }
         
         toast({
@@ -169,13 +167,13 @@ export default function LoginPage() {
                         <AlertDescription className="text-xs space-y-2">
                             <p>{authError}</p>
                             <div className="mt-2 p-2 bg-background/50 rounded border border-destructive/20">
-                                <p className="font-semibold mb-1 uppercase text-[10px]">Steps to fix:</p>
+                                <p className="font-semibold mb-1 uppercase text-[10px]">Fix Steps:</p>
                                 <ol className="list-decimal pl-4 space-y-1">
-                                    <li>Go to Firebase Console &gt; Auth &gt; Settings</li>
-                                    <li>Add this exact domain: <code className="font-bold break-all">{window.location.hostname}</code></li>
+                                    <li>Open Firebase Console &gt; Auth &gt; Settings</li>
+                                    <li>Authorize: <code className="font-bold break-all">{window.location.hostname}</code></li>
                                     {suggestedDomain && (
                                         <li className="text-primary-foreground bg-primary/20 px-1 rounded">
-                                            Also try adding: <code className="font-bold break-all">{suggestedDomain}</code>
+                                            Or: <code className="font-bold break-all">{suggestedDomain}</code>
                                         </li>
                                     )}
                                 </ol>

@@ -22,7 +22,7 @@
         },
         "role": {
           "type": "string",
-          "enum": ["Student", "Faculty", "Admin", "SuperAdmin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"]
+          "enum": ["Student", "Faculty", "Admin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"]
         },
         "status": {
           "type": "string",

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -40,7 +41,6 @@ export default function SignupPage() {
         case 'Student': router.push('/dashboard'); break;
         case 'Faculty': router.push('/faculty-dashboard'); break;
         case 'Admin': router.push('/admin-dashboard'); break;
-        case 'SuperAdmin': router.push('/super-admin-dashboard'); break;
         case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
         case 'Society Head': router.push('/society-head-dashboard'); break;
         case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
@@ -102,7 +102,6 @@ export default function SignupPage() {
     e.preventDefault();
     setIsLoading(true);
     setAuthError(null);
-    setSuggestedDomain(null);
 
     try {
         const userCredential = await createUserWithEmailAndPassword(auth, email, password);
@@ -162,13 +161,13 @@ export default function SignupPage() {
                     <AlertDescription className="text-xs space-y-2">
                         <p>{authError}</p>
                         <div className="mt-2 p-2 bg-background/50 rounded border border-destructive/20">
-                            <p className="font-semibold mb-1 uppercase text-[10px]">Steps to fix:</p>
+                            <p className="font-semibold mb-1 uppercase text-[10px]">Fix Steps:</p>
                             <ol className="list-decimal pl-4 space-y-1">
                                 <li>Open Firebase Console</li>
-                                <li>Add domain: <code className="font-bold break-all">{window.location.hostname}</code></li>
+                                <li>Authorize: <code className="font-bold break-all">{window.location.hostname}</code></li>
                                 {suggestedDomain && (
                                     <li className="text-primary-foreground bg-primary/20 px-1 rounded">
-                                        Also try: <code className="font-bold break-all">{suggestedDomain}</code>
+                                        Or: <code className="font-bold break-all">{suggestedDomain}</code>
                                     </li>
                                 )}
                             </ol>

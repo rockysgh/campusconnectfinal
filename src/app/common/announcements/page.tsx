@@ -66,7 +66,7 @@ export default function AnnouncementsPage() {
     const [announcementToDelete, setAnnouncementToDelete] = useState<Announcement | null>(null);
 
     const userRole = profile?.role;
-    const canManage = userRole === 'Admin' || userRole === 'SuperAdmin' || userRole === 'Faculty';
+    const canManage = userRole === 'Admin' || userRole === 'Faculty';
 
     const handleAddAnnouncement = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -80,7 +80,7 @@ export default function AnnouncementsPage() {
         
         try {
             await addDoc(collection(firestore, `universities/${universityId}/announcements`), newAnnouncementData);
-            toast({ title: "Announcement Posted", description: `"${newAnnouncementData.title}" has been published.` });
+            toast({ title: "Announcement Posted", description: `"${newAnnouncementData.title}" published.` });
             setIsNewAnnouncementDialogOpen(false);
             form.reset();
         } catch (error: any) {
@@ -102,7 +102,7 @@ export default function AnnouncementsPage() {
         try {
             const annDocRef = doc(firestore, `universities/${universityId}/announcements`, editingAnnouncement.id);
             await updateDoc(annDocRef, updatedData);
-            toast({ title: "Announcement Updated", description: `"${updatedData.title}" has been updated.` });
+            toast({ title: "Announcement Updated", description: `"${updatedData.title}" updated.` });
             setEditingAnnouncement(null);
         } catch (error: any) {
              toast({ title: "Error", description: error.message, variant: 'destructive' });
@@ -114,7 +114,7 @@ export default function AnnouncementsPage() {
         
         try {
             await deleteDoc(doc(firestore, `universities/${universityId}/announcements`, announcementToDelete.id));
-            toast({ title: "Announcement Deleted", description: `"${announcementToDelete.title}" has been removed.`, variant: "destructive" });
+            toast({ title: "Announcement Deleted", description: `"${announcementToDelete.title}" removed.`, variant: "destructive" });
             setAnnouncementToDelete(null);
         } catch (error: any) {
             toast({ title: "Error", description: error.message, variant: 'destructive' });
@@ -124,7 +124,6 @@ export default function AnnouncementsPage() {
     const getDashboardLink = () => {
         switch(userRole) {
             case 'Admin':
-            case 'SuperAdmin':
                 return '/admin-dashboard';
             case 'Faculty':
                 return '/faculty-dashboard';
@@ -142,7 +141,6 @@ export default function AnnouncementsPage() {
                 <Button variant="outline" size="icon" className="h-8 w-8" asChild>
                 <Link href={getDashboardLink()}>
                     <ArrowLeft className="h-4 w-4" />
-                    <span className="sr-only">Back to Dashboard</span>
                 </Link>
                 </Button>
                 <h1 className="text-xl md:text-2xl font-headline font-bold">News & Announcements</h1>
@@ -157,7 +155,7 @@ export default function AnnouncementsPage() {
                     </DialogTrigger>
                     <DialogContent>
                         <DialogHeader>
-                            <DialogTitle>Create New Announcement</DialogTitle>
+                            <DialogTitle>Create Announcement</DialogTitle>
                         </DialogHeader>
                         <form onSubmit={handleAddAnnouncement} className="space-y-4">
                             <div className="space-y-2">
@@ -168,7 +166,7 @@ export default function AnnouncementsPage() {
                                 <Label htmlFor="category">Category</Label>
                                 <Select name="category" required>
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Select a category" />
+                                        <SelectValue placeholder="Category" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
@@ -183,7 +181,7 @@ export default function AnnouncementsPage() {
                                 <DialogClose asChild>
                                     <Button type="button" variant="outline">Cancel</Button>
                                 </DialogClose>
-                                <Button type="submit">Post Announcement</Button>
+                                <Button type="submit">Post</Button>
                             </DialogFooter>
                         </form>
                     </DialogContent>
@@ -195,7 +193,6 @@ export default function AnnouncementsPage() {
             <Card>
                 <CardHeader>
                     <CardTitle>Manage Announcements</CardTitle>
-                    <CardDescription>Create, edit, or delete campus-wide announcements.</CardDescription>
                 </CardHeader>
                 <CardContent>
                     {isLoading && <p>Loading...</p>}
@@ -241,7 +238,7 @@ export default function AnnouncementsPage() {
                                                             <Label htmlFor="edit-category">Category</Label>
                                                             <Select name="edit-category" defaultValue={editingAnnouncement?.category} required>
                                                                 <SelectTrigger>
-                                                                    <SelectValue placeholder="Select a category" />
+                                                                    <SelectValue placeholder="Category" />
                                                                 </SelectTrigger>
                                                                 <SelectContent>
                                                                     {categories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
@@ -254,7 +251,7 @@ export default function AnnouncementsPage() {
                                                         </div>
                                                         <DialogFooter>
                                                             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-                                                            <Button type="submit">Save Changes</Button>
+                                                            <Button type="submit">Save</Button>
                                                         </DialogFooter>
                                                     </form>
                                                 </DialogContent>
@@ -267,8 +264,7 @@ export default function AnnouncementsPage() {
                                                 </DialogTrigger>
                                                 <DialogContent>
                                                     <DialogHeader>
-                                                        <DialogTitle>Are you sure?</DialogTitle>
-                                                        <DialogDescription>This action cannot be undone. This will permanently delete this announcement.</DialogDescription>
+                                                        <DialogTitle>Confirm Delete</DialogTitle>
                                                     </DialogHeader>
                                                     <DialogFooter>
                                                         <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>
@@ -282,60 +278,44 @@ export default function AnnouncementsPage() {
                             ))}
                         </TableBody>
                     </Table>
-                    {!isLoading && !announcements?.length && <p className="text-center py-4">No announcements found.</p>}
                 </CardContent>
             </Card>
         ) : (
-            <>
-                {isLoading && <p className="text-center py-16">Loading announcements...</p>}
-                <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                    {announcements?.map(ann => (
-                        <Dialog key={ann.id}>
-                            <DialogTrigger asChild>
-                                <Card className="cursor-pointer hover:shadow-md transition-shadow relative overflow-hidden group">
-                                    {ann.category === 'Urgent' && <div className="absolute top-0 right-0 p-2 bg-destructive text-destructive-foreground"><ShieldAlert className="h-4 w-4 animate-pulse"/></div>}
-                                    <CardHeader>
-                                        <CardTitle className="line-clamp-2 pr-6">{ann.title}</CardTitle>
-                                        <ClientOnly>
-                                            <CardDescription className="flex items-center gap-2">
-                                                <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'} className="text-[10px]">{ann.category}</Badge>
-                                                {ann.date ? format(ann.date.toDate(), "PPP") : 'Date not set'}
-                                            </CardDescription>
-                                        </ClientOnly>
-                                    </CardHeader>
-                                    <CardContent>
-                                        <p className="line-clamp-3 text-sm text-muted-foreground">{ann.content}</p>
-                                        <div className="mt-4 text-xs font-medium text-primary flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">Read Full Story <ArrowLeft className="h-3 w-3 rotate-180"/></div>
-                                    </CardContent>
-                                </Card>
-                            </DialogTrigger>
-                            <DialogContent className="max-w-2xl">
-                                <DialogHeader>
-                                    <DialogTitle className="text-2xl font-headline">{ann.title}</DialogTitle>
-                                    <DialogDescription className="flex items-center gap-2 mt-2">
-                                        <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
-                                        <ClientOnly>
-                                            <span className="text-sm text-muted-foreground font-medium">{ann.date ? format(ann.date.toDate(), "PPP p") : ''}</span>
-                                        </ClientOnly>
-                                    </DialogDescription>
-                                </DialogHeader>
-                                <div className="py-6 text-foreground whitespace-pre-wrap leading-relaxed border-t mt-4">
-                                    {ann.content}
-                                </div>
-                                <DialogFooter>
-                                    <DialogClose asChild><Button variant="outline">Close</Button></DialogClose>
-                                </DialogFooter>
-                            </DialogContent>
-                        </Dialog>
-                    ))}
-                </div>
-                {!isLoading && announcements?.length === 0 && (
-                    <div className="text-center py-16 text-muted-foreground">
-                        <p className="text-lg">No news announcements yet.</p>
-                        <p>Check back later for campus updates.</p>
-                    </div>
-                )}
-            </>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {announcements?.map(ann => (
+                    <Dialog key={ann.id}>
+                        <DialogTrigger asChild>
+                            <Card className="cursor-pointer hover:shadow-md transition-shadow relative overflow-hidden group">
+                                {ann.category === 'Urgent' && <div className="absolute top-0 right-0 p-2 bg-destructive text-destructive-foreground"><ShieldAlert className="h-4 w-4 animate-pulse"/></div>}
+                                <CardHeader>
+                                    <CardTitle className="line-clamp-2 pr-6">{ann.title}</CardTitle>
+                                    <ClientOnly>
+                                        <CardDescription className="flex items-center gap-2">
+                                            <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'} className="text-[10px]">{ann.category}</Badge>
+                                            {ann.date ? format(ann.date.toDate(), "PPP") : ''}
+                                        </CardDescription>
+                                    </ClientOnly>
+                                </CardHeader>
+                                <CardContent>
+                                    <p className="line-clamp-3 text-sm text-muted-foreground">{ann.content}</p>
+                                </CardContent>
+                            </Card>
+                        </DialogTrigger>
+                        <DialogContent className="max-w-2xl">
+                            <DialogHeader>
+                                <DialogTitle className="text-2xl font-headline">{ann.title}</DialogTitle>
+                                <DialogDescription className="flex items-center gap-2 mt-2">
+                                    <Badge variant={ann.category === 'Urgent' ? 'destructive' : 'secondary'}>{ann.category}</Badge>
+                                    <ClientOnly>
+                                        <span className="text-sm text-muted-foreground">{ann.date ? format(ann.date.toDate(), "PPP p") : ''}</span>
+                                    </ClientOnly>
+                                </DialogDescription>
+                            </DialogHeader>
+                            <div className="py-6 border-t mt-4 whitespace-pre-wrap">{ann.content}</div>
+                        </DialogContent>
+                    </Dialog>
+                ))}
+            </div>
         )}
       </main>
     </div>

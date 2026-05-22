@@ -1,3 +1,4 @@
+
 'use client';
 import { AppHeader } from "@/components/layout/header";
 import { 
@@ -37,9 +38,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { useToast } from "@/hooks/use-toast";
 import { useCollection, useFirestore, useMemoFirebase, useUser } from "@/firebase";
 import { collection, addDoc, updateDoc, deleteDoc, doc } from "firebase/firestore";
-import { useAuth } from "@/firebase/provider";
 
-const roles = ["Student", "Faculty", "Admin", "SuperAdmin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"] as const;
+const roles = ["Student", "Faculty", "Admin", "Placement Officer", "Society Head", "Events Organizer", "Library Head"] as const;
 
 export default function UserManagementPage() {
     const { toast } = useToast();
@@ -77,11 +77,12 @@ export default function UserManagementPage() {
                 status: "Active",
                 societyName,
                 avatar: `https://picsum.photos/seed/${email}/100/100`,
+                universityId: 'university-1'
             };
 
             await addDoc(collection(firestore, 'users'), newUser);
 
-            toast({ title: "User Added", description: `${name} has been added to the database.` });
+            toast({ title: "User Added", description: `${name} has been added.` });
             setIsNewUserDialogOpen(false);
             setNewUserRole('');
             form.reset();
@@ -107,7 +108,7 @@ export default function UserManagementPage() {
         try {
             const userDocRef = doc(firestore, 'users', editingUser.id);
             await updateDoc(userDocRef, updatedData);
-            toast({ title: "User Updated", description: `${updatedData.name}'s details have been updated.` });
+            toast({ title: "User Updated", description: `${updatedData.name}'s details updated.` });
             setEditingUser(null);
             setEditingUserRole('');
         } catch (error: any) {
@@ -180,7 +181,7 @@ export default function UserManagementPage() {
                             {newUserRole === 'Society Head' && (
                                 <div className="space-y-2">
                                     <Label htmlFor="societyName">Society Name</Label>
-                                    <Input id="societyName" name="societyName" required placeholder="e.g. Google Developer Group" />
+                                    <Input id="societyName" name="societyName" required placeholder="e.g. GDG" />
                                 </div>
                             )}
                             <DialogFooter>
@@ -211,12 +212,7 @@ export default function UserManagementPage() {
                                 <TableCell className="font-medium">{user.name}</TableCell>
                                 <TableCell>{user.email}</TableCell>
                                 <TableCell>
-                                    <div className="flex flex-col">
-                                        <Badge variant="secondary">{user.role}</Badge>
-                                        {user.role === 'Society Head' && user.societyName && (
-                                            <span className="text-xs text-muted-foreground mt-1">{user.societyName}</span>
-                                        )}
-                                    </div>
+                                    <Badge variant="secondary">{user.role}</Badge>
                                 </TableCell>
                                  <TableCell>
                                     <Badge variant={user.status === 'Active' ? 'default' : user.status === 'Pending' ? 'secondary' : 'destructive'}>
@@ -279,7 +275,7 @@ export default function UserManagementPage() {
                                             <DialogHeader>
                                                 <DialogTitle>Are you sure?</DialogTitle>
                                                 <DialogDescription>
-                                                    This action cannot be undone. This will permanently delete the user document for {user.name}.
+                                                    Delete {user.name}'s document.
                                                 </DialogDescription>
                                             </DialogHeader>
                                             <DialogFooter>
@@ -293,7 +289,6 @@ export default function UserManagementPage() {
                         ))}
                     </TableBody>
                 </Table>
-                 {!isLoading && !userList?.length && <p className="text-center py-4">No users found.</p>}
             </CardContent>
         </Card>
       </main>
