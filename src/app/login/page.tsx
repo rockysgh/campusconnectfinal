@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { ArrowLeft, Chrome } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { type User } from '@/lib/placeholder-data';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
@@ -30,12 +30,6 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-
-  useEffect(() => {
-    localStorage.clear();
-    sessionStorage.clear();
-    window.dispatchEvent(new Event('storage'));
-  }, []);
 
   const handleRoleRedirect = (role: User['role']) => {
     switch (role) {
@@ -55,7 +49,6 @@ export default function LoginPage() {
     if (isLoading) return;
     setIsLoading(true);
     const provider = new GoogleAuthProvider();
-    // Prompt for account selection to ensure a fresh session
     provider.setCustomParameters({ prompt: 'select_account' });
 
     try {
@@ -88,9 +81,9 @@ export default function LoginPage() {
         console.error("Google Auth Error:", error);
         let message = error.message;
         
-        // Specifically handle the authorized domains error
-        if (message.toLowerCase().includes('authorizeddomains') || message.toLowerCase().includes('iterable')) {
-            message = "Domain not authorized. Please add your current URL to 'Authorized Domains' in the Firebase Console (Auth -> Settings).";
+        if (error.code === 'auth/unauthorized-domain') {
+            const hostname = window.location.hostname;
+            message = `Domain "${hostname}" is not authorized. In Firebase Console -> Auth -> Settings -> Authorized Domains, ensure you have added exactly: ${hostname} (No protocol, no port).`;
         }
 
         toast({

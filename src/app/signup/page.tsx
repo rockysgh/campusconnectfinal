@@ -80,8 +80,9 @@ export default function SignupPage() {
         console.error("Google Auth Error:", error);
         let message = error.message;
 
-        if (message.toLowerCase().includes('authorizeddomains') || message.toLowerCase().includes('iterable')) {
-            message = "Domain not authorized. Please add your current URL to 'Authorized Domains' in the Firebase Console (Auth -> Settings).";
+        if (error.code === 'auth/unauthorized-domain') {
+            const hostname = window.location.hostname;
+            message = `Domain "${hostname}" is not authorized. In Firebase Console -> Auth -> Settings -> Authorized Domains, ensure you have added exactly: ${hostname}`;
         }
 
         toast({ title: "Google Sign-In Failed", description: message, variant: "destructive" });
