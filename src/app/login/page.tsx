@@ -63,7 +63,7 @@ export default function LoginPage() {
 
         if (!userDoc.exists()) {
             const newUser: Omit<User, 'id'> = {
-                name: user.displayName || 'New Student',
+                name: user.displayName || 'New User',
                 email: user.email || '',
                 role: 'Student',
                 status: 'Active',
@@ -76,12 +76,11 @@ export default function LoginPage() {
         } else {
             const userData = userDoc.data() as User;
             if (userData.status !== 'Active') {
-                throw new Error(`Your account status is "${userData.status}". Contact support.`);
+                throw new Error(`Your account status is "${userData.status}". Please contact support.`);
             }
             handleRoleRedirect(userData.role);
         }
     } catch (error: any) {
-        console.error("Google Auth Error:", error);
         let message = error.message;
         
         if (error.code === 'auth/unauthorized-domain') {
@@ -91,7 +90,7 @@ export default function LoginPage() {
         }
 
         toast({
-            title: "Google Auth Failed",
+            title: "Authentication Failed",
             description: message,
             variant: "destructive"
         });
@@ -113,17 +112,13 @@ export default function LoginPage() {
         const userDoc = await getDoc(userDocRef);
 
         if (!userDoc.exists()) {
-            throw new Error("Your user profile was not found. Please Sign Up first.");
+            throw new Error("User profile not found. Please sign up first.");
         }
 
         const userData = userDoc.data() as User;
 
         if (userData.status !== 'Active') {
-            throw new Error(`Your account status is currently "${userData.status}". Please wait for administrator approval.`);
-        }
-        
-        if (!userData.role) {
-             throw new Error("No role assigned to this account. Contact support.");
+            throw new Error(`Your account is currently ${userData.status}. Please contact an administrator.`);
         }
 
         handleRoleRedirect(userData.role);
@@ -131,7 +126,7 @@ export default function LoginPage() {
     } catch (error: any) {
         let message = error.message;
         if (error.code === 'auth/invalid-credential') {
-            message = "Invalid email or password. If you don't have an account, please Sign Up first.";
+            message = "Invalid email or password. Please try again.";
         }
         
         toast({
@@ -139,8 +134,6 @@ export default function LoginPage() {
             description: message,
             variant: "destructive"
         });
-        
-        if (auth.currentUser) await auth.signOut();
     } finally {
         setIsLoading(false);
     }
@@ -165,7 +158,7 @@ export default function LoginPage() {
                 {authError && (
                     <Alert variant="destructive">
                         <AlertCircle className="h-4 w-4" />
-                        <AlertTitle>Configuration Required</AlertTitle>
+                        <AlertTitle>Domain Not Authorized</AlertTitle>
                         <AlertDescription className="text-xs break-all">
                             {authError}
                         </AlertDescription>
@@ -181,7 +174,7 @@ export default function LoginPage() {
                     </div>
                     <div className="relative flex justify-center text-xs uppercase">
                         <span className="bg-card px-2 text-muted-foreground">
-                        Or continue with
+                        Or use your email
                         </span>
                     </div>
                 </div>
@@ -190,7 +183,6 @@ export default function LoginPage() {
                         <Label htmlFor="email">Email</Label>
                         <Input 
                             id="email" 
-                            name="email" 
                             type="email" 
                             placeholder="m@example.com" 
                             required 
@@ -203,7 +195,6 @@ export default function LoginPage() {
                         <Label htmlFor="password">Password</Label>
                         <Input 
                             id="password" 
-                            name="password" 
                             type="password" 
                             required 
                             value={password}
@@ -211,11 +202,8 @@ export default function LoginPage() {
                             disabled={isLoading}
                         />
                         <div className="text-right">
-                            <Link
-                            href="/forgot-password"
-                            className="inline-block text-sm underline"
-                            >
-                            Forgot your password?
+                            <Link href="/forgot-password" className="text-sm underline">
+                                Forgot password?
                             </Link>
                         </div>
                     </div>

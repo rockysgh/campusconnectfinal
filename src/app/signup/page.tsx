@@ -22,7 +22,6 @@ import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } f
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
-
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
@@ -65,22 +64,21 @@ export default function SignupPage() {
 
         if (!userDoc.exists()) {
             const newUser: Omit<User, 'id'> = {
-                name: user.displayName || 'New Student',
+                name: user.displayName || 'New User',
                 email: user.email || '',
-                role: 'Student', 
-                status: 'Active', 
+                role: 'Student',
+                status: 'Active',
                 universityId: 'university-1',
                 avatar: user.photoURL || `https://picsum.photos/seed/${user.uid}/100/100`,
             };
             await setDoc(userDocRef, newUser);
-            toast({ title: "Welcome!", description: "Account created successfully with Google." });
+            toast({ title: "Account Created", description: "Your student profile has been initialized." });
             router.push('/dashboard');
         } else {
             const userData = userDoc.data() as User;
             handleRoleRedirect(userData.role);
         }
     } catch (error: any) {
-        console.error("Google Auth Error:", error);
         let message = error.message;
 
         if (error.code === 'auth/unauthorized-domain') {
@@ -89,7 +87,7 @@ export default function SignupPage() {
             setAuthError(message);
         }
 
-        toast({ title: "Google Sign-In Failed", description: message, variant: "destructive" });
+        toast({ title: "Authentication Failed", description: message, variant: "destructive" });
     } finally {
         setIsLoading(false);
     }
@@ -118,7 +116,7 @@ export default function SignupPage() {
 
         toast({
             title: "Account Created!",
-            description: "You can now log in with your new account.",
+            description: "You can now log in with your new student account.",
         });
 
         await auth.signOut();
@@ -127,7 +125,7 @@ export default function SignupPage() {
     } catch (error: any) {
         toast({
             title: "Signup Failed",
-            description: error.message || "An unexpected error occurred.",
+            description: error.message,
             variant: "destructive",
         });
     } finally {
@@ -147,14 +145,14 @@ export default function SignupPage() {
         <CardHeader className="text-center">
           <CardTitle className="text-2xl font-headline">Create an Account</CardTitle>
           <CardDescription>
-            Join Campus Connect and start exploring.
+            Join Campus Connect and start exploring university life.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
             {authError && (
                 <Alert variant="destructive">
                     <AlertCircle className="h-4 w-4" />
-                    <AlertTitle>Configuration Required</AlertTitle>
+                    <AlertTitle>Domain Not Authorized</AlertTitle>
                     <AlertDescription className="text-xs break-all">
                         {authError}
                     </AlertDescription>
@@ -170,7 +168,7 @@ export default function SignupPage() {
               </div>
               <div className="relative flex justify-center text-xs uppercase">
                 <span className="bg-card px-2 text-muted-foreground">
-                  Or continue with
+                  Or use your email
                 </span>
               </div>
             </div>
@@ -190,7 +188,6 @@ export default function SignupPage() {
                     <Label htmlFor="email">Email</Label>
                     <Input 
                         id="email" 
-                        name="email" 
                         type="email"
                         placeholder="m@example.com" 
                         required 
@@ -203,7 +200,6 @@ export default function SignupPage() {
                     <Label htmlFor="password">Password</Label>
                     <Input 
                         id="password" 
-                        name="password" 
                         type="password" 
                         required 
                         value={password}
