@@ -87,10 +87,11 @@ export default function LoginPage() {
         
         if (error.code === 'auth/unauthorized-domain') {
             const hostname = window.location.hostname;
+            // Hint for workstation users
             if (hostname.startsWith('9000-')) {
                 setSuggestedDomain(hostname.replace('9000-', '6000-'));
             }
-            message = `The domain "${hostname}" is not authorized.`;
+            message = `Domain "${hostname}" not authorized.`;
             setAuthError(message);
         }
 
@@ -165,15 +166,15 @@ export default function LoginPage() {
                         <AlertCircle className="h-4 w-4" />
                         <AlertTitle>Configuration Required</AlertTitle>
                         <AlertDescription className="text-xs space-y-2">
-                            <p>{authError}</p>
+                            <p>AUTHORIZED DOMAIN ERROR: Whitelist the hostname in Firebase Console.</p>
                             <div className="mt-2 p-2 bg-background/50 rounded border border-destructive/20">
-                                <p className="font-semibold mb-1 uppercase text-[10px]">Fix Steps:</p>
+                                <p className="font-semibold mb-1 uppercase text-[10px]">Steps:</p>
                                 <ol className="list-decimal pl-4 space-y-1">
                                     <li>Open Firebase Console &gt; Auth &gt; Settings</li>
-                                    <li>Authorize: <code className="font-bold break-all">{window.location.hostname}</code></li>
+                                    <li>Add Domain: <code className="font-bold break-all">{window.location.hostname}</code></li>
                                     {suggestedDomain && (
                                         <li className="text-primary-foreground bg-primary/20 px-1 rounded">
-                                            Or: <code className="font-bold break-all">{suggestedDomain}</code>
+                                            Also try: <code className="font-bold break-all">{suggestedDomain}</code> (Port mapping)
                                         </li>
                                     )}
                                 </ol>

@@ -18,7 +18,6 @@ import {
     DialogTrigger,
     DialogFooter,
     DialogClose,
-    DialogDescription
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -274,9 +273,6 @@ export default function UserManagementPage() {
                                         <DialogContent>
                                             <DialogHeader>
                                                 <DialogTitle>Are you sure?</DialogTitle>
-                                                <DialogDescription>
-                                                    Delete {user.name}'s document.
-                                                </DialogDescription>
                                             </DialogHeader>
                                             <DialogFooter>
                                                 <DialogClose asChild><Button variant="outline">Cancel</Button></DialogClose>

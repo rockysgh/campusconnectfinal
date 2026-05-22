@@ -1,7 +1,7 @@
 
 'use client';
 import { Bell, Menu, Package2, CalendarCheck } from 'lucide-react';
-import Link from 'next/link';
+import Link from 'link';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';

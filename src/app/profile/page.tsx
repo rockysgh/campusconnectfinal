@@ -121,6 +121,7 @@ export default function ProfilePage() {
     const isAdmin = userRole === 'Admin';
     const isSocietyHead = userRole === 'Society Head';
     const isFaculty = userRole === 'Faculty';
+    // Hide advanced tabs for management roles
     const showAdvancedTabs = !isAdmin && !isSocietyHead;
 
   return (
