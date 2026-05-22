@@ -11,7 +11,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ArrowLeft, Chrome } from 'lucide-react';
+import { ArrowLeft, Chrome, AlertCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
@@ -20,6 +20,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth, useFirestore } from '@/firebase';
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -30,6 +31,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   const handleRoleRedirect = (role: User['role']) => {
     switch (role) {
@@ -48,6 +50,7 @@ export default function LoginPage() {
   const handleGoogleSignIn = async () => {
     if (isLoading) return;
     setIsLoading(true);
+    setAuthError(null);
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
 
@@ -83,7 +86,8 @@ export default function LoginPage() {
         
         if (error.code === 'auth/unauthorized-domain') {
             const hostname = window.location.hostname;
-            message = `Domain "${hostname}" is not authorized. In Firebase Console -> Auth -> Settings -> Authorized Domains, ensure you have added exactly: ${hostname} (No protocol, no port).`;
+            message = `AUTHORIZED DOMAIN ERROR: The domain "${hostname}" is not whitelisted in your Firebase Console. Go to Authentication > Settings > Authorized Domains and add exactly: ${hostname}`;
+            setAuthError(message);
         }
 
         toast({
@@ -99,6 +103,7 @@ export default function LoginPage() {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
+    setAuthError(null);
 
     try {
         const userCredential = await signInWithEmailAndPassword(auth, email, password);
@@ -157,6 +162,15 @@ export default function LoginPage() {
                 </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
+                {authError && (
+                    <Alert variant="destructive">
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertTitle>Configuration Required</AlertTitle>
+                        <AlertDescription className="text-xs break-all">
+                            {authError}
+                        </AlertDescription>
+                    </Alert>
+                )}
                 <Button variant="outline" className="w-full" type="button" onClick={handleGoogleSignIn} disabled={isLoading}>
                     <Chrome className="mr-2 h-5 w-5" />
                     Continue with Google
