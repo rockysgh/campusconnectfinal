@@ -82,9 +82,9 @@ export default function SignupPage() {
         }
     } catch (error: any) {
         let message = error.message;
+        const hostname = window.location.hostname;
 
         if (error.code === 'auth/unauthorized-domain') {
-            const hostname = window.location.hostname;
             if (hostname.startsWith('9000-')) {
                 setSuggestedDomain(hostname.replace('9000-', '6000-'));
             }

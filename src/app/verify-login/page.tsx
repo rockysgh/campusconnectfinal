@@ -24,11 +24,9 @@ export default function VerifyLoginPage() {
   const [code, setCode] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   
-  // Hardcoded master code for simulation
   const MASTER_CODE = "123456";
 
   useEffect(() => {
-    // If the user lands here without a pending 2FA session, redirect them to login.
     const pendingUserId = sessionStorage.getItem('pending-2fa-userId');
     if (!pendingUserId) {
       toast({
@@ -53,19 +51,18 @@ export default function VerifyLoginPage() {
         description: 'You are now logged in.',
       });
 
-      // Clear the pending state from session storage
       sessionStorage.removeItem('pending-2fa-userId');
       sessionStorage.removeItem('pending-2fa-role');
 
-      // Redirect to the appropriate dashboard based on the role stored during login
       switch (pendingRole) {
         case 'Student': router.push('/dashboard'); break;
         case 'Faculty': router.push('/faculty-dashboard'); break;
+        case 'Admin': router.push('/admin-dashboard'); break;
         case 'Placement Officer': router.push('/placement-officer-dashboard'); break;
         case 'Society Head': router.push('/society-head-dashboard'); break;
         case 'Events Organizer': router.push('/events-organizer-dashboard'); break;
         case 'Library Head': router.push('/library-head-dashboard'); break;
-        default: router.push('/login'); break; // Fallback to login
+        default: router.push('/login'); break;
       }
     } else {
       toast({
@@ -120,5 +117,3 @@ export default function VerifyLoginPage() {
     </div>
   );
 }
-
-    
