@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -84,7 +83,7 @@ export default function LoginPage() {
         }
     } catch (error: any) {
         let message = error.message;
-        const hostname = window.location.hostname;
+        const hostname = typeof window !== 'undefined' ? window.location.hostname : '';
         
         if (error.code === 'auth/unauthorized-domain') {
             if (hostname.startsWith('9000-')) {
@@ -170,7 +169,7 @@ export default function LoginPage() {
                                 <p className="font-semibold mb-1 uppercase text-[10px]">Steps:</p>
                                 <ol className="list-decimal pl-4 space-y-1">
                                     <li>Open Firebase Console &gt; Auth &gt; Settings</li>
-                                    <li>Add Domain: <code className="font-bold break-all">{window.location.hostname}</code></li>
+                                    <li>Add Domain: <code className="font-bold break-all">{typeof window !== 'undefined' ? window.location.hostname : 'hostname'}</code></li>
                                     {suggestedDomain && (
                                         <li className="text-primary-foreground bg-primary/20 px-1 rounded">
                                             Also try: <code className="font-bold break-all">{suggestedDomain}</code> (Port mapping)
